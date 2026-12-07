@@ -258,7 +258,27 @@ enum FoodItemNaming {
         }
         t = stripLeadingQuantityWords(t)
         t = FoodQuantity.strippingMacroClauses(t)
+        t = strippingCalorieMathWords(t)
         return collapseWhitespace(t)
+    }
+
+    /// "3 times 80 cal, so 240 cal worth of tikka" should name the food, not the arithmetic.
+    private static func strippingCalorieMathWords(_ text: String) -> String {
+        let patterns = [
+            #"\bworth of\b"#,
+            #"\btimes\b"#,
+            #"\bso\b"#,
+            #"\bthat's\b"#,
+            #"\bthats\b"#,
+            #"\btotal(?:ing)?\b"#,
+        ]
+        var result = text
+        for pattern in patterns {
+            guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else { continue }
+            let range = NSRange(result.startIndex..<result.endIndex, in: result)
+            result = regex.stringByReplacingMatches(in: result, range: range, withTemplate: " ")
+        }
+        return result
     }
 
     /// Short label for a single food segment (e.g. "2 eggs", "Chicken", "Carrots").
@@ -744,5 +764,118 @@ enum FoodItemNaming {
                 return first.uppercased() + s.dropFirst().lowercased()
             }
             .joined(separator: " ")
+    }
+}
+
+/// Questions and banter are not meals. A logged name has to be a food.
+enum FoodLogIntent {
+    static func describesEatenFood(_ text: String) -> Bool {
+        let lower = text.lowercased()
+        if isBanter(lower) && !hasConsumptionClause(lower) { return false }
+        if hasConsumptionClause(lower) { return true }
+        if BrandedFoodResolver.namesABrand(lower) { return true }
+        if StapleNutritionDatabase.match(in: text) != nil { return true }
+        return containsFoodWord(lower)
+    }
+
+    static func isBanter(_ text: String) -> Bool {
+        let lower = text.lowercased()
+        let phrases = [
+            "why are you", "why you", "yelling at me", "yell at me", "yelling at",
+            "shut up", "what are you", "who are you", "how are you",
+            "are you yelling", "stop yelling", "don't yell", "do you yell",
+        ]
+        if phrases.contains(where: { lower.contains($0) }) { return true }
+        if lower.contains("?"), !hasConsumptionClause(lower) { return true }
+        let starters = ["why ", "who ", "when ", "where "]
+        if starters.contains(where: { lower.hasPrefix($0) }), !containsFoodWord(lower) { return true }
+        return false
+    }
+
+    static func isFoodName(_ name: String) -> Bool {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed.lowercased() != "food", trimmed.lowercased() != "meal" else { return false }
+        if isBanter(trimmed) && !containsFoodWord(trimmed) && !BrandedFoodResolver.namesABrand(trimmed) { return false }
+        if containsFoodWord(trimmed) { return true }
+        if BrandedFoodResolver.namesABrand(trimmed) { return true }
+        return StapleNutritionDatabase.match(in: trimmed) != nil
+    }
+
+    /// A piece of a sentence is kept only when it names a food, not the arithmetic around it.
+    static func segmentLooksLikeFood(_ text: String) -> Bool {
+        if isNutritionOnly(text) { return false }
+        return isFoodName(text) || containsFoodWord(text) || BrandedFoodResolver.namesABrand(text)
+    }
+
+    static func mealIfLoggable(_ meal: MealPayload) -> MealPayload? {
+        let entries = meal.entriesForLogging().filter { isFoodName($0.name) }
+        guard !entries.isEmpty else { return nil }
+        if entries.count == meal.entriesForLogging().count { return meal }
+        let items = entries.map { entry in
+            MealLineItem(
+                name: entry.name,
+                calories: entry.calories,
+                proteinG: entry.proteinG,
+                carbsG: entry.carbsG,
+                fatG: entry.fatG,
+                quantity: entry.quantity,
+                unit: entry.unit,
+                preparationState: entry.preparationState,
+                brand: entry.brand,
+                source: entry.source.rawValue,
+                confidence: entry.confidence.rawValue,
+                fiberG: entry.fiberG
+            )
+        }
+        let totals = MacroTrackingEngine.recipeTotals(items.map {
+            MacroTotals(calories: $0.calories, proteinG: $0.proteinG, carbsG: $0.carbsG, fatG: $0.fatG)
+        })
+        return MealPayload(
+            name: items.count == 1 ? items[0].name : "Meal",
+            calories: totals.calories,
+            proteinG: totals.proteinG,
+            carbsG: totals.carbsG,
+            fatG: totals.fatG,
+            lineItems: items,
+            source: entries.allSatisfy { $0.source == .userProvided } ? .userProvided : meal.source,
+            confidence: meal.confidence
+        )
+    }
+
+    private static func hasConsumptionClause(_ text: String) -> Bool {
+        let triggers = [
+            "i had ", "i ate ", "i drank ", "i've had ", "ive had ", "just had ", "just ate ", "just drank ",
+            "already had ", "already ate ", "i'm having ", "im having ", "i am having ",
+            "i'm eating ", "im eating ", "i'm drinking ", "im drinking ",
+        ]
+        return triggers.contains { text.contains($0) }
+    }
+
+    private static func isNutritionOnly(_ text: String) -> Bool {
+        let words = text.lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init)
+        guard !words.isEmpty else { return true }
+        if containsFoodWord(text) || BrandedFoodResolver.namesABrand(text) { return false }
+        let leftover: Set<String> = [
+            "calorie", "calories", "cal", "kcal", "protein", "carb", "carbs", "fat", "fiber", "fibre", "sugar",
+            "gram", "grams", "times", "time", "worth", "so", "total", "totaling", "about", "around",
+            "hundred", "please", "log", "this", "that", "and", "of", "for", "a", "an", "the", "i", "had",
+        ]
+        return words.allSatisfy { leftover.contains($0) || Double($0) != nil }
+    }
+
+    private static func containsFoodWord(_ text: String) -> Bool {
+        let words: Set<String> = [
+            "tikka", "masala", "curry", "beef", "chicken", "rice", "egg", "eggs", "candy", "pizza", "burger",
+            "salad", "bread", "milk", "coffee", "protein", "bite", "bar", "yogurt", "oat", "oats", "banana",
+            "apple", "tuna", "salmon", "pasta", "cheese", "bean", "beans", "fries", "donut", "doughnut",
+            "cake", "cookie", "shake", "smoothie", "honey", "butter", "oil", "potato", "steak", "pork",
+            "turkey", "shrimp", "fish", "taco", "burrito", "sandwich", "toast", "cereal", "granola",
+            "almond", "peanut", "soda", "juice", "beer", "wine", "water", "ice", "broccoli", "spinach",
+            "avocado", "latte", "mocha", "twinkie", "twix", "honey", "sugar", "syrup", "carrot", "kale",
+            "cucumber", "pepper", "cauliflower", "asparagus", "zucchini", "oatmeal", "chips", "salsa",
+            "cottage", "sirloin", "shrimp", "clementine", "orange", "quinoa", "lentil", "tofu", "wrap",
+        ]
+        let tokens = text.lowercased().split { !$0.isLetter }.map(String.init)
+        return tokens.contains { words.contains($0) }
     }
 }

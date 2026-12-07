@@ -223,6 +223,27 @@ enum StapleNutritionDatabase {
         notes: "USDA ground beef, cooked — 1 cup crumbled"
     )
 
+    /// About one cup of chicken tikka masala. A spoken calorie total replaces this.
+    static let chickenTikkaMasala = Entry(
+        key: "chicken_tikka_masala",
+        aliases: ["tikka masala", "chicken tikka masala", "chicken tikka"],
+        displayName: "Tikka masala",
+        brand: nil,
+        displayUnit: "cup",
+        referenceQuantity: 1,
+        referenceUnit: .cup,
+        preparation: .cooked,
+        calories: 340,
+        proteinG: 22,
+        carbsG: 14,
+        fatG: 20,
+        source: .usda,
+        confidence: .medium,
+        barcode: nil,
+        notes: "Typical chicken tikka masala, about 1 cup. User-stated calories replace this.",
+        defaultLoggedPortion: FoodPortion(amount: 1, unit: .cup, preparation: .cooked)
+    )
+
     static let salmonCooked = Entry(
         key: "salmon_cooked",
         aliases: ["salmon", "fish"],
@@ -1304,6 +1325,7 @@ enum StapleNutritionDatabase {
         chickenBreastRaw,
         groundBeefCookedCup,
         groundBeefCooked,
+        chickenTikkaMasala,
         salmonCooked,
         greekYogurtCup,
         riceCookedCup,

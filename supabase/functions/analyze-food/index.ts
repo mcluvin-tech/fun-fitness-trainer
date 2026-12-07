@@ -2,7 +2,7 @@ import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { corsHeaders, jsonResponse } from "../_shared/cors.ts";
 import { chatCompletion } from "../_shared/openai.ts";
 
-const PROMPT_VERSION = 8;
+const PROMPT_VERSION = 9;
 
 const SYSTEM = `You are looking at a photo of food. Identify what is on the plate and estimate portions. You are NOT the nutrition database — the app will calculate calories and macros from your line items.
 
@@ -57,7 +57,8 @@ If there is no readable label (a plate, bowl, restaurant dish, homemade food):
 - Lower overall_confidence when portions are guessed.
 - If it is a known restaurant item, name it clearly so the app can match published nutrition.
 
-Never give medical advice.`;
+Never give medical advice.
+If the user hint is a question or banter ("why are you yelling at me") and not a description of food in the photo, return items: [] and line_items: []. Never turn their sentence into a food name, and never substitute an unrelated packaged product.`;
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {

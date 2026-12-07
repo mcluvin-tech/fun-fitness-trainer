@@ -110,6 +110,18 @@ enum FoodQuantity {
         let lower = text.lowercased()
         let quantityText = strippingMacroClauses(lower)
         let prep = preparation(in: lower)
+        if let compound = compoundAmount(in: quantityText) {
+            if quantityText.contains("cup") {
+                return FoodPortion(amount: compound, unit: .cup, preparation: prep)
+            }
+            if quantityText.contains("tbsp") || quantityText.contains("tablespoon") {
+                return FoodPortion(amount: compound, unit: .tablespoon, preparation: prep)
+            }
+            if quantityText.contains("tsp") || quantityText.contains("teaspoon") {
+                return FoodPortion(amount: compound, unit: .teaspoon, preparation: prep)
+            }
+        }
+
         let number = fractionAmount(in: quantityText) ?? leadingNumber(in: quantityText) ?? wordNumber(in: quantityText)
 
         if let grams = parseGrams(in: quantityText) {
@@ -291,6 +303,64 @@ enum FoodQuantity {
             return attached
         }
         return fallback ?? 1
+    }
+
+    /// "a cup and a half" is 1.5. "two and a half cups" is 2.5. "a half" alone stays 0.5.
+    static func compoundAmount(in text: String) -> Double? {
+        let lower = text.lowercased()
+        let pattern = #"(?:(\d+(?:\.\d+)?)|a couple|three|four|five|six|seven|eight|nine|ten|two|one|an|a)\s+and\s+a\s+(half|quarter)\b"#
+        if let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive),
+           let match = regex.firstMatch(in: lower, range: NSRange(lower.startIndex..<lower.endIndex, in: lower)) {
+            let base: Double
+            if match.range(at: 1).location != NSNotFound, let range = Range(match.range(at: 1), in: lower), let digits = Double(lower[range]) {
+                base = digits
+            } else if let range = Range(match.range, in: lower) {
+                let phrase = String(lower[range])
+                base = countWord(in: phrase) ?? 1
+            } else {
+                base = 1
+            }
+            let fraction: Double
+            if let range = Range(match.range(at: 2), in: lower), lower[range] == "quarter" {
+                fraction = 0.25
+            } else {
+                fraction = 0.5
+            }
+            return base + fraction
+        }
+        let unitThenFraction = #"(?:(\d+(?:\.\d+)?)|a couple|three|four|five|six|seven|eight|nine|ten|two|one|an|a)?\s*(?:cups?|tablespoons?|teaspoons?|tbsp|tsp)\s+and\s+a\s+(half|quarter)\b"#
+        if let regex = try? NSRegularExpression(pattern: unitThenFraction, options: .caseInsensitive),
+           let match = regex.firstMatch(in: lower, range: NSRange(lower.startIndex..<lower.endIndex, in: lower)),
+           let fractionRange = Range(match.range(at: 2), in: lower) {
+            let fraction = lower[fractionRange] == "quarter" ? 0.25 : 0.5
+            if match.range(at: 1).location != NSNotFound,
+               let range = Range(match.range(at: 1), in: lower),
+               let digits = Double(lower[range]) {
+                return digits + fraction
+            }
+            if let whole = Range(match.range, in: lower) {
+                return (countWord(in: String(lower[whole])) ?? 1) + fraction
+            }
+            return 1 + fraction
+        }
+        return nil
+    }
+
+    private static func countWord(in text: String) -> Double? {
+        let words: [(String, Double)] = [
+            ("a couple", 2), ("ten", 10), ("nine", 9), ("eight", 8), ("seven", 7),
+            ("six", 6), ("five", 5), ("four", 4), ("three", 3), ("two", 2),
+            ("one", 1), ("an", 1), ("a", 1),
+        ]
+        for (word, value) in words {
+            let pattern = "\\b\(NSRegularExpression.escapedPattern(for: word))\\b"
+            guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive),
+                  regex.firstMatch(in: text, range: NSRange(text.startIndex..<text.endIndex, in: text)) != nil else {
+                continue
+            }
+            return value
+        }
+        return nil
     }
 
     /// "a third of a cup", "half a cup", "a quarter cup", and "1/3 cup".

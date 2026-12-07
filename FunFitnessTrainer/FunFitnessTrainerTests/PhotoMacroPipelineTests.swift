@@ -947,6 +947,48 @@ final class PhotoMacroPipelineTests: XCTestCase {
         XCTAssertFalse(FoodAnalysisService.isUnidentifiedPlaceholder(meal), file: file, line: line)
     }
 
+    func testSpokenTikkaMathAndCupAndAHalfOfGroundBeef() {
+        let utterance = "I had 3 times 80 cal, so 240 cal worth of tikka masala, plus a cup and a half of ground beef."
+        XCTAssertEqual(MacroTrackingEngine.parseUserMacros(from: "3 times 80 cal").calories ?? 0, 240, accuracy: 0.1)
+        XCTAssertEqual(MacroTrackingEngine.parseUserMacros(from: utterance).calories ?? 0, 240, accuracy: 0.1)
+        let portion = FoodQuantity.parse(from: "a cup and a half of ground beef")
+        XCTAssertEqual(portion.unit, .cup)
+        XCTAssertEqual(portion.amount, 1.5, accuracy: 0.01)
+
+        let meal = FoodAnalysisService.estimateOffline(from: utterance)
+        let items = meal.entriesForLogging()
+        XCTAssertEqual(items.count, 2, "Got \(items.map { "\($0.name) \($0.calories)" })")
+        let tikka = items.first { $0.name.lowercased().contains("tikka") }
+        XCTAssertEqual(tikka?.calories ?? -1, 240, accuracy: 1)
+        XCTAssertEqual(tikka?.source, .userProvided)
+        XCTAssertFalse(items.contains { $0.name.lowercased().contains("candy") || $0.name.lowercased().contains("sour") })
+        let beef = items.first { $0.name.lowercased().contains("beef") }
+        XCTAssertGreaterThan(beef?.calories ?? 0, 400, "1.5 cups of cooked ground beef is not a 3 oz default")
+        XCTAssertLessThan(beef?.calories ?? 999, 560)
+        XCTAssertFalse(BrandedFoodResolver.shouldSearchCatalog("tikka masala"))
+        let candy = BrandedFoodHit(
+            name: "Sour Then Sweet, Soft & Chewy Candy",
+            brand: "Sour Then Sweet",
+            perServing: MacroTotals(calories: 152, proteinG: 0, carbsG: 36, fatG: 0),
+            servingDescription: "1 bag",
+            barcode: "000",
+            source: .manufacturer
+        )
+        XCTAssertNil(BrandedFoodResolver.rank(searchText: "tikka masala", hits: [candy]))
+    }
+
+    func testQuestionIsNotLoggedAsFood() {
+        let question = "why are you yelling at me"
+        XCTAssertFalse(TrainerService.commitsFoodLog(question))
+        XCTAssertFalse(FoodLogIntent.isFoodName("Why Are You Yelling At Me"))
+        XCTAssertTrue(FoodLogIntent.isFoodName("Tikka Masala"))
+        XCTAssertTrue(FoodLogIntent.isFoodName("Ground Beef"))
+        let meal = FoodAnalysisService.estimateOffline(from: question)
+        XCTAssertTrue(meal.entriesForLogging().isEmpty)
+        XCTAssertFalse(BrandedFoodResolver.shouldSearchCatalog(question))
+        XCTAssertTrue(BrandedFoodResolver.shouldSearchCatalog("Catalina Crunch"))
+    }
+
     private func inMemoryContext() throws -> ModelContext {
         let schema = Schema([Meal.self, ExerciseLog.self, DailyGoal.self, TrainerPhrase.self, UserSettings.self])
         let container = try ModelContainer(

@@ -243,9 +243,9 @@ enum MacroTrackingEngine {
     /// "ice for 5 calories", "a hundred calories", "five grams of protein", "1 gram of fiber".
     /// The first mention of each nutrient wins, so "a hundred calories … hundred calories" stays 100.
     static func parseUserMacros(from text: String) -> UserMacros {
-        let lower = spellingOutMacroNumbers(text)
+        let lower = normalizingCalorieMath(text)
         var result = UserMacros()
-        result.calories = firstCapture(
+        result.calories = spokenCalorieTotal(in: lower) ?? firstCapture(
             in: lower,
             pattern: #"(?:for|at|only|just|about|around)?\s*(\d+(?:\.\d+)?)\s*(?:kilo)?cal(?:orie)?s?\b"#
         )
@@ -270,6 +270,45 @@ enum MacroTrackingEngine {
             pattern: #"(\d+(?:\.\d+)?)\s*(?:g(?:rams?)?\s*(?:of\s+)?)?sugar\b"#
         )
         return result
+    }
+
+    /// "three times eighty calories" becomes "3 times 80 calories" so the product can be read.
+    /// "a protein bite" is unchanged: number words still convert only next to a unit or "times".
+    private static func normalizingCalorieMath(_ text: String) -> String {
+        var result = spellingOutMacroNumbers(text)
+        let counts = [
+            "a couple", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+            "two", "one", "an", "a",
+        ]
+        let digits = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "2", "1", "1", "1"]
+        for (word, number) in zip(counts, digits) {
+            let pattern = "\\b\(NSRegularExpression.escapedPattern(for: word))\\s+(?=times\\b|x\\b|×)"
+            guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else { continue }
+            let range = NSRange(result.startIndex..<result.endIndex, in: result)
+            result = regex.stringByReplacingMatches(in: result, range: range, withTemplate: number + " ")
+        }
+        return result
+    }
+
+    /// "3 times 80 cal" is 240. "so 240 cal" is the total the person already did, and it wins over the factor.
+    private static func spokenCalorieTotal(in text: String) -> Double? {
+        if let total = firstCapture(
+            in: text,
+            pattern: #"(?:so|that(?:'s|s| is)|total(?:ing)?|which is|equals|making it)\s+(\d+(?:\.\d+)?)\s*(?:kilo)?cal(?:orie)?s?\b"#
+        ) {
+            return total
+        }
+        guard let regex = try? NSRegularExpression(
+            pattern: #"(\d+(?:\.\d+)?)\s*(?:times|x|×)\s*(\d+(?:\.\d+)?)\s*(?:kilo)?cal(?:orie)?s?\b"#,
+            options: .caseInsensitive
+        ),
+        let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..<text.endIndex, in: text)),
+        match.numberOfRanges > 2,
+        let leftRange = Range(match.range(at: 1), in: text),
+        let rightRange = Range(match.range(at: 2), in: text),
+        let factor = Double(text[leftRange]),
+        let each = Double(text[rightRange]) else { return nil }
+        return factor * each
     }
 
     private static func firstCapture(in text: String, pattern: String) -> Double? {

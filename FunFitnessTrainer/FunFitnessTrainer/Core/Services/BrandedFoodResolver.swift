@@ -265,10 +265,21 @@ enum BrandedFoodResolver {
         return true
     }
 
-    /// Branded search is for names the staple list does not already own.
+    /// True when the person named a brand we know (Catalina, Quest, Fairlife, Chipotle, Dave's).
+    /// "Tikka masala" and "why are you yelling" are not brands.
+    static func namesABrand(_ query: String) -> Bool {
+        let phrase = correctedPhrase(query)
+        let tokens = distinctiveTokens(phrase)
+        if tokens.contains(where: { brandLexicon.contains($0) }) { return true }
+        let words = phrase.lowercased().split { !$0.isLetter }.map(String.init)
+        return words.contains { correctedBrandToken($0) != nil }
+    }
+
+    /// Packaged catalogs are only for a named brand. A generic dish stays on the staple / USDA generic path.
     static func shouldSearchCatalog(_ query: String) -> Bool {
         let phrase = correctedPhrase(query)
         if trustedStapleCovers(phrase) { return false }
+        guard namesABrand(phrase) else { return false }
         let tokens = distinctiveTokens(phrase)
         if tokens.isEmpty { return false }
         if tokens.allSatisfy({ genericFoodWords.contains($0) }) { return false }
@@ -295,6 +306,7 @@ enum BrandedFoodResolver {
 
     /// Every distinctive word has to show up on the brand or the product. "Catalina" dressing loses to a missing "crunch".
     static func rank(searchText: String, hits: [BrandedFoodHit]) -> BrandedFoodResolution? {
+        guard namesABrand(searchText) else { return nil }
         let tokens = searchText.split(separator: " ").map(String.init).filter { !$0.isEmpty }
         guard !tokens.isEmpty else { return nil }
 

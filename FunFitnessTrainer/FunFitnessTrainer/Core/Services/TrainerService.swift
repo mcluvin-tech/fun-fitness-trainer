@@ -725,6 +725,7 @@ enum TrainerService {
         guard !trimmed.isEmpty else { return false }
         let lower = trimmed.lowercased()
         if lower.contains("?") { return false }
+        if !FoodLogIntent.describesEatenFood(trimmed) { return false }
         if FoodLogCorrection.looksLikeCorrection(trimmed) { return false }
         if looksLikeHypotheticalFood(lower) || looksLikeMealSuggestion(lower) || looksLikeFoodMacroQuery(lower) {
             return false
@@ -771,6 +772,18 @@ enum TrainerService {
     ) async -> TrainerChatResponse {
         guard let lastUser = messages.last(where: { $0.role == "user" })?.content else { return response }
         let text = lastUser.lowercased()
+        if !FoodLogIntent.describesEatenFood(lastUser) && !looksLikeFoodConfirmation(text) {
+            return TrainerChatResponse(
+                reply: response.reply,
+                replies: response.replies,
+                suggested_goal: response.suggested_goal,
+                suggested_meal: nil,
+                suggested_exercise: response.suggested_exercise,
+                clear_todays_log: response.clear_todays_log,
+                line_id: response.line_id,
+                card: response.card
+            )
+        }
         if FoodLogCorrection.looksLikeCorrection(lastUser) {
             // Chat view edits the existing row; do not attach a second meal.
             return TrainerChatResponse(

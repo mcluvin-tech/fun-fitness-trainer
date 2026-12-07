@@ -234,6 +234,8 @@ struct MealPayload: Codable, Equatable, Sendable {
 
     /// Each element becomes one row in Today's log.
     func entriesForLogging() -> [MealPayload] {
+        let blankName = name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        if blankName && lineItems.isEmpty && items.isEmpty { return [] }
         if !lineItems.isEmpty {
             let logged = lineItems.map { item in
                 let clean = FoodItemNaming.sanitizedLineItem(item)

@@ -1072,7 +1072,7 @@ struct CoachChatView: View {
         if applyQuantityCorrectionFromLatestUserMessage() { return }
         let alreadyOnToday = skipNextSuggestedMealInsert
         skipNextSuggestedMealInsert = false
-        guard let payload else { return }
+        guard let rawPayload = payload, let payload = FoodLogIntent.mealIfLoggable(rawPayload) else { return }
         let inserted = alreadyOnToday
             ? []
             : MealLogging.insertReturningMeals(payload, into: context)

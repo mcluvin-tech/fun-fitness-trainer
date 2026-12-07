@@ -361,6 +361,16 @@ enum FoodAnalysisService {
     }
 
     private static func resolveFoodSegment(_ segment: String) async -> SegmentLookup {
+        if !FoodLogIntent.segmentLooksLikeFood(segment) {
+            return SegmentLookup(
+                meal: MealPayload(name: "", calories: 0, proteinG: 0, carbsG: 0, fatG: 0, lineItems: []),
+                alternatives: [],
+                needsConfirmation: false
+            )
+        }
+        if MacroTrackingEngine.parseUserMacros(from: segment).calories != nil {
+            return SegmentLookup(meal: estimateOffline(from: segment), alternatives: [], needsConfirmation: false)
+        }
         let phrase = BrandedFoodResolver.correctedPhrase(segment)
         if BrandedFoodResolver.trustedStapleCovers(phrase) {
             // A real USDA key (or a test double) can still supply per-100 g numbers.
@@ -491,8 +501,8 @@ enum FoodAnalysisService {
         guard meals.count > 1 else {
             return meals.first ?? MealPayload(name: "Meal", calories: 0, proteinG: 0, carbsG: 0, fatG: 0)
         }
-        let items = meals.map { meal -> MealLineItem in
-            let entry = meal.entriesForLogging().first ?? meal
+        let items = meals.compactMap { meal -> MealLineItem? in
+            guard let entry = meal.entriesForLogging().first, FoodLogIntent.isFoodName(entry.name) else { return nil }
             return MealLineItem(
                 name: entry.name,
                 calories: entry.calories,
@@ -506,6 +516,9 @@ enum FoodAnalysisService {
                 source: entry.source.rawValue,
                 confidence: entry.confidence.rawValue
             )
+        }
+        guard !items.isEmpty else {
+            return MealPayload(name: "", calories: 0, proteinG: 0, carbsG: 0, fatG: 0, lineItems: [])
         }
         let totals = MacroTrackingEngine.recipeTotals(items.map {
             MacroTotals(calories: $0.calories, proteinG: $0.proteinG, carbsG: $0.carbsG, fatG: $0.fatG)
@@ -936,7 +949,10 @@ enum FoodAnalysisService {
             ?? FoodItemNaming.loggedFoodDescription(from: description)
             ?? FoodItemNaming.foodListForEstimation(from: description)
         let segments = foodSegments(from: source)
-        let lineItems = mergedFoodItems(segments.map { estimateSegment($0) })
+        guard !segments.isEmpty else {
+            return MealPayload(name: "", calories: 0, proteinG: 0, carbsG: 0, fatG: 0, lineItems: [])
+        }
+        let lineItems = mergedFoodItems(segments.map { applyingStatedCalories(estimateSegment($0), segment: $0) })
 
         if lineItems.count > 1 {
             let totals = MacroTrackingEngine.recipeTotals(lineItems.map {
@@ -975,6 +991,29 @@ enum FoodAnalysisService {
             ),
             from: description
         )
+    }
+
+    /// Spoken calories on this piece replace the table. "3 times 80, so 240" stays 240.
+    private static func applyingStatedCalories(_ item: MealLineItem, segment: String) -> MealLineItem {
+        let stated = MacroTrackingEngine.parseUserMacros(from: segment)
+        guard stated.calories != nil || stated.hasGramMacro else { return item }
+        var copy = item
+        if let statedCal = stated.calories {
+            if stated.proteinG == nil, stated.carbsG == nil, stated.fatG == nil, item.calories > 1 {
+                let factor = statedCal / item.calories
+                copy.proteinG *= factor
+                copy.carbsG *= factor
+                copy.fatG *= factor
+            }
+            copy.calories = statedCal
+        }
+        if let value = stated.proteinG { copy.proteinG = value }
+        if let value = stated.carbsG { copy.carbsG = value }
+        if let value = stated.fatG { copy.fatG = value }
+        if let fiber = stated.fiberG { copy.fiberG = fiber }
+        copy.source = MacroTrackingEngine.NutritionSource.userProvided.rawValue
+        copy.confidence = MacroTrackingEngine.NutritionConfidence.high.rawValue
+        return copy
     }
 
     /// "ice for 5 calories" must log 5 calories, not a generic 200 × 5 servings.
@@ -1078,7 +1117,7 @@ enum FoodAnalysisService {
     /// Splits multi-food utterances joined by commas, "and", "plus", "+", or ";".
     /// Calorie and gram clauses stay on the food in front of them. They are not extra foods.
     private static func foodSegments(from description: String) -> [String] {
-        let text = strippingNutritionList(from: FoodItemNaming.foodListForEstimation(from: description))
+        let text = FoodItemNaming.foodListForEstimation(from: description)
 
         var normalized = text
         let replacements: [(String, String)] = [
@@ -1087,7 +1126,7 @@ enum FoodAnalysisService {
             (#"\s*;\s*"#, ", "),
             (#"\.\s+"#, ", "),
             (#"\s+plus\s+"#, ", "),
-            (#"\s+and\s+"#, ", "),
+            (#"\s+and\s+(?!a\s+half\b|a\s+quarter\b)"#, ", "),
             (#"\s+with\s+"#, ", "),
         ]
         for (pattern, replacement) in replacements {
@@ -1107,9 +1146,10 @@ enum FoodAnalysisService {
                 !part.isEmpty
                     && !FoodItemNaming.sanitizeSegment(part).isEmpty
                     && !isNutritionFragment(part)
+                    && FoodLogIntent.segmentLooksLikeFood(part)
             }
 
-        return parts.isEmpty ? [text] : parts
+        return parts
     }
 
     /// "100 calories, 5 grams of protein, and 1 gram of fiber" is a fact list, not three foods.

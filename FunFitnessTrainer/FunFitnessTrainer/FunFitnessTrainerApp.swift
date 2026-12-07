@@ -79,6 +79,9 @@ final class AppState: ObservableObject {
 
     func presentLarryReaction(_ snapshot: LarryReactionSnapshot, afterSheetDismiss: Bool = true) {
         suppressNextLogCelebration = true
+        Task { @MainActor in
+            self.playFoodClip(for: snapshot)
+        }
         guard afterSheetDismiss else {
             larryReaction = snapshot
             return
@@ -86,6 +89,21 @@ final class AppState: ObservableObject {
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 380_000_000)
             larryReaction = snapshot
+        }
+    }
+
+    @MainActor
+    private func playFoodClip(for snapshot: LarryReactionSnapshot) {
+        let name = snapshot.mealName.lowercased()
+        let junkWords = ["pizza", "burger", "fries", "donut", "cake", "candy", "cookie", "ice cream", "soda", "chips", "beer", "wine", "twinkie"]
+        let junk = junkWords.contains { name.contains($0) }
+        let over = snapshot.goal.map { snapshot.newConsumed.calories > $0.calories } ?? false
+        if over {
+            LarryVoicePlayer.shared.play(trigger: "over_calories")
+        } else if junk {
+            LarryVoicePlayer.shared.play(trigger: "food_junk")
+        } else {
+            LarryVoicePlayer.shared.play(trigger: "food_good")
         }
     }
 

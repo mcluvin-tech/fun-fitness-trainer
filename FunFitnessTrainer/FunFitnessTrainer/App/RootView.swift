@@ -149,6 +149,7 @@ struct MainTabView: View {
             withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
                 tab = .larry
             }
+            LarryVoicePlayer.shared.play(trigger: "friday_booze")
         }
         .onChange(of: appState.openLarryChatOnNextAppear) { _, open in
             if open {

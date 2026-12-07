@@ -5,6 +5,47 @@ struct ChatMessageDTO: Codable {
     let content: String
 }
 
+struct LarryScreenCardItem: Codable, Equatable {
+    var name: String
+    var cal: Int
+    var protein: Int
+
+    init(name: String, cal: Int, protein: Int) {
+        self.name = name
+        self.cal = cal
+        self.protein = protein
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = try c.decode(String.self, forKey: .name)
+        cal = try c.decodeIfPresent(Int.self, forKey: .cal)
+            ?? c.decodeIfPresent(Int.self, forKey: .calories)
+            ?? 0
+        protein = try c.decodeIfPresent(Int.self, forKey: .protein)
+            ?? c.decodeIfPresent(Int.self, forKey: .proteinG)
+            ?? 0
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(name, forKey: .name)
+        try c.encode(cal, forKey: .cal)
+        try c.encode(protein, forKey: .protein)
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case name, cal, calories, protein
+        case proteinG = "protein_g"
+    }
+}
+
+struct LarryScreenCard: Codable, Equatable {
+    var type: String
+    var title: String?
+    var items: [LarryScreenCardItem]
+}
+
 struct TrainerChatResponse: Codable {
     let reply: String
     let replies: [String]?
@@ -13,6 +54,10 @@ struct TrainerChatResponse: Codable {
     let suggested_exercise: ExercisePayload?
     /// When true, the client deletes today's food + exercise log entries.
     let clear_todays_log: Bool?
+    /// Bundled clip id. Older servers omit this; the client picks from the intent.
+    let line_id: String?
+    /// Rich on-screen payload, such as a lunch menu. Older servers omit this.
+    let card: LarryScreenCard?
 
     init(
         reply: String,
@@ -20,7 +65,9 @@ struct TrainerChatResponse: Codable {
         suggested_goal: MacroGoalPayload?,
         suggested_meal: MealPayload?,
         suggested_exercise: ExercisePayload? = nil,
-        clear_todays_log: Bool? = nil
+        clear_todays_log: Bool? = nil,
+        line_id: String? = nil,
+        card: LarryScreenCard? = nil
     ) {
         self.reply = reply
         self.replies = replies
@@ -28,6 +75,8 @@ struct TrainerChatResponse: Codable {
         self.suggested_meal = suggested_meal
         self.suggested_exercise = suggested_exercise
         self.clear_todays_log = clear_todays_log
+        self.line_id = line_id
+        self.card = card
     }
 
     init(from decoder: Decoder) throws {
@@ -38,6 +87,8 @@ struct TrainerChatResponse: Codable {
         suggested_meal = try? c.decode(MealPayload.self, forKey: .suggested_meal)
         suggested_exercise = try? c.decode(ExercisePayload.self, forKey: .suggested_exercise)
         clear_todays_log = try c.decodeIfPresent(Bool.self, forKey: .clear_todays_log)
+        line_id = try c.decodeIfPresent(String.self, forKey: .line_id)
+        card = try? c.decode(LarryScreenCard.self, forKey: .card)
     }
 
     /// One or more Larry chat bubbles to show (splits on MSG_SPLIT when needed).
@@ -67,7 +118,7 @@ struct TrainerChatResponse: Codable {
     /// Removes backend-only MEAL_JSON / GOAL_JSON / EXERCISE_JSON / CLEAR_LOG blocks from user-facing text.
     private static func stripStructuredBlocks(_ text: String) -> String {
         var result = text
-        for prefix in ["MEAL_JSON:", "GOAL_JSON:", "EXERCISE_JSON:", "CLEAR_LOG:"] {
+        for prefix in ["MEAL_JSON:", "GOAL_JSON:", "EXERCISE_JSON:", "CLEAR_LOG:", "LINE_JSON:", "CARD_JSON:"] {
             while let markerRange = result.range(of: prefix) {
                 guard let braceStart = result[markerRange.upperBound...].firstIndex(of: "{") else {
                     result.removeSubrange(markerRange.lowerBound..<result.endIndex)

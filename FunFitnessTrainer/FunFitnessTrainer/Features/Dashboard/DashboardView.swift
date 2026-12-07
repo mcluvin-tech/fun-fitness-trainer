@@ -44,6 +44,9 @@ struct DashboardView: View {
     @State private var previousConsumed = MacroTotals()
     @State private var estimateMeal: Meal?
     @State private var path = NavigationPath()
+    @State private var showGoalSheet = false
+    @State private var showGoalPopup = false
+    @State private var goalCaption = ""
 
     private var todayMeals: [Meal] {
         DaySummaryService.mealsToday(from: allMeals)
@@ -97,6 +100,11 @@ struct DashboardView: View {
 
                     ScrollView {
                         VStack(spacing: 18) {
+                            if let settings = settingsList.first {
+                                GoalWeightCard(snapshot: settings.goalSnapshot) {
+                                    showGoalSheet = true
+                                }
+                            }
                             dailyStatusStory
                             macroSection
                             logSection
@@ -118,6 +126,22 @@ struct DashboardView: View {
                 if let chip = celebrationChip {
                     celebrationOverlay(chip)
                 }
+                if showGoalPopup, let settings = settingsList.first {
+                    GoalWeightPopup(
+                        snapshot: settings.goalSnapshot,
+                        caption: goalCaption,
+                        onDismiss: {
+                            showGoalPopup = false
+                            LarryVoicePlayer.shared.stop()
+                        },
+                        onLogWeight: {
+                            showGoalPopup = false
+                            LarryVoicePlayer.shared.stop()
+                            showGoalSheet = true
+                        },
+                        onMute: { LarryVoicePlayer.shared.isMuted = true; LarryVoicePlayer.shared.stop() }
+                    )
+                }
             }
             .preferredColorScheme(.dark)
             .toolbar(.hidden, for: .navigationBar)
@@ -133,9 +157,15 @@ struct DashboardView: View {
                 previousConsumed = consumed
                 await refreshContextualQuip(force: true)
             }
+            .sheet(isPresented: $showGoalSheet) {
+                if let settings = settingsList.first {
+                    GoalWeightSheet(settings: settings) { showGoalSheet = false }
+                }
+            }
             .onAppear {
                 normalizeTodayMeals()
                 TrackingCycleService.ensureStarted()
+                presentGoalMomentIfNeeded()
                 if appState.openLarryChatOnNextAppear {
                     appState.openLarryChatOnNextAppear = false
                     openLarry()
@@ -272,6 +302,38 @@ struct DashboardView: View {
             .onReceive(NotificationCenter.default.publisher(for: .homeRequestLogFood)) { _ in
                 showLogFood = true
             }
+        }
+    }
+
+    private func presentGoalMomentIfNeeded() {
+        guard let settings = settingsList.first else { return }
+        let hasGoal = settings.goalWeightKg != nil
+        let last = UserDefaults.standard.string(forKey: "goalPopupLastShownDay")
+        if GoalPopupGate.shouldPresent(
+            now: Date(),
+            lastShownDay: last,
+            hasGoal: hasGoal,
+            otherReactionVisible: appState.larryReaction != nil
+        ) {
+            UserDefaults.standard.set(GoalPopupGate.dayKey(Date()), forKey: "goalPopupLastShownDay")
+            showGoalPopup = true
+            let spoken = LarryVoicePlayer.shared.play(trigger: "goal_weight")?.text
+                ?? "You gonna make it to your goal or keep being a fatass the rest of your life?"
+            var caption = spoken.replacingOccurrences(of: "your goal", with: "\(settings.goalSnapshot.displayGoal)")
+            if let event = settings.goalEventName, !event.isEmpty {
+                caption = caption.replacingOccurrences(of: "Spring break", with: event)
+            }
+            goalCaption = caption
+            return
+        }
+        let greetKey = "larryGreetDay"
+        let today = GoalPopupGate.dayKey(Date())
+        let seed = today.unicodeScalars.reduce(0) { $0 + Int($1.value) }
+        if UserDefaults.standard.string(forKey: greetKey) != today, seed % 3 == 0 {
+            UserDefaults.standard.set(today, forKey: greetKey)
+            LarryVoicePlayer.shared.play(trigger: "greeting")
+        } else if streakDays >= 7, seed % 5 == 1 {
+            LarryVoicePlayer.shared.playResolved(lineID: "streak_big", trigger: "streak")
         }
     }
 

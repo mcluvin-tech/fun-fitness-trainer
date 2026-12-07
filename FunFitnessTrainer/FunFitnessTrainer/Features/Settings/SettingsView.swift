@@ -13,6 +13,7 @@ struct SettingsView: View {
     @ObservedObject private var healthKit = HealthKitService.shared
     @State private var stepNotifications = HealthActivityPreferences.stepNotificationsEnabled
     @State private var mealReminders = HealthActivityPreferences.mealLogRemindersEnabled
+    @State private var larryVoiceOn = !UserDefaults.standard.bool(forKey: "larryVoiceMuted")
     @State private var isConnectingHealth = false
 
     var body: some View {
@@ -34,6 +35,10 @@ struct SettingsView: View {
                     Text(dietFooter)
                 }
                 Section {
+                    Toggle("Larry's voice", isOn: $larryVoiceOn)
+                        .onChange(of: larryVoiceOn) { _, on in
+                            LarryVoicePlayer.shared.isMuted = !on
+                        }
                     Toggle("Remind me to log meals", isOn: $mealReminders)
                         .onChange(of: mealReminders) { _, value in
                             HealthActivityPreferences.mealLogRemindersEnabled = value

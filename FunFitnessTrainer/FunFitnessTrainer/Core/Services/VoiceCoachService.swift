@@ -103,6 +103,8 @@ final class VoiceCoachService: NSObject, ObservableObject {
             throw VoiceCoachError.notReady
         }
 
+        LarryVoicePlayer.micIsLive = true
+        LarryVoicePlayer.shared.stop()
         let turn = publish { $0.beginListening() }
         lastError = nil
         liveTranscript = ""
@@ -213,6 +215,7 @@ final class VoiceCoachService: NSObject, ObservableObject {
         resetCapture()
         deactivateSession()
         acceptingStop = false
+        LarryVoicePlayer.micIsLive = false
 
         let captured = transcriptBox.snapshot().text
         let visible = liveTranscript

@@ -913,7 +913,7 @@ struct CoachChatView: View {
             let goal = goalPayload ?? MacroGoalPayload(calories: 2000, proteinG: 150, carbsG: 180, fatG: 60)
             let left = remainingMacros ?? MacroTotals(calories: 800, proteinG: 50, carbsG: 70, fatG: 25)
             let pack = TrainerService.mealSuggestionPack(remaining: left, goal: goal, utterance: lastUser)
-            presentDinnerSuggestions(pack)
+            presentDinnerSuggestions(pack, lineID: nil)
             persistChat()
             markCoachSeenToday()
             return
@@ -937,7 +937,19 @@ struct CoachChatView: View {
             stepGoal: HealthActivityPreferences.stepGoal,
             settings: settings
         )
-        presentLarry(response, isMealLog: response.suggested_meal != nil, fromVoice: voiceMode, turn: voiceTurn)
+        if let card = response.card, card.type == "menu", !card.items.isEmpty {
+            let plates = card.items.map {
+                TrainerService.DinnerPlate(name: $0.name, calories: $0.cal, protein: $0.protein, carbs: 0, fat: 0)
+            }
+            presentDinnerSuggestions(TrainerService.MealSuggestionPack(
+                header: card.title ?? "Larry's menu",
+                spoken: response.spokenReply,
+                plates: plates,
+                slot: TrainerService.mealSlot(for: lastUser)
+            ), lineID: response.line_id)
+        } else {
+            presentLarry(response, isMealLog: response.suggested_meal != nil, fromVoice: voiceMode, turn: voiceTurn)
+        }
         persistChat()
         if response.clear_todays_log == true {
             clearTodaysLog()
@@ -949,8 +961,9 @@ struct CoachChatView: View {
         markCoachSeenToday()
     }
 
-    private func presentDinnerSuggestions(_ pack: TrainerService.MealSuggestionPack) {
-        messages.append(ChatBubble(text: pack.spoken, isUser: false))
+    private func presentDinnerSuggestions(_ pack: TrainerService.MealSuggestionPack, lineID: String?) {
+        let clip = LarryVoicePlayer.shared.playMenu(for: pack.header, lineID: lineID ?? LarryClipSelector.menuTriggerID(for: pack.header))
+        messages.append(ChatBubble(text: clip?.text ?? pack.spoken, isUser: false))
         dismissAfterReply = false
         replyEmotion = .neutral
         platesAppeared = false
@@ -968,6 +981,20 @@ struct CoachChatView: View {
         sendUser("I'm having \(plate.name)", voiceMode: false)
     }
 
+    private func playClip(for response: TrainerChatResponse, isMealLog: Bool) {
+        if response.line_id != nil, !isMealLog {
+            LarryVoicePlayer.shared.playResolved(lineID: response.line_id, trigger: "catchphrase")
+            return
+        }
+        guard !isMealLog else { return }
+        let seed = response.reply.unicodeScalars.reduce(0) { $0 + Int($1.value) }
+        if seed % 7 == 0 {
+            LarryVoicePlayer.shared.playResolved(lineID: "catch_sensei_escalate", trigger: "catchphrase")
+        } else if seed % 5 == 0 {
+            LarryVoicePlayer.shared.play(trigger: "catchphrase")
+        }
+    }
+
     private func presentLarry(_ response: TrainerChatResponse, isMealLog: Bool = false, fromVoice: Bool = false, turn: Int = 0) {
         let spoken = response.spokenReply
         guard !spoken.isEmpty else {
@@ -977,6 +1004,7 @@ struct CoachChatView: View {
             return
         }
         messages.append(ChatBubble(text: spoken, isUser: false))
+        playClip(for: response, isMealLog: isMealLog)
         if fromVoice, !voice.claimSpeaking(for: turn) {
             persistChat()
             return

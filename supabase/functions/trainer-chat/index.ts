@@ -3,7 +3,7 @@ import { corsHeaders, jsonResponse } from "../_shared/cors.ts";
 import { chatCompletion } from "../_shared/openai.ts";
 import { extractStructuredBlock } from "../_shared/structuredReply.ts";
 
-const PROMPT_VERSION = 30;
+const PROMPT_VERSION = 31;
 
 const BASE_RULES = `You are Larry McQuade, aka "The Macro Coach" — an over-the-top 80s gym guru in a mobile fitness app.
 Personality: pissed-off drill sergeant. Grumpy, sarcastic, blunt, profane-but-playful tough love. Aviators, headband, zero patience for sloppy eating. Never warm, never cheesy, never hateful about who the person is. Roast the meal and the habit.
@@ -148,7 +148,11 @@ Exercise logging (separate from food):
 - When asked what else they can eat today / meal ideas / what's left to eat, channel celebrity-trainer lean philosophy
   (Patrick Murphy & Duffy Gaver style): high protein, whole foods, veggies, lean meats, eggs, fish, Greek yogurt;
   no junk, no liquid calories, portion control. Use Remaining macros today from context. Suggest 2–3 concrete meals
-  that fit what's left. Never name-drop celebrities — just embody the philosophy.`;
+  that fit what's left. Never name-drop celebrities — just embody the philosophy.
+
+Voice clips (the phone plays a bundled recording; you only name the clip):
+- When a canned line fits, end with LINE_JSON: {"id":"menu_lunch"} using one of: greet_01, greet_02, greet_03, greet_04, goal_01, goal_02, goal_03, good_01, good_02, good_03, junk_01, junk_02, junk_03, junk_04, over_01, over_02, over_03, menu_breakfast, menu_lunch, menu_dinner, menu_snack, menu_generic, booze_01, booze_02, booze_03, booze_04, weight_down, weight_same, weight_up, streak_keep, streak_big, streak_lost, sig_buddy, sig_abs, sig_macros, sig_lard, catch_sensei, catch_sensei_escalate. Never invent an id. Omit LINE_JSON when nothing fits.
+- When they ask what to eat for breakfast, lunch, dinner, or a snack, the spoken reply is only the short intro ("Check out my menu for lunch.") and you add CARD_JSON: {"type":"menu","title":"Lunch menu","items":[{"name":"Chicken rice bowl","cal":620,"protein":48}]}. Put the food names and numbers on the card, not in a made-up speech line. Use the matching menu_* id in LINE_JSON.`;
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -287,6 +291,21 @@ ${planExplanation || "not available"}`;
       }
     }
 
+    let line_id: string | null = null;
+    const lineBlock = extractStructuredBlock(cleanReply, "LINE_JSON");
+    if (lineBlock) {
+      const parsed = lineBlock.parsed as { id?: string } | null;
+      line_id = typeof parsed?.id === "string" ? parsed.id : null;
+      cleanReply = lineBlock.cleaned;
+    }
+
+    let card: unknown = null;
+    const cardBlock = extractStructuredBlock(cleanReply, "CARD_JSON");
+    if (cardBlock) {
+      card = cardBlock.parsed;
+      cleanReply = cardBlock.cleaned;
+    }
+
     const replies = cleanReply.includes("MSG_SPLIT")
       ? cleanReply.split(/\nMSG_SPLIT\n/).map((s) => s.trim()).filter(Boolean)
       : [cleanReply];
@@ -298,6 +317,8 @@ ${planExplanation || "not available"}`;
       suggested_meal,
       suggested_exercise,
       clear_todays_log,
+      line_id,
+      card,
       prompt_version: PROMPT_VERSION,
     });
   } catch (e) {

@@ -30,6 +30,12 @@
 		BA87416CF2E54662AD8E4614 /* App/RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA463CE673FA4C42BF5504DA /* App/RootView.swift */; };
 		B0B068BE860F4E1FA090EA8C /* RuntimeEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 463FBDC1AABF46F6B7562A8B /* RuntimeEnvironment.swift */; };
 		C7813CF28D6B4DABA888C7 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 591AC90218F043668115CC4A /* Assets.xcassets */; };
+		L4R5Y6V0I1C3E4F5O6L7R8 /* LarryVoice in Resources */ = {isa = PBXBuildFile; fileRef = L4R5Y6V0I1C3E4F5O6L7D8 /* LarryVoice */; };
+		G0A1L2W3E4I5G6H7T8P9A1 /* Core/Services/GoalWeightPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = G0A1L2W3E4I5G6H7T8P9B1 /* Core/Services/GoalWeightPlan.swift */; };
+		L4R5Y6C7L8I9P0L1I2B3A1 /* Core/Services/LarryClipLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = L4R5Y6C7L8I9P0L1I2B3B1 /* Core/Services/LarryClipLibrary.swift */; };
+		L4R5Y6V0I1C3E4P5L6A7A1 /* Core/Services/LarryVoicePlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = L4R5Y6V0I1C3E4P5L6A7B1 /* Core/Services/LarryVoicePlayer.swift */; };
+		G0A1L2W3E4I5G6H7T8V9A1 /* Features/Dashboard/GoalWeightViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = G0A1L2W3E4I5G6H7T8V9B1 /* Features/Dashboard/GoalWeightViews.swift */; };
+		L4R5Y6V0I1C3E4G0A1L2T1 /* LarryVoiceGoalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = L4R5Y6V0I1C3E4G0A1L2T2 /* LarryVoiceGoalTests.swift */; };
 		S3C8R3T5P6L7I8S9T0I1N2B3 /* Secrets.plist in Resources */ = {isa = PBXBuildFile; fileRef = 5BDD2583041E4FED839F13A3 /* Secrets.plist */; };
 		D783AD1307A84C41B6B5BE51 /* Core/Services/GoalCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52D2250076694BAC8350E529 /* Core/Services/GoalCalculator.swift */; };
 		DAD6831440CF459AAA9DDB40 /* Core/Models/DailyGoal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9531C1B012AC4973888F0EA3 /* Core/Models/DailyGoal.swift */; };
@@ -106,6 +112,12 @@
 		52D2250076694BAC8350E529 /* Core/Services/GoalCalculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Services/GoalCalculator.swift; sourceTree = "<group>"; };
 		589308E48E584934A69191D4 /* Core/Persistence/PersistenceController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Persistence/PersistenceController.swift; sourceTree = "<group>"; };
 		591AC90218F043668115CC4A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		L4R5Y6V0I1C3E4F5O6L7D8 /* LarryVoice */ = {isa = PBXFileReference; lastKnownFileType = folder; path = LarryVoice; sourceTree = "<group>"; };
+		G0A1L2W3E4I5G6H7T8P9B1 /* Core/Services/GoalWeightPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Services/GoalWeightPlan.swift; sourceTree = "<group>"; };
+		L4R5Y6C7L8I9P0L1I2B3B1 /* Core/Services/LarryClipLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Services/LarryClipLibrary.swift; sourceTree = "<group>"; };
+		L4R5Y6V0I1C3E4P5L6A7B1 /* Core/Services/LarryVoicePlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Services/LarryVoicePlayer.swift; sourceTree = "<group>"; };
+		G0A1L2W3E4I5G6H7T8V9B1 /* Features/Dashboard/GoalWeightViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/Dashboard/GoalWeightViews.swift; sourceTree = "<group>"; };
+		L4R5Y6V0I1C3E4G0A1L2T2 /* LarryVoiceGoalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LarryVoiceGoalTests.swift; sourceTree = "<group>"; };
 		5BDD2583041E4FED839F13A3 /* Secrets.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Secrets.plist; sourceTree = "<group>"; };
 		5FFF2C2D49E74D5BA1D4E02F /* Features/FoodLog/CameraCaptureView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/FoodLog/CameraCaptureView.swift; sourceTree = "<group>"; };
 		S0C1A2N3C4A5M6E7R8A9O0B1 /* Features/FoodLog/ScanCameraChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/FoodLog/ScanCameraChrome.swift; sourceTree = "<group>"; };
@@ -272,6 +284,11 @@
 				1DF6AB6386C647888AB7626B /* Features/Settings/SettingsView.swift */,
 				66D0412B1DDC4F7E9D92A3A2 /* Features/Settings/PaywallView.swift */,
 				591AC90218F043668115CC4A /* Assets.xcassets */,
+				L4R5Y6V0I1C3E4F5O6L7D8 /* LarryVoice */,
+				G0A1L2W3E4I5G6H7T8P9B1 /* Core/Services/GoalWeightPlan.swift */,
+				L4R5Y6C7L8I9P0L1I2B3B1 /* Core/Services/LarryClipLibrary.swift */,
+				L4R5Y6V0I1C3E4P5L6A7B1 /* Core/Services/LarryVoicePlayer.swift */,
+				G0A1L2W3E4I5G6H7T8V9B1 /* Features/Dashboard/GoalWeightViews.swift */,
 				F3889F26F3994084ACCE1424 /* FunFitnessTrainer.entitlements */,
 				65950BAD3CB146E3A44C0410 /* Info.plist */,
 				1CC16FA422BE43939242ABDA /* Secrets.example.plist */,
@@ -296,6 +313,7 @@
 				C4L0R1E2A3C4C5U6R7A8C9Y1 /* CalorieAccuracyTests.swift */,
 				B4R4N4D3D5F0O0D4L0O0K1 /* BrandedFoodLookupTests.swift */,
 				A7E1B0070000000000000001 /* LarryReactionEngineTests.swift */,
+				L4R5Y6V0I1C3E4G0A1L2T2 /* LarryVoiceGoalTests.swift */,
 				F1C4A11E0000000000000009 /* FriendChallengeTests.swift */,
 			);
 			path = FunFitnessTrainerTests;
@@ -383,6 +401,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C7813CF28D6B4DABA888C7 /* Assets.xcassets in Resources */,
+				L4R5Y6V0I1C3E4F5O6L7R8 /* LarryVoice in Resources */,
 				S3C8R3T5P6L7I8S9T0I1N2B3 /* Secrets.plist in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -423,6 +442,10 @@
 				O0P3E0N1F2O3O4D5F6A7C8T9 /* Core/Services/OpenFoodFactsService.swift in Sources */,
 				F00D1T3M4N5A6M7E8B9U0I1L2 /* Core/Services/FoodItemNaming.swift in Sources */,
 				F00D1C0N4M4P7E8R9B0U1L2 /* Core/Services/FoodIconMapper.swift in Sources */,
+				G0A1L2W3E4I5G6H7T8P9A1 /* Core/Services/GoalWeightPlan.swift in Sources */,
+				L4R5Y6C7L8I9P0L1I2B3A1 /* Core/Services/LarryClipLibrary.swift in Sources */,
+				L4R5Y6V0I1C3E4P5L6A7A1 /* Core/Services/LarryVoicePlayer.swift in Sources */,
+				G0A1L2W3E4I5G6H7T8V9A1 /* Features/Dashboard/GoalWeightViews.swift in Sources */,
 				L4R5Y6F7R8I9D0A1Y2R3B4 /* Core/Services/LarryFridayReminder.swift in Sources */,
 				S7A8P9L0E1N2U3T4R5I6T7A8 /* Core/Services/StapleNutritionDatabase.swift in Sources */,
 				E1X2E3R4C5I6S7E8L9O0G1B2 /* Core/Models/ExerciseLog.swift in Sources */,
@@ -485,6 +508,7 @@
 				C4L0R1E2A3C4C5U6R7A8C9Y2 /* CalorieAccuracyTests.swift in Sources */,
 				B4R4N4D3D5F0O0D4L0O0K2 /* BrandedFoodLookupTests.swift in Sources */,
 				A7E1B0070000000000000002 /* LarryReactionEngineTests.swift in Sources */,
+				L4R5Y6V0I1C3E4G0A1L2T1 /* LarryVoiceGoalTests.swift in Sources */,
 				F1C4A11E000000000000000A /* FriendChallengeTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

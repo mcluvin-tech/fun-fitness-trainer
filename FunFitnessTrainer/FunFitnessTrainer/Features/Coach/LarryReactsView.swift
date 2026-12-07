@@ -95,6 +95,7 @@ struct LarryReactsView: View {
     private let presentation: LarryReactionPresentation
 
     @State private var displayedConsumed: MacroTotals
+    @State private var voiceMuted = UserDefaults.standard.bool(forKey: "larryVoiceMuted")
 
     init(
         snapshot: LarryReactionSnapshot,
@@ -122,6 +123,16 @@ struct LarryReactsView: View {
                             quote: presentation.quote,
                             motion: presentation.motion
                         )
+                        Button {
+                            voiceMuted.toggle()
+                            LarryVoicePlayer.shared.isMuted = voiceMuted
+                            if voiceMuted { LarryVoicePlayer.shared.stop() }
+                        } label: {
+                            Label(voiceMuted ? "Muted" : "Mute", systemImage: voiceMuted ? "speaker.slash" : "speaker.wave.2")
+                                .font(.caption.weight(.semibold))
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(BrandTheme.homeSecondaryText)
                     }
                 }
                 .scrollBounceBehavior(.basedOnSize)

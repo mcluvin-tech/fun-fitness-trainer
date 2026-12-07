@@ -115,6 +115,11 @@ final class UserSettings {
     var calorieNudgeKcal: Double?
     var trainerVoice: String
     var lastMorningRitualDate: Date?
+    /// Weight when the goal was pinned. Nil on older profiles; the card treats current weight as the start.
+    var startingWeightKg: Double?
+    /// Optional name on the countdown, such as "Spring break".
+    var goalEventName: String?
+    var goalTargetDate: Date?
 
     init(
         id: UUID = UUID(),
@@ -130,7 +135,10 @@ final class UserSettings {
         dietStyle: DietStyle = .balanced,
         calorieNudgeKcal: Double? = nil,
         trainerVoice: String = "",
-        lastMorningRitualDate: Date? = nil
+        lastMorningRitualDate: Date? = nil,
+        startingWeightKg: Double? = nil,
+        goalEventName: String? = nil,
+        goalTargetDate: Date? = nil
     ) {
         self.id = id
         self.sexRaw = sex.rawValue
@@ -146,6 +154,20 @@ final class UserSettings {
         self.calorieNudgeKcal = calorieNudgeKcal
         self.trainerVoice = trainerVoice
         self.lastMorningRitualDate = lastMorningRitualDate
+        self.startingWeightKg = startingWeightKg
+        self.goalEventName = goalEventName
+        self.goalTargetDate = goalTargetDate
+    }
+
+    var goalSnapshot: GoalWeightSnapshot {
+        GoalWeightSnapshot(
+            currentKg: weightKg,
+            goalKg: effectiveGoalWeightKg,
+            startKg: startingWeightKg ?? weightKg,
+            eventName: goalEventName,
+            targetDate: goalTargetDate,
+            usesImperial: usesImperialUnits
+        )
     }
 
     var hasChosenDiet: Bool {

@@ -794,17 +794,15 @@ enum FoodLogIntent {
 
     static func isFoodName(_ name: String) -> Bool {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, trimmed.lowercased() != "food", trimmed.lowercased() != "meal" else { return false }
+        guard !trimmed.isEmpty else { return false }
         if isBanter(trimmed) && !containsFoodWord(trimmed) && !BrandedFoodResolver.namesABrand(trimmed) { return false }
-        if containsFoodWord(trimmed) { return true }
-        if BrandedFoodResolver.namesABrand(trimmed) { return true }
-        return StapleNutritionDatabase.match(in: trimmed) != nil
+        if isNutritionOnly(trimmed) { return false }
+        return true
     }
 
-    /// A piece of a sentence is kept only when it names a food, not the arithmetic around it.
+    /// Keep a piece unless it is only calorie math or a question. Unknown names ("2 burgers", "zorchpaste") stay.
     static func segmentLooksLikeFood(_ text: String) -> Bool {
-        if isNutritionOnly(text) { return false }
-        return isFoodName(text) || containsFoodWord(text) || BrandedFoodResolver.namesABrand(text)
+        isFoodName(text)
     }
 
     static func mealIfLoggable(_ meal: MealPayload) -> MealPayload? {

@@ -275,11 +275,12 @@ enum BrandedFoodResolver {
         return words.contains { correctedBrandToken($0) != nil }
     }
 
-    /// Packaged catalogs are only for a named brand. A generic dish stays on the staple / USDA generic path.
+    /// Everyday foods stay on the staple table. Anything else that sounds like a product
+    /// can search. A hit still has to contain the words that were said, so a candy cannot win "tikka masala".
     static func shouldSearchCatalog(_ query: String) -> Bool {
         let phrase = correctedPhrase(query)
+        if FoodLogIntent.isBanter(phrase) { return false }
         if trustedStapleCovers(phrase) { return false }
-        guard namesABrand(phrase) else { return false }
         let tokens = distinctiveTokens(phrase)
         if tokens.isEmpty { return false }
         if tokens.allSatisfy({ genericFoodWords.contains($0) }) { return false }
@@ -306,7 +307,6 @@ enum BrandedFoodResolver {
 
     /// Every distinctive word has to show up on the brand or the product. "Catalina" dressing loses to a missing "crunch".
     static func rank(searchText: String, hits: [BrandedFoodHit]) -> BrandedFoodResolution? {
-        guard namesABrand(searchText) else { return nil }
         let tokens = searchText.split(separator: " ").map(String.init).filter { !$0.isEmpty }
         guard !tokens.isEmpty else { return nil }
 

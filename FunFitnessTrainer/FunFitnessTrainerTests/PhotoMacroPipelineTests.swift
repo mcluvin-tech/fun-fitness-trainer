@@ -966,6 +966,7 @@ final class PhotoMacroPipelineTests: XCTestCase {
         XCTAssertGreaterThan(beef?.calories ?? 0, 400, "1.5 cups of cooked ground beef is not a 3 oz default")
         XCTAssertLessThan(beef?.calories ?? 999, 560)
         XCTAssertFalse(BrandedFoodResolver.shouldSearchCatalog("tikka masala"))
+        XCTAssertTrue(BrandedFoodResolver.shouldSearchCatalog("mystery munch"))
         let candy = BrandedFoodHit(
             name: "Sour Then Sweet, Soft & Chewy Candy",
             brand: "Sour Then Sweet",
@@ -987,6 +988,7 @@ final class PhotoMacroPipelineTests: XCTestCase {
         XCTAssertTrue(meal.entriesForLogging().isEmpty)
         XCTAssertFalse(BrandedFoodResolver.shouldSearchCatalog(question))
         XCTAssertTrue(BrandedFoodResolver.shouldSearchCatalog("Catalina Crunch"))
+        XCTAssertTrue(BrandedFoodResolver.shouldSearchCatalog("mystery munch"))
     }
 
     private func inMemoryContext() throws -> ModelContext {

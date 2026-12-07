@@ -1627,6 +1627,9 @@ enum StapleNutritionDatabase {
         if haystack.contains("ground beef") {
             return portion.unit == .cup ? groundBeefCookedCup : groundBeefCooked
         }
+        if haystack.contains("tikka") {
+            return chickenTikkaMasala
+        }
         if haystack.contains("chicken"), !haystack.contains("chipotle") {
             if portion.preparation == .raw { return chickenBreastRaw }
             return chickenBreastCooked

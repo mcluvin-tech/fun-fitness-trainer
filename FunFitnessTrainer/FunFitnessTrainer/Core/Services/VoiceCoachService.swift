@@ -103,7 +103,7 @@ final class VoiceCoachService: NSObject, ObservableObject {
             throw VoiceCoachError.notReady
         }
 
-        LarryVoicePlayer.micIsLive = true
+        LarryMicGate.isLive = true
         LarryVoicePlayer.shared.stop()
         let turn = publish { $0.beginListening() }
         lastError = nil
@@ -138,6 +138,7 @@ final class VoiceCoachService: NSObject, ObservableObject {
                         self.deactivateSession()
                         self.publish { $0.recoverFromRecognizerError() }
                         self.isRecording = false
+                        LarryMicGate.isLive = false
                     }
                 }
             }
@@ -156,6 +157,7 @@ final class VoiceCoachService: NSObject, ObservableObject {
             resetCapture()
             deactivateSession()
             isRecording = false
+            LarryMicGate.isLive = false
             publish { $0.recoverFromRecognizerError() }
             throw error
         }
@@ -177,6 +179,7 @@ final class VoiceCoachService: NSObject, ObservableObject {
         resetCapture()
         deactivateSession()
         isRecording = false
+        LarryMicGate.isLive = false
         publish { $0.timedOut() }
         lastError = "Listening timed out. Tap the mic to try again."
     }
@@ -215,7 +218,7 @@ final class VoiceCoachService: NSObject, ObservableObject {
         resetCapture()
         deactivateSession()
         acceptingStop = false
-        LarryVoicePlayer.micIsLive = false
+        LarryMicGate.isLive = false
 
         let captured = transcriptBox.snapshot().text
         let visible = liveTranscript

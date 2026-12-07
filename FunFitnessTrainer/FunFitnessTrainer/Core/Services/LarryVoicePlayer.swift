@@ -1,27 +1,36 @@
 import AVFoundation
+import Combine
 import Foundation
+import os
+
+/// Mic ownership, readable from the recognition queue and from the main actor.
+enum LarryMicGate {
+    private static let state = OSAllocatedUnfairLock(initialState: false)
+
+    static var isLive: Bool {
+        get { state.withLock { $0 } }
+        set { state.withLock { current in current = newValue } }
+    }
+}
 
 /// Plays bundled Larry clips. Never talks over the mic, and stays quiet when muted.
 @MainActor
 final class LarryVoicePlayer: ObservableObject {
     static let shared = LarryVoicePlayer()
+    private static let muteKey = "larryVoiceMuted"
 
     @Published private(set) var current: LarryLine?
     @Published private(set) var isPlaying = false
     @Published var isMuted: Bool {
-        didSet { UserDefaults.standard.set(isMuted, forKey: Self.muteKey) }
+        didSet { UserDefaults.standard.set(isMuted, forKey: LarryVoicePlayer.muteKey) }
     }
-
-    /// Set while the speech recognizer owns the microphone.
-    static var micIsLive = false
 
     private var player: AVAudioPlayer?
     private var recentIDs: [String] = []
-    private let muteKey = "larryVoiceMuted"
     private var lines: [LarryLine] = []
 
     init() {
-        isMuted = UserDefaults.standard.bool(forKey: muteKey)
+        isMuted = UserDefaults.standard.bool(forKey: LarryVoicePlayer.muteKey)
         lines = LarryClipLibrary.loadBundled()
     }
 
@@ -34,7 +43,7 @@ final class LarryVoicePlayer: ObservableObject {
     @discardableResult
     func play(line: LarryLine?) -> LarryLine? {
         guard let line else { return nil }
-        guard !isMuted, !Self.micIsLive else {
+        guard !isMuted, !LarryMicGate.isLive else {
             current = line
             isPlaying = false
             remember(line.id)

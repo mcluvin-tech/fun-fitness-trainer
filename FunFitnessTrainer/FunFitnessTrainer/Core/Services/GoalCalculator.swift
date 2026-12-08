@@ -355,6 +355,24 @@ enum GoalCalculator {
         )
     }
 
+    /// Same calorie clamp as `buildPlan`, using the edited weight and the pace the date implies.
+    static func previewDailyCalories(settings: UserSettings, currentKg: Double, weeklyLb: Double) -> Int {
+        let bmr: Double
+        switch settings.sex {
+        case .male:
+            bmr = 10 * currentKg + 6.25 * settings.heightCm - 5 * Double(settings.age) + 5
+        case .female:
+            bmr = 10 * currentKg + 6.25 * settings.heightCm - 5 * Double(settings.age) - 161
+        }
+        let maintenance = bmr * settings.activity.rawValue
+        let floor = calorieFloor(for: settings.sex)
+        let ceiling = maintenance + 750
+        let calculated = min(max(maintenance + weeklyLb * kcalPerLbPerWeek, floor), ceiling)
+        let maxNudge = calorieNudgeLimit(calculated: calculated, floor: floor)
+        let nudge = min(settings.resolvedCalorieNudge, maxNudge)
+        return Int((calculated - nudge).rounded())
+    }
+
     /// Suggested lb/week toward goal (negative = loss, positive = gain).
     static func recommendedWeeklyLbChange(
         currentLb: Double,

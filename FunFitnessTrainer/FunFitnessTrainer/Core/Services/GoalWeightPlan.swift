@@ -53,6 +53,65 @@ enum GoalWeightMath {
     }
 }
 
+/// Dial, ruler, and plan numbers for the goal setup sheet. No UI, so tests can drive it.
+enum GoalWeightSetupMath {
+    static func snap(_ value: Double, step: Double = 0.5, lower: Double = 50, upper: Double = 500) -> Double {
+        guard step > 0 else { return min(max(value, lower), upper) }
+        let clamped = min(max(value, lower), upper)
+        let snapped = (clamped / step).rounded() * step
+        return min(max(snapped, lower), upper)
+    }
+
+    enum GapDirection: Equatable {
+        case lose
+        case gain
+        case hold
+    }
+
+    static func direction(current: Double, goal: Double) -> GapDirection {
+        if goal < current - 0.05 { return .lose }
+        if goal > current + 0.05 { return .gain }
+        return .hold
+    }
+
+    static func gapLabel(current: Double, goal: Double, unit: String) -> String {
+        switch direction(current: current, goal: goal) {
+        case .hold:
+            return "Holding steady"
+        case .lose, .gain:
+            let amount = abs(goal - current)
+            let shown = amount >= 10 ? String(Int(amount.rounded())) : String(format: "%.1f", amount)
+            let verb = direction(current: current, goal: goal) == .lose ? "lose" : "gain"
+            return "\(shown) \(unit) to \(verb)"
+        }
+    }
+
+    static func weeks(days: Int) -> Double {
+        Double(max(days, 0)) / 7
+    }
+
+    /// Absolute change per week. Zero when the date is today or in the past.
+    static func pacePerWeek(current: Double, goal: Double, days: Int) -> Double {
+        guard days > 0 else { return 0 }
+        let span = weeks(days: days)
+        guard span > 0 else { return 0 }
+        return abs(goal - current) / span
+    }
+
+    /// Loss faster than 2 per week, or gain faster than 1, is a hard pace.
+    static func isAggressive(pacePerWeek: Double, losing: Bool) -> Bool {
+        losing ? pacePerWeek > 2 : pacePerWeek > 1
+    }
+
+    static func roast(goalAmount: String, eventName: String?) -> String {
+        let event = eventName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if event.isEmpty {
+            return "\(goalAmount)? Pick a date, then stop negotiating with the fridge, little buddy."
+        }
+        return "\(goalAmount) by \(event)? Pick your date, then stop negotiating with the fridge, little buddy."
+    }
+}
+
 /// The goal popup shows at most once per local day, and never on top of another Larry reaction.
 enum GoalPopupGate {
     static func dayKey(_ date: Date, calendar: Calendar = .current) -> String {

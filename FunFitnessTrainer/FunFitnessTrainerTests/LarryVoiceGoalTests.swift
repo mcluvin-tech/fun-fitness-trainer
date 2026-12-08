@@ -77,4 +77,25 @@ final class GoalPopupGateTests: XCTestCase {
         XCTAssertEqual(GoalWeightMath.daysUntil(target, now: now, calendar: calendar), 97)
         XCTAssertEqual(GoalWeightMath.countdown(eventName: "Spring break", days: 97), "Spring break in 97 days")
     }
+
+    func testRulerSnapsToHalfStepsInsideTheRange() {
+        XCTAssertEqual(GoalWeightSetupMath.snap(180.2), 180, accuracy: 0.001)
+        XCTAssertEqual(GoalWeightSetupMath.snap(180.3), 180.5, accuracy: 0.001)
+        XCTAssertEqual(GoalWeightSetupMath.snap(49), 50, accuracy: 0.001)
+        XCTAssertEqual(GoalWeightSetupMath.snap(900, upper: 450), 450, accuracy: 0.001)
+    }
+
+    func testGapLabelSaysLoseOrGain() {
+        XCTAssertEqual(GoalWeightSetupMath.gapLabel(current: 198, goal: 180, unit: "lb"), "18 lb to lose")
+        XCTAssertEqual(GoalWeightSetupMath.gapLabel(current: 180, goal: 190, unit: "lb"), "10 lb to gain")
+        XCTAssertEqual(GoalWeightSetupMath.gapLabel(current: 180, goal: 180, unit: "lb"), "Holding steady")
+    }
+
+    func testPaceUsesTheDaysUntilTheDate() {
+        let pace = GoalWeightSetupMath.pacePerWeek(current: 198, goal: 180, days: 96)
+        XCTAssertEqual(pace, 18 / (96.0 / 7), accuracy: 0.01)
+        XCTAssertFalse(GoalWeightSetupMath.isAggressive(pacePerWeek: pace, losing: true))
+        XCTAssertTrue(GoalWeightSetupMath.isAggressive(pacePerWeek: 2.4, losing: true))
+        XCTAssertEqual(GoalWeightSetupMath.pacePerWeek(current: 198, goal: 180, days: 0), 0, accuracy: 0.001)
+    }
 }

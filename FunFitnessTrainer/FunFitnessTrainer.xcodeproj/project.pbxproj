@@ -36,6 +36,8 @@
 		L4R5Y6V0I1C3E4P5L6A7A1 /* Core/Services/LarryVoicePlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = L4R5Y6V0I1C3E4P5L6A7B1 /* Core/Services/LarryVoicePlayer.swift */; };
 		G0A1L2W3E4I5G6H7T8V9A1 /* Features/Dashboard/GoalWeightViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = G0A1L2W3E4I5G6H7T8V9B1 /* Features/Dashboard/GoalWeightViews.swift */; };
 		L4R5Y6V0I1C3E4G0A1L2T1 /* LarryVoiceGoalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = L4R5Y6V0I1C3E4G0A1L2T2 /* LarryVoiceGoalTests.swift */; };
+		E0A1L0G2E3V4A5L6T7E8S9T1 /* LoggingAccuracyEvalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0A1L0G2E3V4A5L6T7E8S9T2 /* LoggingAccuracyEvalTests.swift */; };
+		E0A1L0G2E3V4F5I6X7T8U9R1 /* Fixtures/logging-eval.json in Resources */ = {isa = PBXBuildFile; fileRef = E0A1L0G2E3V4F5I6X7T8U9R2 /* Fixtures/logging-eval.json */; };
 		S3C8R3T5P6L7I8S9T0I1N2B3 /* Secrets.plist in Resources */ = {isa = PBXBuildFile; fileRef = 5BDD2583041E4FED839F13A3 /* Secrets.plist */; };
 		D783AD1307A84C41B6B5BE51 /* Core/Services/GoalCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52D2250076694BAC8350E529 /* Core/Services/GoalCalculator.swift */; };
 		DAD6831440CF459AAA9DDB40 /* Core/Models/DailyGoal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9531C1B012AC4973888F0EA3 /* Core/Models/DailyGoal.swift */; };
@@ -118,6 +120,8 @@
 		L4R5Y6V0I1C3E4P5L6A7B1 /* Core/Services/LarryVoicePlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Services/LarryVoicePlayer.swift; sourceTree = "<group>"; };
 		G0A1L2W3E4I5G6H7T8V9B1 /* Features/Dashboard/GoalWeightViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/Dashboard/GoalWeightViews.swift; sourceTree = "<group>"; };
 		L4R5Y6V0I1C3E4G0A1L2T2 /* LarryVoiceGoalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LarryVoiceGoalTests.swift; sourceTree = "<group>"; };
+		E0A1L0G2E3V4A5L6T7E8S9T2 /* LoggingAccuracyEvalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoggingAccuracyEvalTests.swift; sourceTree = "<group>"; };
+		E0A1L0G2E3V4F5I6X7T8U9R2 /* Fixtures/logging-eval.json */ = {isa = PBXFileReference; lastKnownFileType = text; path = Fixtures/logging-eval.json; sourceTree = "<group>"; };
 		5BDD2583041E4FED839F13A3 /* Secrets.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Secrets.plist; sourceTree = "<group>"; };
 		5FFF2C2D49E74D5BA1D4E02F /* Features/FoodLog/CameraCaptureView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/FoodLog/CameraCaptureView.swift; sourceTree = "<group>"; };
 		S0C1A2N3C4A5M6E7R8A9O0B1 /* Features/FoodLog/ScanCameraChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/FoodLog/ScanCameraChrome.swift; sourceTree = "<group>"; };
@@ -314,6 +318,8 @@
 				B4R4N4D3D5F0O0D4L0O0K1 /* BrandedFoodLookupTests.swift */,
 				A7E1B0070000000000000001 /* LarryReactionEngineTests.swift */,
 				L4R5Y6V0I1C3E4G0A1L2T2 /* LarryVoiceGoalTests.swift */,
+				E0A1L0G2E3V4A5L6T7E8S9T2 /* LoggingAccuracyEvalTests.swift */,
+				E0A1L0G2E3V4F5I6X7T8U9R2 /* Fixtures/logging-eval.json */,
 				F1C4A11E0000000000000009 /* FriendChallengeTests.swift */,
 			);
 			path = FunFitnessTrainerTests;
@@ -410,6 +416,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E0A1L0G2E3V4F5I6X7T8U9R1 /* Fixtures/logging-eval.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -509,6 +516,7 @@
 				B4R4N4D3D5F0O0D4L0O0K2 /* BrandedFoodLookupTests.swift in Sources */,
 				A7E1B0070000000000000002 /* LarryReactionEngineTests.swift in Sources */,
 				L4R5Y6V0I1C3E4G0A1L2T1 /* LarryVoiceGoalTests.swift in Sources */,
+				E0A1L0G2E3V4A5L6T7E8S9T1 /* LoggingAccuracyEvalTests.swift in Sources */,
 				F1C4A11E000000000000000A /* FriendChallengeTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

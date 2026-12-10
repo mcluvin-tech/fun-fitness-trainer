@@ -50,7 +50,6 @@ struct CoachChatView: View {
     @State private var phase: LarryTalkPhase = .idle
     @State private var larryReply = ""
     @State private var replyEmotion: LarryEmotion = .neutral
-    @State private var bounce = false
     @State private var poseTick = 0
     @State private var displayedConsumed: MacroTotals?
     @State private var dinnerPlates: [TrainerService.DinnerPlate] = []
@@ -62,6 +61,8 @@ struct CoachChatView: View {
     @State private var mealsAwaitingFoodChoice: [Meal] = []
     @State private var optimisticMealIDs: [UUID] = []
     @State private var chipMealIDs: [UUID] = []
+    /// Shown immediately from the estimate. The meal query can lag a frame behind the insert.
+    @State private var loggedChip: StageLoggedChip?
     @State private var skipNextSuggestedMealInsert = false
     /// Turn that the open listen belongs to. A late reply for an older turn must not grab the mic.
     @State private var activeVoiceTurn = 0
@@ -117,7 +118,7 @@ struct CoachChatView: View {
             return idlePrompt
         case .listening:
             let live = voice.liveTranscript.trimmingCharacters(in: .whitespacesAndNewlines)
-            return live.isEmpty ? "Go. I'm listening." : live
+            return live.isEmpty ? "|" : live + "|"
         case .thinking:
             return "Give me a second..."
         case .reply:
@@ -154,55 +155,54 @@ struct CoachChatView: View {
 
     var body: some View {
         ZStack {
-            coachBackground
+            faceBackdrop
+            LinearGradient(
+                colors: [
+                    Color.black.opacity(0.28),
+                    Color.black.opacity(0.05),
+                    Color.black.opacity(0.45),
+                    Color.black.opacity(0.88),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
 
-            VStack(spacing: 0) {
+            VStack(spacing: 14) {
                 topBar
                     .padding(.horizontal, 16)
                     .padding(.top, 8)
 
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        VStack(spacing: 0) {
-                            if phase == .reply, !dinnerPlates.isEmpty {
-                                dinnerOptionsPanel
-                                    .padding(.horizontal, 16)
-                                    .padding(.top, 10)
-                                    .id("conversationTop")
-                            } else {
-                                larryStage
-                                    .padding(.horizontal, 20)
-                                    .padding(.top, 12)
-                                    .frame(maxWidth: .infinity)
-                                    .frame(minHeight: keyboardOverlap > 0 ? 220 : 360)
-                                    .id("conversationTop")
-                            }
-                            if !foodChoices.isEmpty {
-                                foodChoicePanel
-                                    .padding(.horizontal, 16)
-                                    .padding(.top, 8)
-                            }
-                            Color.clear.frame(height: 12).id("conversationBottom")
-                        }
-                        .frame(maxWidth: .infinity)
-                    }
-                    .scrollDismissesKeyboard(.interactively)
-                    .scrollIndicators(.hidden)
-                    .onChange(of: dinnerPlates.count) { _, _ in
-                        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
-                            proxy.scrollTo("conversationTop", anchor: .top)
-                        }
-                    }
+                Spacer(minLength: 0)
+
+                if phase == .reply, !dinnerPlates.isEmpty {
+                    dinnerOptionsPanel
+                        .padding(.horizontal, 16)
                 }
 
-                voiceInputBar
+                Text(displayedBubble)
+                    .font(.title2.weight(.bold))
+                    .foregroundStyle(.white)
+                    .multilineTextAlignment(.center)
+                    .shadow(color: .black.opacity(0.55), radius: 8, y: 2)
+                    .padding(.horizontal, 28)
+                    .accessibilityLabel(displayedBubble)
+
+                if let loggedChip {
+                    loggedMealChip(loggedChip)
+                        .padding(.horizontal, 16)
+                }
+                if !foodChoices.isEmpty {
+                    foodChoicePanel
+                        .padding(.horizontal, 16)
+                }
+
+                faceControls
+                    .padding(.horizontal, 28)
+                    .padding(.bottom, 12)
             }
             .padding(.bottom, keyboardOverlap)
-            .safeAreaInset(edge: .bottom) {
-                if !showsCloseButton, keyboardOverlap == 0 {
-                    Color.clear.frame(height: 76)
-                }
-            }
         }
         .background {
             GeometryReader { geo in
@@ -241,10 +241,10 @@ struct CoachChatView: View {
             restoreTodayChat()
             await healthKit.bootstrapIfConnected()
             await voice.prepare()
-            bounce = true
             displayedConsumed = consumed
         }
         .onChange(of: consumed) { _, newValue in
+            refreshLoggedChip()
             guard phase != .reply else { return }
             displayedConsumed = newValue
         }
@@ -269,112 +269,45 @@ struct CoachChatView: View {
         .sensoryFeedback(.impact(flexibility: .solid, intensity: 0.8), trigger: phase)
     }
 
-    /// Quieter coach-only backdrop so conversation hierarchy reads first.
-    private var coachBackground: some View {
-        ZStack {
-            Color(red: 0.03, green: 0.02, blue: 0.06)
-            LinearGradient(
-                colors: [
-                    Color(red: 0.08, green: 0.04, blue: 0.14),
-                    Color(red: 0.03, green: 0.02, blue: 0.07),
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            RadialGradient(
-                colors: [BrandTheme.purple.opacity(0.14), .clear],
-                center: .top,
-                startRadius: 24,
-                endRadius: 420
-            )
-        }
-        .ignoresSafeArea()
+    private var faceBackdrop: some View {
+        LarryFaceCloseUp(pose: activePose)
+            .ignoresSafeArea()
     }
 
     private var topBar: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .center, spacing: 12) {
-                if showsCloseButton {
-                    Button {
-                        returnHome()
-                    } label: {
-                        Image(systemName: "xmark")
-                            .font(.body.weight(.bold))
-                            .foregroundStyle(.white)
-                            .frame(width: 36, height: 36)
-                            .background(BrandTheme.purple.opacity(0.45), in: Circle())
-                    }
-                    .accessibilityLabel("Close")
-                }
-                if let payload = goalPayload {
-                    let shown = displayedConsumed ?? consumed
-                    Text(StageLogCopy.calorieProgress(eaten: shown.calories, goal: payload.calories))
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                    Spacer(minLength: 8)
-                    Text(StageLogCopy.protein(grams: shown.proteinG))
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                } else {
-                    Spacer(minLength: 0)
-                }
-            }
-            if let payload = goalPayload, payload.calories > 0 {
+        ZStack {
+            if let payload = goalPayload {
                 let shown = displayedConsumed ?? consumed
-                GeometryReader { geo in
-                    ZStack(alignment: .leading) {
-                        Capsule(style: .continuous)
-                            .fill(Color.white.opacity(0.16))
-                        Capsule(style: .continuous)
-                            .fill(BrandTheme.purple)
-                            .frame(width: geo.size.width * calorieFraction(eaten: shown.calories, goal: payload.calories))
-                    }
-                }
-                .frame(height: 4)
-                .accessibilityLabel(StageLogCopy.calorieProgress(eaten: (displayedConsumed ?? consumed).calories, goal: payload.calories))
-            }
-            if todayGoal == nil, let payload = baseGoalPayload {
-                Button("Use plan") { applyGoal(payload) }
-                    .font(.caption.weight(.bold))
+                Text(StageLogCopy.calorieProgress(eaten: shown.calories, goal: payload.calories))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.white)
-                    .buttonStyle(.bordered)
-                    .tint(BrandTheme.purple)
-                    .controlSize(.small)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            HStack {
+                Button(action: returnHome) {
+                    Image(systemName: "xmark")
+                        .font(.body.weight(.bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 36, height: 36)
+                        .background(Color.black.opacity(0.35), in: Circle())
+                }
+                .accessibilityLabel("Close")
+                Spacer()
+                if todayGoal == nil, let payload = baseGoalPayload {
+                    Button("Use plan") { applyGoal(payload) }
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(.white)
+                }
             }
         }
-    }
-
-    private func calorieFraction(eaten: Double, goal: Double) -> CGFloat {
-        guard goal > 0 else { return 0 }
-        return CGFloat(min(max(eaten / goal, 0), 1))
     }
 
     private var dinnerOptionsPanel: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .center, spacing: 14) {
-                LarryHeroImage(pose: activePose, maxHeight: 124)
-                    .frame(width: 112, height: 124)
-                    .modifier(
-                        LarryEntranceMotion(
-                            motion: LarryReactionMotion.forEmotion(replyEmotion),
-                            replayID: dinnerHeader.isEmpty ? larryReply : dinnerHeader
-                        )
-                    )
-                    .accessibilityHidden(true)
-
-                Text(dinnerHeader.isEmpty ? larryReply : dinnerHeader)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(BrandTheme.homePrimaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .transition(.asymmetric(
-                        insertion: .move(edge: .leading).combined(with: .opacity),
-                        removal: .opacity
-                    ))
-            }
-            .padding(.bottom, 2)
+            Text(dinnerHeader.isEmpty ? "Pick one" : dinnerHeader)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.white)
 
             VStack(spacing: 8) {
                 ForEach(Array(dinnerPlates.enumerated()), id: \.element.id) { index, plate in
@@ -490,46 +423,46 @@ struct CoachChatView: View {
         }
     }
 
-    private var chipMeals: [Meal] {
-        chipMealIDs.compactMap { id in allMeals.first { $0.id == id } }
+    private func rememberChip(ids: [UUID], name: String, calories: Double, proteinG: Double) {
+        guard !ids.isEmpty else { return }
+        chipMealIDs = ids
+        loggedChip = StageLoggedChip(mealIDs: ids, name: name, calories: calories, proteinG: proteinG)
     }
 
-    private var loggedMealChip: some View {
-        let name = chipMeals.count == 1
-            ? chipMeals[0].name
-            : chipMeals.map(\.name).joined(separator: ", ")
-        let calories = chipMeals.reduce(0) { $0 + $1.calories }
-        let protein = chipMeals.reduce(0) { $0 + $1.proteinG }
-        return HStack(spacing: 10) {
-            Text(FoodIconMapper.badge(for: name).emoji)
+    /// Keeps the chip in sync once SwiftData catches up. Does not hide a chip that was just set.
+    private func refreshLoggedChip() {
+        guard !chipMealIDs.isEmpty else { return }
+        let meals = chipMealIDs.compactMap { id in allMeals.first { $0.id == id } }
+        guard !meals.isEmpty else { return }
+        let name = meals.count == 1 ? meals[0].name : meals.map(\.name).joined(separator: ", ")
+        loggedChip = StageLoggedChip(
+            mealIDs: meals.map(\.id),
+            name: name,
+            calories: meals.reduce(0) { $0 + $1.calories },
+            proteinG: meals.reduce(0) { $0 + $1.proteinG }
+        )
+    }
+
+    private func loggedMealChip(_ chip: StageLoggedChip) -> some View {
+        HStack(spacing: 10) {
+            Text(FoodIconMapper.badge(for: chip.name).emoji)
                 .font(.title3)
             VStack(alignment: .leading, spacing: 2) {
-                Text(name)
+                Text(chip.name)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.white)
                     .lineLimit(1)
-                Text(StageLogCopy.chipDetail(calories: calories, protein: protein))
+                Text(StageLogCopy.chipDetail(calories: chip.calories, protein: chip.proteinG))
                     .font(.caption.weight(.medium))
                     .foregroundStyle(.white.opacity(0.9))
                     .lineLimit(1)
             }
             Spacer(minLength: 4)
-            HStack(spacing: 4) {
-                Image(systemName: "checkmark")
-                    .font(.caption2.weight(.bold))
-                Text("Logged")
-                    .font(.caption2.weight(.bold))
-            }
-            .foregroundStyle(BrandTheme.teal)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(BrandTheme.teal.opacity(0.16), in: Capsule())
-            Button("Undo") {
-                undoLoggedChip()
-            }
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(.white)
-            .buttonStyle(.plain)
+            loggedBadge
+            Button("Undo", action: undoLoggedChip)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.white)
+                .buttonStyle(.plain)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
@@ -541,186 +474,102 @@ struct CoachChatView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private var larryStage: some View {
-        VStack(spacing: 10) {
-            LarryFloatingLine(text: displayedBubble)
-                .id(displayedBubble)
-                .padding(.horizontal, 24)
-                .zIndex(1)
-                .transition(.asymmetric(
-                    insertion: .scale(scale: 0.86, anchor: .bottom).combined(with: .opacity),
-                    removal: .opacity
-                ))
-                .animation(.spring(response: 0.42, dampingFraction: 0.72), value: displayedBubble)
-
-            larryPortrait
-
-            if !chipMeals.isEmpty {
-                loggedMealChip
-                    .padding(.top, 6)
-            }
+    private var loggedBadge: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "checkmark")
+                .font(.caption2.weight(.bold))
+            Text("Logged")
+                .font(.caption2.weight(.bold))
         }
-        .padding(.bottom, 8)
-        .animation(.spring(response: 0.4, dampingFraction: 0.72), value: activePose)
-        .task(id: phase) {
-            poseTick = 0
-            guard phase == .listening else { return }
-            while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 1_150_000_000)
-                guard !Task.isCancelled else { return }
-                withAnimation(.spring(response: 0.4, dampingFraction: 0.72)) {
-                    poseTick += 1
-                }
-            }
-        }
+        .foregroundStyle(BrandTheme.teal)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(BrandTheme.teal.opacity(0.16), in: Capsule())
     }
 
-    @ViewBuilder
-    private var larryPortrait: some View {
-        if phase == .reply {
-            LarryHeroImage(pose: activePose, maxHeight: larryHeight)
-                .id(activePose)
-                .frame(maxWidth: larryHeight, maxHeight: larryHeight)
-                .modifier(
-                    LarryEntranceMotion(
-                        motion: LarryReactionMotion.forEmotion(replyEmotion),
-                        replayID: larryReply
-                    )
-                )
-        } else {
-            LarryHeroImage(pose: activePose, maxHeight: larryHeight)
-                .id(activePose)
-                .frame(maxWidth: larryHeight, maxHeight: larryHeight)
-                .scaleEffect(phase == .listening ? 1.03 : 1)
-                .offset(y: bounce ? -bounceHeight : bounceHeight)
-                .rotationEffect(.degrees(phase == .thinking ? (bounce ? 2.4 : -2.4) : 0))
-                .animation(
-                    .easeInOut(duration: bounceDuration).repeatForever(autoreverses: true),
-                    value: bounce
-                )
-                .animation(.spring(response: 0.4, dampingFraction: 0.7), value: activePose)
-        }
-    }
-
-    /// Shrink Larry while the keyboard is up so the typed line stays on screen.
-    private var larryHeight: CGFloat {
-        if keyboardOverlap > 0 { return 168 }
-        return 280
-    }
-
-    private var bounceHeight: CGFloat {
-        switch phase {
-        case .idle: return 4
-        case .listening: return 6
-        case .thinking: return 8
-        case .reply: return 3
-        }
-    }
-
-    private var bounceDuration: Double {
-        switch phase {
-        case .thinking: return 0.32
-        case .listening: return 0.55
-        case .idle: return 1.05
-        case .reply: return 1.2
-        }
-    }
-
-    private var voiceInputBar: some View {
-        VStack(spacing: 8) {
+    private var faceControls: some View {
+        VStack(spacing: 12) {
             if let voiceError {
                 Text(voiceError)
                     .font(.caption)
-                    .foregroundStyle(.white.opacity(0.8))
-                    .padding(.horizontal, 4)
+                    .foregroundStyle(.white)
             }
-            modernComposer
-        }
-        .padding(.horizontal, 14)
-        .padding(.top, 6)
-        .padding(.bottom, 10)
-        .animation(.spring(response: 0.4, dampingFraction: 0.8), value: phase)
-        .animation(.spring(response: 0.32, dampingFraction: 0.82), value: voice.isRecording)
-    }
-
-    private var modernComposer: some View {
-        HStack(alignment: .center, spacing: 10) {
-            if !voice.isRecording {
-                Button {
-                    onCamera?()
-                } label: {
-                    Image(systemName: "camera.fill")
-                        .font(.body.weight(.bold))
-                        .foregroundStyle(.white)
-                        .frame(width: 40, height: 40)
-                        .background(Circle().fill(BrandTheme.purple))
-                }
-                .disabled(onCamera == nil)
-                .accessibilityLabel("Photograph food")
-            }
-
             if voice.isRecording {
-                listeningComposerBody
-            } else {
-                TextField("Message Larry", text: $input, axis: .vertical)
-                    .focused($composerFocused)
-                    .font(.body.weight(.medium))
+                Text("Listening. Tap to send.")
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.white)
-                    .tint(BrandTheme.purple)
-                    .lineLimit(1...4)
-                    .submitLabel(.send)
-                    .onSubmit { sendUser(input, voiceMode: false) }
             }
-
-            Button(action: micTapped) {
-                Image(systemName: voice.phase == .listening ? "stop.fill" : "mic.fill")
-                    .font(.body.weight(.bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 40, height: 40)
-                    .background(Circle().fill(BrandTheme.purple))
+            if showKeyboard, !voice.isRecording {
+                messageField
             }
-            .disabled(voice.permissionDenied)
-            .accessibilityLabel(voice.phase == .listening ? "Stop and send" : "Talk to Larry")
-        }
-        .padding(.leading, 16)
-        .padding(.trailing, 8)
-        .padding(.vertical, 8)
-        .background {
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .fill(.ultraThinMaterial)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 26, style: .continuous)
-                        .fill(BrandTheme.homeActionBar)
-                )
-                .shadow(color: BrandTheme.purple.opacity(voice.isRecording ? 0.28 : 0.16), radius: 16, y: 6)
-                .shadow(color: .black.opacity(0.28), radius: 8, y: 3)
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .stroke(
-                    voice.isRecording ? BrandTheme.purple.opacity(0.7) : Color.white.opacity(0.08),
-                    lineWidth: voice.isRecording ? 1.2 : 0.5
-                )
+            HStack(alignment: .center) {
+                cameraOrb
+                Spacer(minLength: 0)
+                micOrb
+                Spacer(minLength: 0)
+                keyboardOrb
+            }
         }
     }
 
-    private var listeningComposerBody: some View {
-        HStack(spacing: 12) {
-            ListeningWaveform(active: bounce)
-                .frame(height: 28)
-            Text("Listening")
-                .font(.subheadline.weight(.semibold))
+    private var messageField: some View {
+        TextField("Message Larry", text: $input, axis: .vertical)
+            .focused($composerFocused)
+            .font(.body.weight(.medium))
+            .foregroundStyle(.white)
+            .tint(BrandTheme.purple)
+            .lineLimit(1...4)
+            .submitLabel(.send)
+            .onSubmit { sendUser(input, voiceMode: false) }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .background(Color.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+
+    private var cameraOrb: some View {
+        Button(action: { onCamera?() }) {
+            Image(systemName: "camera.fill")
+                .font(.body.weight(.bold))
                 .foregroundStyle(.white)
-                .lineLimit(1)
-            Spacer(minLength: 0)
+                .frame(width: 52, height: 52)
+                .background(Circle().fill(Color.white.opacity(0.16)))
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(listeningLabel)
+        .disabled(onCamera == nil)
+        .accessibilityLabel("Photograph food")
     }
 
-    private var listeningLabel: String {
-        "Listening"
+    private var keyboardOrb: some View {
+        Button {
+            showKeyboard.toggle()
+        } label: {
+            Image(systemName: showKeyboard ? "keyboard.chevron.compact.down" : "keyboard")
+                .font(.body.weight(.bold))
+                .foregroundStyle(.white)
+                .frame(width: 52, height: 52)
+                .background(Circle().fill(Color.white.opacity(0.16)))
+        }
+        .accessibilityLabel(showKeyboard ? "Hide keyboard" : "Type a message")
+    }
+
+    private var micOrb: some View {
+        Button(action: micTapped) {
+            ZStack {
+                if voice.isRecording {
+                    PulseRing()
+                        .frame(width: 104, height: 104)
+                }
+                Circle()
+                    .fill(BrandTheme.purple)
+                    .frame(width: 84, height: 84)
+                Image(systemName: voice.isRecording ? "stop.fill" : "mic.fill")
+                    .font(.title.weight(.bold))
+                    .foregroundStyle(.white)
+            }
+            .frame(width: 112, height: 112)
+        }
+        .buttonStyle(.plain)
+        .disabled(voice.permissionDenied)
+        .accessibilityLabel(voice.isRecording ? "Stop and send" : "Talk to Larry")
     }
 
     /// The tab shell ignores the keyboard, so lift the composer by the covered distance.
@@ -817,11 +666,20 @@ struct CoachChatView: View {
         persistChat()
         if TrainerService.commitsFoodLog(trimmed) {
             let estimate = FoodAnalysisService.estimateOffline(from: trimmed)
+            let entries = estimate.entriesForLogging()
             let ids = MealLogging.insertReturningMeals(estimate, into: context, estimating: true).map(\.id)
             if !ids.isEmpty {
                 optimisticMealIDs = ids
-                chipMealIDs = ids
                 skipNextSuggestedMealInsert = true
+                let name = entries.count == 1 ? entries[0].name : entries.map(\.name).joined(separator: ", ")
+                let calories = entries.reduce(0) { $0 + $1.calories }
+                let protein = entries.reduce(0) { $0 + $1.proteinG }
+                rememberChip(
+                    ids: ids,
+                    name: name.isEmpty ? estimate.name : name,
+                    calories: calories > 0 ? calories : estimate.calories,
+                    proteinG: protein > 0 ? protein : estimate.proteinG
+                )
                 HomeHaptics.success()
                 let utterance = trimmed
                 Task { @MainActor in
@@ -964,13 +822,15 @@ struct CoachChatView: View {
     }
 
     private func undoLoggedChip() {
-        let meals = chipMeals
+        let ids = Set(chipMealIDs)
+        let meals = ((try? context.fetch(FetchDescriptor<Meal>())) ?? []).filter { ids.contains($0.id) }
         for meal in meals {
             context.delete(meal)
         }
         try? context.save()
         chipMealIDs = []
         optimisticMealIDs = []
+        loggedChip = nil
         HomeHaptics.soft()
     }
 
@@ -983,6 +843,8 @@ struct CoachChatView: View {
     }
 
     private func clearTodaysLog() {
+        loggedChip = nil
+        chipMealIDs = []
         for meal in todayMeals {
             context.delete(meal)
         }
@@ -1001,7 +863,12 @@ struct CoachChatView: View {
             ? []
             : MealLogging.insertReturningMeals(payload, into: context)
         if !inserted.isEmpty {
-            chipMealIDs = inserted.map(\.id)
+            rememberChip(
+                ids: inserted.map(\.id),
+                name: payload.name,
+                calories: payload.calories,
+                proteinG: payload.proteinG
+            )
         }
         guard !alreadyOnToday, !inserted.isEmpty else { return }
 
@@ -1023,7 +890,12 @@ struct CoachChatView: View {
             await MainActor.run {
                 let saved = MealLogging.replace(meals: inserted, with: meal, in: context)
                 if !saved.isEmpty {
-                    chipMealIDs = saved.map(\.id)
+                    rememberChip(
+                        ids: saved.map(\.id),
+                        name: meal.name,
+                        calories: meal.calories,
+                        proteinG: meal.proteinG
+                    )
                 }
             }
         }
@@ -1035,9 +907,11 @@ struct CoachChatView: View {
             MealLogging.refine(ids: optimisticMealIDs, with: choice.meal, in: background)
             optimisticMealIDs = []
         } else if mealsAwaitingFoodChoice.isEmpty {
-            chipMealIDs = MealLogging.insertReturningMeals(choice.meal, into: context).map(\.id)
+            let saved = MealLogging.insertReturningMeals(choice.meal, into: context)
+            rememberChip(ids: saved.map(\.id), name: choice.meal.name, calories: choice.meal.calories, proteinG: choice.meal.proteinG)
         } else {
-            chipMealIDs = MealLogging.replace(meals: mealsAwaitingFoodChoice, with: choice.meal, in: context).map(\.id)
+            let saved = MealLogging.replace(meals: mealsAwaitingFoodChoice, with: choice.meal, in: context)
+            rememberChip(ids: saved.map(\.id), name: choice.meal.name, calories: choice.meal.calories, proteinG: choice.meal.proteinG)
         }
         foodChoices = []
         foodChoicePrompt = ""
@@ -1117,9 +991,37 @@ struct CoachChatView: View {
 }
 
 enum StageLarry {
-    /// Resting face on the Stage screen. Asset name is LarryVoiceYell.
+    /// Resting face. The asset is the full-body yell, cropped to the head.
     static let restingPose: LarryVoicePose = .yell
     static let listenCycle: [LarryVoicePose] = [.yell, .scowl, .pointing]
+    /// Zoom the full-body yell, scowl, and pointing art so the face fills the screen.
+    static let faceScale: CGFloat = 2.35
+    static let faceAnchor = UnitPoint(x: 0.5, y: 0.14)
+}
+
+struct StageLoggedChip: Equatable {
+    var mealIDs: [UUID]
+    var name: String
+    var calories: Double
+    var proteinG: Double
+}
+
+/// Close-up of an existing full-body pose. There is no separate head shot for yell, scowl, or pointing.
+struct LarryFaceCloseUp: View {
+    let pose: LarryVoicePose
+
+    var body: some View {
+        GeometryReader { geo in
+            Image(pose.assetName)
+                .resizable()
+                .scaledToFill()
+                .frame(width: geo.size.width, height: geo.size.height)
+                .scaleEffect(StageLarry.faceScale, anchor: StageLarry.faceAnchor)
+                .frame(width: geo.size.width, height: geo.size.height)
+                .clipped()
+        }
+        .accessibilityHidden(true)
+    }
 }
 
 enum StageLogCopy {
@@ -1140,27 +1042,13 @@ enum StageLogCopy {
     }
 }
 
-/// Lightweight listening bars. No audio metering dependency.
-private struct ListeningWaveform: View {
-    var active: Bool
-
+private struct PulseRing: View {
     var body: some View {
-        TimelineView(.animation(minimumInterval: 0.08, paused: false)) { timeline in
-            let t = timeline.date.timeIntervalSinceReferenceDate
-            HStack(alignment: .center, spacing: 3) {
-                ForEach(0..<7, id: \.self) { index in
-                    Capsule(style: .continuous)
-                        .fill(Color.white.opacity(0.9 - Double(abs(3 - index)) * 0.08))
-                        .frame(width: 3.5, height: barHeight(index: index, t: t))
-                }
-            }
+        TimelineView(.animation(minimumInterval: 0.05, paused: false)) { timeline in
+            let wave = (sin(timeline.date.timeIntervalSinceReferenceDate * 3) + 1) / 2
+            Circle()
+                .stroke(BrandTheme.purple.opacity(0.35 + 0.5 * wave), lineWidth: 3)
+                .scaleEffect(0.92 + 0.16 * wave)
         }
-        .opacity(active ? 1 : 0.7)
-    }
-
-    private func barHeight(index: Int, t: TimeInterval) -> CGFloat {
-        let phase = t * 5.2 + Double(index) * 0.72
-        let wave = (sin(phase) + 1) * 0.5
-        return 8 + CGFloat(wave) * (index == 3 ? 18 : 12)
     }
 }

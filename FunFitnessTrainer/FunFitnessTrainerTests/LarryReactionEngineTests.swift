@@ -348,11 +348,13 @@ final class LarryFridayReminderTests: XCTestCase {
     }
 }
 
-final class StageScreenTests: XCTestCase {
-    func testStageRestingPoseIsTheYellAsset() {
+final class FaceToFaceScreenTests: XCTestCase {
+    func testFaceRestingPoseIsTheYellAssetCroppedToTheHead() {
         XCTAssertEqual(StageLarry.restingPose, .yell)
         XCTAssertEqual(StageLarry.restingPose.rawValue, "LarryVoiceYell")
         XCTAssertEqual(StageLarry.listenCycle, [.yell, .scowl, .pointing])
+        XCTAssertGreaterThan(StageLarry.faceScale, 2)
+        XCTAssertLessThan(StageLarry.faceAnchor.y, 0.25)
     }
 
     func testStageCalorieAndChipCopy() {

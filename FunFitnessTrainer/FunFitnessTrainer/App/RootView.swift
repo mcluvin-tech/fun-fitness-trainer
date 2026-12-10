@@ -136,17 +136,18 @@ struct MainTabView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .animation(.spring(response: 0.35, dampingFraction: 0.85), value: tab)
 
-            if appState.larryReaction == nil {
+            if appState.larryReaction == nil, tab != .larry {
                 ThreeTabPill(selection: $tab)
                     .padding(.bottom, 8)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
         .animation(.spring(response: 0.35, dampingFraction: 0.86), value: appState.larryReaction != nil)
+        .animation(.spring(response: 0.35, dampingFraction: 0.85), value: tab)
         .ignoresSafeArea(.keyboard)
         .preferredColorScheme(.dark)
     }
-    }
+}
 
 private struct TabShellLifecycle: ViewModifier {
     @EnvironmentObject private var appState: AppState

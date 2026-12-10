@@ -110,7 +110,7 @@ struct DashboardView: View {
                             macroSection
                             logSection
                             larryCoachStrip
-                                .padding(.bottom, embeddedInTabs ? 100 : 24)
+                                .padding(.bottom, 24)
                         }
                         .padding(.horizontal, 16)
                         .padding(.top, 8)
@@ -146,6 +146,11 @@ struct DashboardView: View {
             }
             .preferredColorScheme(.dark)
             .toolbar(.hidden, for: .navigationBar)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if embeddedInTabs {
+                    Color.clear.frame(height: 96)
+                }
+            }
             .navigationDestination(for: UUID.self) { id in
                 if let meal = todayMeals.first(where: { $0.id == id }) {
                     MealEditView(meal: meal)

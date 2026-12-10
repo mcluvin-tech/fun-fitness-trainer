@@ -9,7 +9,7 @@ final class LoggingAccuracyEvalTests: XCTestCase {
         let fixtures = try LoggingEvalFixture.load()
         XCTAssertEqual(fixtures.count, 25)
         XCTAssertEqual(fixtures.first?.id, 1)
-        XCTAssertEqual(fixtures.first { $0.id == 24 }?.expectedItems, .none)
+        XCTAssertEqual(fixtures.first { $0.id == 24 }?.expectedItems, LoggingEvalFixture.ExpectedItems.none)
         XCTAssertTrue(fixtures.contains { $0.statedCalories && $0.referenceKcal == 100 })
     }
 

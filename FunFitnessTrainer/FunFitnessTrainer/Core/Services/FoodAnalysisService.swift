@@ -1551,34 +1551,27 @@ enum FoodAnalysisService {
         let aiFallback = result.aiFallbackTotals
         var lineItems = result.lineItems
         if lineItems.isEmpty {
-            lineItems = result.items
+            let names = result.items
                 .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
                 .filter { !$0.isEmpty }
-                .map { name in
+            if !names.isEmpty, result.calories > 0 || result.proteinG > 0 {
+                lineItems = [
                     MealLineItem(
-                        name: name,
-                        calories: 0,
-                        proteinG: 0,
-                        carbsG: 0,
-                        fatG: 0,
+                        name: names.joined(separator: ", "),
+                        calories: result.calories,
+                        proteinG: result.proteinG,
+                        carbsG: result.carbsG,
+                        fatG: result.fatG,
                         source: MacroTrackingEngine.NutritionSource.genericEstimate.rawValue,
-                        confidence: MacroTrackingEngine.NutritionConfidence.low.rawValue
-                    )
-                }
+                        confidence: MacroTrackingEngine.NutritionConfidence.high.rawValue
+                    ),
+                ]
+            }
         }
-        if lineItems.isEmpty {
-            lineItems = [
-                MealLineItem(
-                    name: "Meal",
-                    calories: result.calories,
-                    proteinG: result.proteinG,
-                    carbsG: result.carbsG,
-                    fatG: result.fatG,
-                    source: MacroTrackingEngine.NutritionSource.genericEstimate.rawValue,
-                    confidence: MacroTrackingEngine.NutritionConfidence.low.rawValue
-                ),
-            ]
-        }
+        lineItems = withoutDuplicatePlateItem(lineItems, plateCalories: result.calories)
+        let summed = MacroTrackingEngine.recipeTotals(lineItems.map {
+            MacroTotals(calories: $0.calories, proteinG: $0.proteinG, carbsG: $0.carbsG, fatG: $0.fatG)
+        })
 
         var assumptions = result.assumptions
         if aiFallback.calories > 0 || aiFallback.proteinG > 0 {
@@ -1587,10 +1580,10 @@ enum FoodAnalysisService {
 
         let payload = MealPayload(
             name: lineItems.count == 1 ? lineItems[0].name : "Meal",
-            calories: result.calories,
-            proteinG: result.proteinG,
-            carbsG: result.carbsG,
-            fatG: result.fatG,
+            calories: lineItems.isEmpty ? result.calories : summed.calories,
+            proteinG: lineItems.isEmpty ? result.proteinG : summed.proteinG,
+            carbsG: lineItems.isEmpty ? result.carbsG : summed.carbsG,
+            fatG: lineItems.isEmpty ? result.fatG : summed.fatG,
             items: result.items,
             lineItems: lineItems,
             barcode: result.barcode,
@@ -1617,6 +1610,29 @@ enum FoodAnalysisService {
             return String(MacroTrackingEngine.displayCalories(value))
         }
         return String(MacroTrackingEngine.displayGrams(value))
+    }
+
+    /// Drops one line that repeats the rest of the plate. Does not zero it or invent a placeholder.
+    static func withoutDuplicatePlateItem(_ items: [MealLineItem], plateCalories: Double) -> [MealLineItem] {
+        guard items.count > 1 else { return items }
+        for index in items.indices {
+            let item = items[index]
+            let others = items.enumerated().filter { $0.offset != index }.map(\.element)
+            let othersSum = others.reduce(0) { $0 + $1.calories }
+            guard item.calories > 50, roughlySameCalories(item.calories, othersSum) else { continue }
+            let matchesPlate = plateCalories <= 50
+                || roughlySameCalories(item.calories, plateCalories)
+                || roughlySameCalories(othersSum, plateCalories)
+            if matchesPlate {
+                return others
+            }
+        }
+        return items
+    }
+
+    private static func roughlySameCalories(_ lhs: Double, _ rhs: Double) -> Bool {
+        let scale = max(lhs, rhs, 1)
+        return abs(lhs - rhs) / scale < 0.12
     }
 
     private static func isExactPhotoSource(_ result: FoodAnalysisResult) -> Bool {

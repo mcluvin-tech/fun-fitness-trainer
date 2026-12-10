@@ -331,7 +331,7 @@ enum MealLogging {
         analysisConfidence: Double? = nil,
         estimating: Bool = false
     ) -> [Meal] {
-        let reconciled = FoodAnalysisService.reconcileMealPayload(payload)
+        let reconciled = payload.confidence == .high ? payload : FoodAnalysisService.reconcileMealPayload(payload)
         var inserted: [Meal] = []
         var shared: [(name: String, calories: Double, proteinG: Double, loggedAt: Date)] = []
         for entry in reconciled.entriesForLogging() {

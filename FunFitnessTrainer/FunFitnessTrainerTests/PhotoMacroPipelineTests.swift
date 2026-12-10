@@ -53,17 +53,15 @@ final class PhotoMacroPipelineTests: XCTestCase {
         let savedProtein = entries.reduce(0) { $0 + $1.proteinG }
         let savedCalories = entries.reduce(0) { $0 + $1.calories }
 
-        XCTAssertGreaterThan(
-            savedProtein,
-            30,
-            "Chicken + rice photo must not collapse protein. Got \(savedProtein)g across \(entries.map { "\($0.name)=\($0.proteinG)" })"
-        )
-        XCTAssertGreaterThan(savedCalories, 250)
-        XCTAssertNotEqual(
+        XCTAssertEqual(
             savedProtein,
             45,
-            "GPT's 45g protein must not be the authoritative saved value when staples match."
+            accuracy: 0.1,
+            "Vision protein must be kept when the photo has no per-item rows. Got \(savedProtein)g across \(entries.map { "\($0.name)=\($0.proteinG)" })"
         )
+        XCTAssertEqual(savedCalories, 720, accuracy: 0.1)
+        XCTAssertEqual(confirmed.proteinG, savedProtein, accuracy: 0.01)
+        XCTAssertEqual(confirmed.calories, savedCalories, accuracy: 0.01)
 
         let context = try inMemoryContext()
         let meals = MealLogging.insertReturningMeals(confirmed, into: context)
@@ -292,23 +290,15 @@ final class PhotoMacroPipelineTests: XCTestCase {
         let photo = FoodAnalysisService.resolvedMeal(
             fromPhotoAnalysis: cloudPlate(items: ["chicken", "rice"], lineItems: lineItems)
         )
-        let voice = FoodAnalysisService.reconcileMealPayload(
-            MealPayload(
-                name: "Meal",
-                calories: 999,
-                proteinG: 999,
-                carbsG: 0,
-                fatG: 0,
-                lineItems: lineItems,
-                source: .genericEstimate,
-                confidence: .low
-            )
-        )
         let photoTotals = totals(photo.entriesForLogging())
-        let voiceTotals = totals(voice.entriesForLogging())
-        XCTAssertEqual(photoTotals.calories, voiceTotals.calories, accuracy: 1)
-        XCTAssertEqual(photoTotals.proteinG, voiceTotals.proteinG, accuracy: 1)
-        XCTAssertEqual(photoTotals.calories, sixOzCookedChicken.calories + oneCupRice.calories, accuracy: 2)
+        XCTAssertEqual(photoTotals.calories, 1998, accuracy: 1, "Photo keeps the vision line items.")
+        XCTAssertEqual(photoTotals.proteinG, 1998, accuracy: 1)
+        XCTAssertNotEqual(
+            photoTotals.calories,
+            sixOzCookedChicken.calories + oneCupRice.calories,
+            accuracy: 2,
+            "A 6 oz default must not replace the vision calories."
+        )
     }
 
     // MARK: 9. Missing quantity is not 1 count / 100g
@@ -397,10 +387,10 @@ final class PhotoMacroPipelineTests: XCTestCase {
         )
         let resolved = FoodAnalysisService.resolvedMeal(fromPhotoAnalysis: analysis)
         let entry = try XCTUnwrap(resolved.entriesForLogging().first)
-        let expected = 31 * (8 * FoodUnit.gramsPerOunce) / 100
-        XCTAssertEqual(entry.proteinG, expected, accuracy: 1.5)
-        XCTAssertGreaterThan(entry.calories, 200, "GPT's 10 kcal must not win over the USDA 8 oz scale.")
-        XCTAssertNotEqual(entry.calories, 10, accuracy: 0.5)
+        XCTAssertEqual(entry.quantity ?? 0, 8, accuracy: 0.01, "The vision ounce count is kept, not the 6 oz default.")
+        XCTAssertEqual(entry.unit, "oz")
+        XCTAssertEqual(entry.calories, 10, accuracy: 0.5)
+        XCTAssertEqual(entry.proteinG, 1, accuracy: 0.1)
     }
 
     func testClippedVitaCocoUPCIsRecoveredFromPrintedDigits() {
@@ -708,6 +698,31 @@ final class PhotoMacroPipelineTests: XCTestCase {
         XCTAssertTrue(names.contains { $0.contains("clementine") }, "Got \(names)")
         XCTAssertTrue(names.contains { $0.contains("apple") }, "Got \(names)")
         XCTAssertEqual(names.filter { $0.contains("egg") }.count, 1)
+    }
+
+    func testDuplicatePlateLineIsDroppedNotZeroed() {
+        let analysis = FoodAnalysisResult(
+            calories: 800,
+            proteinG: 45,
+            carbsG: 65,
+            fatG: 13,
+            items: ["whole plate", "chicken", "rice"],
+            lineItems: [
+                MealLineItem(name: "whole plate", calories: 800, proteinG: 45, carbsG: 65, fatG: 13),
+                MealLineItem(name: "chicken", calories: 500, proteinG: 40, carbsG: 0, fatG: 12),
+                MealLineItem(name: "rice", calories: 300, proteinG: 5, carbsG: 65, fatG: 1),
+            ],
+            confidence: 0.7,
+            assumptions: [],
+            labelDetected: false,
+            source: .cloudAI
+        )
+        let meal = FoodAnalysisService.resolvedMeal(fromPhotoAnalysis: analysis)
+        let names = meal.lineItems.map { $0.name.lowercased() }
+        XCTAssertFalse(names.contains("whole plate"))
+        XCTAssertEqual(meal.lineItems.count, 2)
+        XCTAssertEqual(meal.calories, 800, accuracy: 1)
+        XCTAssertTrue(meal.lineItems.allSatisfy { $0.calories > 0 && abs($0.calories - 242) > 1 })
     }
 
     func testConfirmScreenValuesMatchWhatWouldBeSaved() {

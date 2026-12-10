@@ -21,9 +21,9 @@ final class LoggingAccuracyEvalTests: XCTestCase {
         let fixtures = try LoggingEvalFixture.load()
         var rows: [[String: Any]] = []
         for fixture in fixtures {
-            let commits = TrainerService.commitsFoodLog(fixture.utterance)
-            let outcome = await FoodAnalysisService.resolveFoodLog(from: fixture.utterance)
-            let resolved = outcome.meal.entriesForLogging()
+            let commits = TrainerService.commitsFoodLog(fixture.utterance) || FoodLogIntent.describesEatenFood(fixture.utterance)
+            let meal = commits ? await FoodAnalysisService.resolveSavedMeal(from: fixture.utterance) : MealPayload(name: "", calories: 0, proteinG: 0, carbsG: 0, fatG: 0, lineItems: [])
+            let resolved = meal.entriesForLogging()
             let saved = commits ? resolved : []
             let totals = MacroTrackingEngine.recipeTotals(saved.map {
                 MacroTotals(calories: $0.calories, proteinG: $0.proteinG, carbsG: $0.carbsG, fatG: $0.fatG)
@@ -54,7 +54,7 @@ final class LoggingAccuracyEvalTests: XCTestCase {
         }
         let payload: [String: Any] = [
             "arm": "A",
-            "description": "commitsFoodLog then resolveFoodLog, which is what sendUser saves after refine.",
+            "description": "resolveSavedMeal: gpt-4o estimate, or the offline table when that call fails.",
             "results": rows,
         ]
         let data = try JSONSerialization.data(withJSONObject: payload, options: [.prettyPrinted, .sortedKeys])
@@ -64,6 +64,65 @@ final class LoggingAccuracyEvalTests: XCTestCase {
         print(line)
         fputs(line + "\n", stderr)
         XCTAssertEqual(rows.count, 25)
+    }
+
+    func testStatedCaloriesWinEvenWhenTheModelDisagrees() async {
+        MealEstimator.estimateForTests = { _ in
+            MealPayload(
+                name: "Meal",
+                calories: 900,
+                proteinG: 40,
+                carbsG: 80,
+                fatG: 30,
+                lineItems: [
+                    MealLineItem(name: "Tikka masala", calories: 400, proteinG: 20, carbsG: 30, fatG: 18),
+                    MealLineItem(name: "Ground beef", calories: 500, proteinG: 40, carbsG: 0, fatG: 35),
+                ],
+                source: .genericEstimate,
+                confidence: .high
+            )
+        }
+        defer { MealEstimator.estimateForTests = nil }
+        let meal = await FoodAnalysisService.resolveSavedMeal(
+            from: "240 calories of tikka masala plus a cup and a half of ground beef"
+        )
+        let tikka = meal.entriesForLogging().first { $0.name.lowercased().contains("tikka") }
+        XCTAssertEqual(tikka?.calories ?? -1, 240, accuracy: 0.5)
+        XCTAssertNotEqual(tikka?.calories ?? 0, 242, accuracy: 0.1)
+        let beef = meal.entriesForLogging().first { $0.name.lowercased().contains("beef") }
+        XCTAssertEqual(beef?.calories ?? -1, 500, accuracy: 0.5)
+    }
+
+    func testModelNumbersAreNotReplacedByTheTable() async {
+        MealEstimator.estimateForTests = { _ in
+            MealPayload(
+                name: "Pad thai",
+                calories: 940,
+                proteinG: 28,
+                carbsG: 120,
+                fatG: 28,
+                lineItems: [
+                    MealLineItem(name: "Pad thai", calories: 940, proteinG: 28, carbsG: 120, fatG: 28),
+                ],
+                source: .genericEstimate,
+                confidence: .high
+            )
+        }
+        defer { MealEstimator.estimateForTests = nil }
+        let meal = await FoodAnalysisService.resolveSavedMeal(from: "I had pad thai with chicken")
+        XCTAssertEqual(meal.entriesForLogging().count, 1)
+        XCTAssertEqual(meal.entriesForLogging().first?.calories ?? 0, 940, accuracy: 0.5)
+        XCTAssertFalse(meal.entriesForLogging().contains { $0.name.lowercased() == "chicken" })
+    }
+
+    func testOfflineFallbackIsFlaggedWhenTheModelIsUnavailable() async {
+        MealEstimator.estimateForTests = { _ in nil }
+        defer { MealEstimator.estimateForTests = nil }
+        let meal = await FoodAnalysisService.resolveSavedMeal(from: "I had one tablespoon of raw honey")
+        XCTAssertEqual(meal.calories, 64, accuracy: 4)
+        XCTAssertTrue(meal.assumptions.contains { $0.localizedCaseInsensitiveContains("offline estimate") })
+        XCTAssertEqual(meal.confidence, .low)
+        XCTAssertFalse(FoodAnalysisService.isUnidentifiedPlaceholder(meal))
     }
 }
 

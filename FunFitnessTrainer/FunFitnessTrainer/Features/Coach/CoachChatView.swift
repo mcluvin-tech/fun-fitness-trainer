@@ -890,9 +890,9 @@ struct CoachChatView: View {
                 }
                 let utterance = trimmed
                 Task { @MainActor in
-                    let outcome = await FoodAnalysisService.resolveFoodLog(from: utterance)
+                    let meal = await FoodAnalysisService.resolveSavedMeal(from: utterance)
                     let background = ModelContext(PersistenceController.shared.container)
-                    MealLogging.refine(ids: ids, with: outcome.meal, in: background)
+                    MealLogging.refine(ids: ids, with: meal, in: background)
                 }
             }
         }
@@ -1079,54 +1079,25 @@ struct CoachChatView: View {
         if !inserted.isEmpty, let snapshot = LarryReactionSnapshot.capturing(loggedMeals: inserted, in: context) {
             appState.presentLarryReaction(snapshot, afterSheetDismiss: false)
         }
-        guard alreadyOnToday || !inserted.isEmpty else { return }
+        guard !alreadyOnToday, !inserted.isEmpty else { return }
 
         let source = latestFoodLogDescription() ?? payload.name
-        let optimisticIDs = optimisticMealIDs
         Task {
-            let outcome = await TrainerService.resolveLoggedFood(from: source)
+            let meal = await FoodAnalysisService.resolveSavedMeal(from: source)
             // #region agent log
             AgentDebugLog.emit(
                 hypothesisId: "C",
                 location: "CoachChatView.applySuggestedMeal",
-                message: outcome.needsConfirmation ? "asking which product" : "resolved typed food",
+                message: "saved model estimate",
                 data: [
                     "source": source,
-                    "initialCalories": payload.calories,
-                    "resolvedCalories": outcome.meal.calories,
-                    "resolvedProtein": outcome.meal.proteinG,
-                    "resolvedSource": outcome.meal.source.rawValue,
-                    "choices": outcome.choices.count,
-                    "needsConfirmation": outcome.needsConfirmation,
+                    "calories": meal.calories,
+                    "protein": meal.proteinG,
                 ]
             )
             // #endregion
             await MainActor.run {
-                if outcome.needsConfirmation, !outcome.choices.isEmpty {
-                    // Keep the rows already on Today. Asking which product must not erase the log.
-                    mealsAwaitingFoodChoice = inserted
-                    foodChoices = outcome.choices
-                    foodChoicePrompt = "Which one should I log?"
-                    return
-                }
-                if alreadyOnToday {
-                    foodChoices = outcome.choices
-                    foodChoicePrompt = outcome.choices.isEmpty ? "" : "Not that one?"
-                    if !optimisticIDs.isEmpty {
-                        let background = ModelContext(PersistenceController.shared.container)
-                        MealLogging.refine(ids: optimisticIDs, with: outcome.meal, in: background)
-                    }
-                    return
-                }
-                guard FoodAnalysisService.lookupShouldReplace(original: payload, resolved: outcome.meal) else {
-                    foodChoices = []
-                    foodChoicePrompt = ""
-                    return
-                }
-                let logged = MealLogging.replace(meals: inserted, with: outcome.meal, in: context)
-                mealsAwaitingFoodChoice = logged
-                foodChoices = outcome.choices
-                foodChoicePrompt = outcome.choices.isEmpty ? "" : "Not that one?"
+                _ = MealLogging.replace(meals: inserted, with: meal, in: context)
             }
         }
     }

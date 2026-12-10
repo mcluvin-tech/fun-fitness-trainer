@@ -2,9 +2,10 @@ import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { corsHeaders, jsonResponse } from "../_shared/cors.ts";
 import { chatCompletion } from "../_shared/openai.ts";
 
-const PROMPT_VERSION = 9;
+const PROMPT_VERSION = 10;
+const ANALYZE_MODEL = "gpt-4o";
 
-const SYSTEM = `You are looking at a photo of food. Identify what is on the plate and estimate portions. You are NOT the nutrition database — the app will calculate calories and macros from your line items.
+const SYSTEM = `You are looking at a photo of food. Identify what is on the plate and estimate portions. The calorie and macro numbers you return are what the app saves. Do not leave them blank for the app to replace.
 
 Return ONLY valid JSON:
 {
@@ -32,7 +33,7 @@ Return ONLY valid JSON:
   "assumptions": string[]
 }
 
-Top-level calories / protein_g / carbs_g / fat_g are your own rough guess for debugging only. Prefer honest portions over fake precision.
+Top-level calories / protein_g / carbs_g / fat_g are the sum of the line items. Each line item's calories are the total for that food's quantity, not a copy of the plate total and not per 100 g.
 
 If ANY nutrition label, calories line, kcal, or Supplement Facts is visible:
 - Set label_detected=true.
@@ -84,7 +85,7 @@ serve(async (req) => {
           content: [
             {
               type: "text",
-              text: `Look at this photo and return nutrition JSON.${hint}${ocr}\nIf a label is readable, copy the printed numbers exactly. If it is a meal with no label, return line_items with foods, quantities, and units. Do not treat your calorie guess as authoritative. prompt_version=${PROMPT_VERSION}`,
+              text: `Look at this photo and return nutrition JSON.${hint}${ocr}\nIf a label is readable, copy the printed numbers exactly. If it is a meal with no label, return line_items with foods, quantities, units, and the calories for each amount. Those numbers are saved as-is. prompt_version=${PROMPT_VERSION}`,
             },
             {
               type: "image_url",
@@ -98,7 +99,7 @@ serve(async (req) => {
           ],
         },
       ],
-      { model: "gpt-4o", json: true, temperature: 0, maxTokens: 800 },
+      { model: ANALYZE_MODEL, json: true, temperature: 0, maxTokens: 800 },
     );
 
     const parsed = JSON.parse(content);

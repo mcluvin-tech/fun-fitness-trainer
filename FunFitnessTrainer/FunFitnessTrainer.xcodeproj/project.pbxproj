@@ -80,6 +80,7 @@
 		H0K1A2C3T4I5V6P7R8E9F0A1 /* Core/Services/HealthActivityPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = H0K1A2C3T4I5V6P7R8E9F0B1 /* Core/Services/HealthActivityPreferences.swift */; };
 		N0T1I2F3I4C5A6T7I8O9N0A1 /* Core/Services/NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = N0T1I2F3I4C5A6T7I8O9N0B1 /* Core/Services/NotificationService.swift */; };
 		F0O1D2P3H4O5T6O7L8O9C0A1 /* Core/Services/FoodPhotoLocalAnalysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0O1D2P3H4O5T6O7L8O9C0B1 /* Core/Services/FoodPhotoLocalAnalysis.swift */; };
+		M3A4L5E6S7T8I9M0A1T2E3 /* Core/Services/MealEstimator.swift in Sources */ = {isa = PBXBuildFile; fileRef = M3A4L5E6S7T8I9M0A1T2E4 /* Core/Services/MealEstimator.swift */; };
 		T0E1S2T3B4U5N6D7L8E9F0B1 /* PhotoMacroPipelineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = T0E1S2T3B4U5N6D7L8E9F0A1 /* PhotoMacroPipelineTests.swift */; };
 		C4L0R1E2A3C4C5U6R7A8C9Y2 /* CalorieAccuracyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4L0R1E2A3C4C5U6R7A8C9Y1 /* CalorieAccuracyTests.swift */; };
 		B4R4N4D3D5F0O0D4L0O0K2 /* BrandedFoodLookupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4R4N4D3D5F0O0D4L0O0K1 /* BrandedFoodLookupTests.swift */; };
@@ -102,6 +103,7 @@
 		B4R5C6O7D8E9M0E1A2L3C4O7 /* Features/FoodLog/BarcodeMealConfirmView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/FoodLog/BarcodeMealConfirmView.swift; sourceTree = "<group>"; };
 		O0P3E0N1F2O3O4D5F6A7C8T0 /* Core/Services/OpenFoodFactsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Services/OpenFoodFactsService.swift; sourceTree = "<group>"; };
 		F0O1D2P3H4O5T6O7L8O9C0B1 /* Core/Services/FoodPhotoLocalAnalysis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Services/FoodPhotoLocalAnalysis.swift; sourceTree = "<group>"; };
+		M3A4L5E6S7T8I9M0A1T2E4 /* Core/Services/MealEstimator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Services/MealEstimator.swift; sourceTree = "<group>"; };
 		1CC16FA422BE43939242ABDA /* Secrets.example.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = Secrets.example.plist; path = ../Config/Secrets.example.plist; sourceTree = "<group>"; };
 		1DF6AB6386C647888AB7626B /* Features/Settings/SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/Settings/SettingsView.swift; sourceTree = "<group>"; };
 		296F4D2F83524FE899089025 /* Core/Services/TrainerService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Services/TrainerService.swift; sourceTree = "<group>"; };
@@ -237,6 +239,7 @@
 				M4C1R2O3T4R5A6C7K8E9N0G2 /* Core/Services/MacroTrackingEngine.swift */,
 				F0O1D2Q3U4A5N6T7I8T9Y0B1 /* Core/Services/FoodQuantity.swift */,
 				F0O1D2P3H4O5T6O7L8O9C0B1 /* Core/Services/FoodPhotoLocalAnalysis.swift */,
+				M3A4L5E6S7T8I9M0A1T2E4 /* Core/Services/MealEstimator.swift */,
 				O0P3E0N1F2O3O4D5F6A7C8T0 /* Core/Services/OpenFoodFactsService.swift */,
 				F00D1T3M4N5A6M7E8B9U0I1L3 /* Core/Services/FoodItemNaming.swift */,
 				F00D1C0N4M4P7E8R9B0U1L3 /* Core/Services/FoodIconMapper.swift */,
@@ -446,6 +449,7 @@
 				M4C1R2O3T4R5A6C7K8E9N0G1 /* Core/Services/MacroTrackingEngine.swift in Sources */,
 				F0O1D2Q3U4A5N6T7I8T9Y0A1 /* Core/Services/FoodQuantity.swift in Sources */,
 				F0O1D2P3H4O5T6O7L8O9C0A1 /* Core/Services/FoodPhotoLocalAnalysis.swift in Sources */,
+				M3A4L5E6S7T8I9M0A1T2E3 /* Core/Services/MealEstimator.swift in Sources */,
 				O0P3E0N1F2O3O4D5F6A7C8T9 /* Core/Services/OpenFoodFactsService.swift in Sources */,
 				F00D1T3M4N5A6M7E8B9U0I1L2 /* Core/Services/FoodItemNaming.swift in Sources */,
 				F00D1C0N4M4P7E8R9B0U1L2 /* Core/Services/FoodIconMapper.swift in Sources */,

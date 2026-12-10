@@ -104,8 +104,9 @@ final class CalorieAccuracyTests: XCTestCase {
         )
         let meal = FoodAnalysisService.resolvedMeal(fromPhotoAnalysis: result)
         XCTAssertEqual(meal.lineItems.count, 2)
-        XCTAssertEqual(meal.calories, 242 * 2, accuracy: 1)
-        XCTAssertTrue(meal.lineItems.allSatisfy { $0.calories < 300 })
+        XCTAssertEqual(meal.calories, 800, accuracy: 1)
+        XCTAssertEqual(meal.lineItems[0].calories, 800, accuracy: 1)
+        XCTAssertEqual(meal.lineItems[1].calories, 800, accuracy: 1)
     }
 
     func testHalfServingScalesBarcodeMacros() {

@@ -286,6 +286,68 @@ enum FoodAnalysisService {
         return outcome(from: pieces)
     }
 
+    /// What Today saves for a typed or spoken meal. The model wins. The table is only the offline fallback.
+    static func resolveSavedMeal(from description: String) async -> MealPayload {
+        let query = description.trimmingCharacters(in: .whitespacesAndNewlines)
+        if query.isEmpty || (FoodLogIntent.isBanter(query) && !FoodLogIntent.describesEatenFood(query)) {
+            return MealPayload(name: "", calories: 0, proteinG: 0, carbsG: 0, fatG: 0, lineItems: [])
+        }
+        if let estimated = await MealEstimator.estimate(utterance: query) {
+            return lockStatedMacros(estimated, utterance: query)
+        }
+        var offline = estimateOffline(from: query)
+        if !offline.assumptions.contains(where: { $0.localizedCaseInsensitiveContains("offline estimate") }) {
+            offline.assumptions.append("Offline estimate")
+        }
+        offline.confidence = .low
+        return lockStatedMacros(offline, utterance: query)
+    }
+
+    /// User-stated calories and grams replace the model, even when the number is not in the same split as the food name.
+    static func lockStatedMacros(_ meal: MealPayload, utterance: String) -> MealPayload {
+        let stated = MacroTrackingEngine.parseUserMacros(from: utterance)
+        guard stated.hasAny else { return meal }
+        var copy = meal
+        if copy.lineItems.count <= 1 {
+            let locked = applyUserStatedMacros(copy, from: utterance)
+            return locked
+        }
+        guard let index = itemIndexForStatedNumbers(in: utterance, items: copy.lineItems) else {
+            return copy
+        }
+        if let calories = stated.calories {
+            copy.lineItems[index].calories = calories
+        }
+        if let protein = stated.proteinG { copy.lineItems[index].proteinG = protein }
+        if let carbs = stated.carbsG { copy.lineItems[index].carbsG = carbs }
+        if let fat = stated.fatG { copy.lineItems[index].fatG = fat }
+        if let fiber = stated.fiberG { copy.lineItems[index].fiberG = fiber }
+        copy.lineItems[index].source = MacroTrackingEngine.NutritionSource.userProvided.rawValue
+        copy.lineItems[index].confidence = MacroTrackingEngine.NutritionConfidence.high.rawValue
+        copy.calories = copy.lineItems.reduce(0) { $0 + $1.calories }
+        copy.proteinG = copy.lineItems.reduce(0) { $0 + $1.proteinG }
+        copy.carbsG = copy.lineItems.reduce(0) { $0 + $1.carbsG }
+        copy.fatG = copy.lineItems.reduce(0) { $0 + $1.fatG }
+        copy.source = .userProvided
+        copy.confidence = .high
+        return copy
+    }
+
+    private static func itemIndexForStatedNumbers(in utterance: String, items: [MealLineItem]) -> Int? {
+        let lower = utterance.lowercased()
+        guard let regex = try? NSRegularExpression(pattern: #"\d+(?:\.\d+)?\s*(?:kilo)?cal"#, options: .caseInsensitive),
+              let match = regex.firstMatch(in: lower, range: NSRange(lower.startIndex..<lower.endIndex, in: lower)),
+              let range = Range(match.range, in: lower) else { return nil }
+        let start = lower.index(range.lowerBound, offsetBy: -48, limitedBy: lower.startIndex) ?? lower.startIndex
+        let end = lower.index(range.upperBound, offsetBy: 48, limitedBy: lower.endIndex) ?? lower.endIndex
+        let window = String(lower[start..<end])
+        return items.firstIndex { item in
+            item.name.lowercased().split { !$0.isLetter }.contains { token in
+                token.count > 3 && window.contains(token)
+            }
+        }
+    }
+
     /// One slow USDA call must not hold the rest of the plate. Each item has its own deadline.
     static var segmentLookupTimeout: TimeInterval = 4
 
@@ -1127,7 +1189,6 @@ enum FoodAnalysisService {
             (#"\.\s+"#, ", "),
             (#"\s+plus\s+"#, ", "),
             (#"\s+and\s+(?!a\s+half\b|a\s+quarter\b)"#, ", "),
-            (#"\s+with\s+"#, ", "),
         ]
         for (pattern, replacement) in replacements {
             guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else { continue }
@@ -1324,15 +1385,12 @@ enum FoodAnalysisService {
             let oz = portion.unit == .ounce ? portion.amount : 6
             return genericItem(name: name, calories: 60, proteinG: 7, carbsG: 0, fatG: 3.5, quantity: oz, unit: "oz", confidence: .low)
         }
-        let protein = 8.0
-        let carbs = 30.0
-        let fat = 10.0
         return genericItem(
             name: name,
-            calories: MacroTrackingEngine.caloriesFromMacros(proteinG: protein, carbsG: carbs, fatG: fat),
-            proteinG: protein,
-            carbsG: carbs,
-            fatG: fat,
+            calories: 0,
+            proteinG: 0,
+            carbsG: 0,
+            fatG: 0,
             quantity: loggedCount(portion),
             unit: "serving",
             confidence: .low
@@ -1484,7 +1542,7 @@ enum FoodAnalysisService {
         )
     }
 
-    /// Plate photo → structured inventory → staple/label math. GPT macros are fallback only.
+    /// Plate photo. A printed label is copied. Otherwise the vision model's items and totals are kept.
     static func resolvedMeal(fromPhotoAnalysis result: FoodAnalysisResult) -> MealPayload {
         if isExactPhotoSource(result) {
             return labelBackedPhotoPayload(from: result)
@@ -1507,16 +1565,6 @@ enum FoodAnalysisService {
                         confidence: MacroTrackingEngine.NutritionConfidence.low.rawValue
                     )
                 }
-        }
-        if lineItemsRepeatedTheMealTotal(lineItems, mealCalories: result.calories) {
-            lineItems = lineItems.map { item in
-                var copy = item
-                copy.calories = 0
-                copy.proteinG = 0
-                copy.carbsG = 0
-                copy.fatG = 0
-                return copy
-            }
         }
         if lineItems.isEmpty {
             lineItems = [
@@ -1549,18 +1597,10 @@ enum FoodAnalysisService {
             isLabelBacked: false,
             assumptions: assumptions,
             source: .genericEstimate,
-            confidence: .low
+            confidence: .high
         )
-        var reconciled = reconcileMealPayload(payload)
-        if reconciled.calories <= 0, aiFallback.calories > 0 {
-            reconciled.calories = aiFallback.calories
-            reconciled.proteinG = aiFallback.proteinG
-            reconciled.carbsG = aiFallback.carbsG
-            reconciled.fatG = aiFallback.fatG
-            reconciled.assumptions.append("Used AI fallback macros because no staple matched.")
-        }
-        logNutritionResolution(reconciled, aiFallback: aiFallback)
-        return reconciled
+        logNutritionResolution(payload, aiFallback: aiFallback)
+        return payload
     }
 
     static func userFacingTotals(from payload: MealPayload) -> MacroTotals {
@@ -1577,14 +1617,6 @@ enum FoodAnalysisService {
             return String(MacroTrackingEngine.displayCalories(value))
         }
         return String(MacroTrackingEngine.displayGrams(value))
-    }
-
-    /// The model sometimes copies the whole-meal total onto every line item.
-    private static func lineItemsRepeatedTheMealTotal(_ items: [MealLineItem], mealCalories: Double) -> Bool {
-        guard items.count > 1, mealCalories > 50 else { return false }
-        return items.allSatisfy { item in
-            item.calories > 0 && abs(item.calories - mealCalories) / mealCalories < 0.12
-        }
     }
 
     private static func isExactPhotoSource(_ result: FoodAnalysisResult) -> Bool {

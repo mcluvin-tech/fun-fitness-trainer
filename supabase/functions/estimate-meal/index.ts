@@ -1,0 +1,102 @@
+import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
+import { corsHeaders, jsonResponse } from "../_shared/cors.ts";
+
+const PROMPT_VERSION = 1;
+/** Change this when the chat model is retired. The iOS app sends the same id. */
+export const ESTIMATE_MODEL = "gpt-4o";
+
+const SYSTEM = `You estimate calories and macros for one meal description.
+Return JSON only.
+If the text is not food the person ate (a question, banter, or "why are you yelling at me"), return items: [] and zeros.
+If they state calories or grams, copy those numbers exactly onto that food.
+Each item's calories, protein_g, carbs_g, and fat_g are the total for the amount they ate, not per 100 g.
+quantity and unit describe that amount (for example 1.5 cup, 6 oz, 1 serving).
+The top-level calories, protein_g, carbs_g, and fat_g are the sum of the items.
+Do not invent a packaged product that does not match their words.
+A brand hint, when present, is one product's label per serving. Use it only for that product and scale it to the amount they ate. Do not apply it to the rest of the plate.`;
+
+const SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    items: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          name: { type: "string" },
+          quantity: { type: "number" },
+          unit: { type: "string" },
+          calories: { type: "number" },
+          protein_g: { type: "number" },
+          carbs_g: { type: "number" },
+          fat_g: { type: "number" },
+        },
+        required: ["name", "quantity", "unit", "calories", "protein_g", "carbs_g", "fat_g"],
+      },
+    },
+    calories: { type: "number" },
+    protein_g: { type: "number" },
+    carbs_g: { type: "number" },
+    fat_g: { type: "number" },
+  },
+  required: ["items", "calories", "protein_g", "carbs_g", "fat_g"],
+};
+
+serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
+
+  try {
+    const apiKey = Deno.env.get("OPENAI_API_KEY");
+    if (!apiKey) {
+      return jsonResponse({ error: "OPENAI_API_KEY is not configured" }, 500);
+    }
+    const body = await req.json();
+    const utterance = String(body.utterance ?? "").trim();
+    if (!utterance) {
+      return jsonResponse({ error: "utterance required" }, 400);
+    }
+    const model = typeof body.model === "string" && body.model.trim() ? body.model.trim() : ESTIMATE_MODEL;
+    const hint = typeof body.brand_hint === "string" ? body.brand_hint.trim() : "";
+    const system = hint ? `${SYSTEM}\n\nBrand hint:\n${hint}` : SYSTEM;
+    const openAI = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model,
+        temperature: 0,
+        max_tokens: 800,
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: utterance },
+        ],
+        response_format: {
+          type: "json_schema",
+          json_schema: { name: "meal_estimate", strict: true, schema: SCHEMA },
+        },
+      }),
+    });
+    if (!openAI.ok) {
+      const err = await openAI.text();
+      return jsonResponse({ error: `OpenAI error: ${openAI.status} ${err}` }, 502);
+    }
+    const data = await openAI.json();
+    const content = data.choices?.[0]?.message?.content;
+    if (typeof content !== "string") {
+      return jsonResponse({ error: "Empty model response" }, 502);
+    }
+    const estimate = JSON.parse(content);
+    estimate.prompt_version = PROMPT_VERSION;
+    estimate.model = model;
+    return jsonResponse(estimate);
+  } catch (e) {
+    console.error(e);
+    return jsonResponse({ error: e instanceof Error ? e.message : "Unknown error" }, 500);
+  }
+});

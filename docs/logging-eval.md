@@ -4,7 +4,7 @@ This measures three estimators. It does not change how the app logs food.
 
 Fixtures: `FunFitnessTrainer/FunFitnessTrainerTests/Fixtures/logging-eval.json` (25 meals).
 
-- Arm A is today's client path: `TrainerService.commitsFoodLog` then `FoodAnalysisService.resolveFoodLog`, which is what `CoachChatView.sendUser` saves after refine. USDA and the branded catalog are contacted when that path contacts them. Under XCTest the staple shortcut still skips USDA for foods already in the bundled table, the same as a device on `DEMO_KEY`.
+- Arm A is the save path after the AI-first change: `FoodAnalysisService.resolveSavedMeal`. With `TEST_RUNNER_RUN_LOGGING_EVAL=1` it calls the `estimate-meal` function. If that function is not deployed, or the call fails, the row is the offline table and is marked `Offline estimate`.
 - Arm B is gpt-4o, temperature 0, JSON schema, no client overwrite.
 - Arm C is arm B plus `scripts/logging-eval/staple-hints.json` pasted into the prompt. Those figures are copied from `StapleNutritionDatabase`. The script does not replace the model's numbers with them.
 

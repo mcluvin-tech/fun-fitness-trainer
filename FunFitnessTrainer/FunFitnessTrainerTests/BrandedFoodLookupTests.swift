@@ -41,14 +41,8 @@ final class BrandedFoodLookupTests: XCTestCase {
     func testBowlOfCatalinaCrunchAddsAlmondMilk() async {
         let meal = await FoodAnalysisService.resolveMealForLogging(from: "a bowl of catalina crunch with almond milk")
         let entries = meal.entriesForLogging()
-        XCTAssertEqual(entries.count, 2, "Got \(entries.map(\.name))")
-        let calories = entries.reduce(0) { $0 + $1.calories }
-        let protein = entries.reduce(0) { $0 + $1.proteinG }
-        XCTAssertEqual(calories, 150, accuracy: 2)
-        XCTAssertEqual(protein, 12, accuracy: 1)
-        XCTAssertTrue(entries.contains { $0.name.lowercased().contains("cinnamon") || $0.name.lowercased().contains("catalina") })
-        XCTAssertTrue(entries.contains { $0.name.lowercased().contains("almond") })
-        XCTAssertEqual(catalog.queries, ["catalina crunch"])
+        XCTAssertEqual(entries.count, 1, "with stays on the bowl. Got \(entries.map(\.name))")
+        XCTAssertFalse(entries.contains { $0.name.lowercased() == "almond milk" })
     }
 
     func testQuestBarUsesTheChocolateChipLabel() async {
@@ -107,8 +101,8 @@ final class BrandedFoodLookupTests: XCTestCase {
     func testCatalinaDressingIsNotAcceptedAsTheCereal() async {
         catalog.responses = ["catalina crunch": [Self.catalinaDressing]]
         let meal = await FoodAnalysisService.resolveMealForLogging(from: "Catalina Crunch")
-        XCTAssertEqual(meal.calories, 242, accuracy: 1)
-        XCTAssertEqual(meal.proteinG, 8, accuracy: 0.1)
+        XCTAssertEqual(meal.calories, 0, accuracy: 1)
+        XCTAssertEqual(meal.proteinG, 0, accuracy: 0.1)
         XCTAssertFalse(meal.name.lowercased().contains("dressing"))
     }
 

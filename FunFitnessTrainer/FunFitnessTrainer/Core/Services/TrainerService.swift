@@ -800,54 +800,11 @@ enum TrainerService {
         // "log that" / "make sure you log that" → always use the latest food mention.
         // The model often re-emits an earlier meal (chicken/chips) instead of Fairlife.
         if looksLikeFoodConfirmation(text), let source = contextFood {
-            let outcome = await resolveLoggedFood(from: source)
-            let meal = FoodAnalysisService.applyUserStatedMacros(outcome.meal, from: lastUser)
+            let meal = await FoodAnalysisService.resolveSavedMeal(from: source)
             return responseByAttachingMeal(response, meal: meal, forceLogBubble: true)
         }
 
-        if let gptMeal = response.suggested_meal {
-            let completed = FoodAnalysisService.completingMissingFoods(gptMeal, from: lastUser)
-            let portioned = FoodAnalysisService.applyingSpokenPortions(
-                FoodAnalysisService.reconcileMealPayload(completed),
-                utterance: lastUser
-            )
-            var meal = FoodAnalysisService.applyUserStatedMacros(portioned, from: lastUser)
-            if meal.source != .userProvided, meal.source != .userLabel,
-               let better = await loggedFoodReplacing(meal, utterance: lastUser) {
-                meal = better
-            }
-            // #region agent log
-            AgentDebugLog.emit(
-                hypothesisId: "E",
-                location: "TrainerService.applyAutoMealLogIfNeeded",
-                message: "reconciled model meal",
-                data: [
-                    "utterance": lastUser,
-                    "gptCalories": gptMeal.calories,
-                    "gptProtein": gptMeal.proteinG,
-                    "gptSource": gptMeal.source.rawValue,
-                    "finalCalories": meal.calories,
-                    "finalProtein": meal.proteinG,
-                    "finalCarbs": meal.carbsG,
-                    "finalFat": meal.fatG,
-                    "finalSource": meal.source.rawValue,
-                ]
-            )
-            // #endregion
-            // The model often stops after two foods (eggs + toast) and drops the rest of the sentence.
-            if meal.entriesForLogging().count > gptMeal.entriesForLogging().count {
-                return responseByAttachingMeal(response, meal: meal, forceLogBubble: true)
-            }
-            if meal != gptMeal {
-                return TrainerChatResponse(
-                    reply: spokenNutritionReply(for: meal, logged: true),
-                    replies: nil,
-                    suggested_goal: response.suggested_goal,
-                    suggested_meal: meal,
-                    suggested_exercise: response.suggested_exercise,
-                    clear_todays_log: response.clear_todays_log
-                )
-            }
+        if response.suggested_meal != nil {
             return response
         }
 
@@ -868,8 +825,7 @@ enum TrainerService {
         let source = contextFood
             ?? FoodItemNaming.foodMentionForLogging(from: lastUser)
             ?? lastUser
-        let outcome = await resolveLoggedFood(from: source)
-        let meal = FoodAnalysisService.applyUserStatedMacros(outcome.meal, from: lastUser)
+        let meal = await FoodAnalysisService.resolveSavedMeal(from: source)
         // #region agent log
         AgentDebugLog.emit(
             hypothesisId: "E",
@@ -888,17 +844,7 @@ enum TrainerService {
         return responseByAttachingMeal(response, meal: meal, forceLogBubble: false)
     }
 
-    /// A real lookup replaces the offline 242 kcal guess. A miss leaves that guess alone.
-    private static func loggedFoodReplacing(_ meal: MealPayload, utterance: String) async -> MealPayload? {
-        let outcome = await resolveLoggedFood(from: utterance)
-        let resolved = FoodAnalysisService.applyUserStatedMacros(outcome.meal, from: utterance)
-        guard outcome.needsConfirmation || FoodAnalysisService.lookupShouldReplace(original: meal, resolved: resolved) else {
-            return nil
-        }
-        return resolved
-    }
-
-    /// The mic often hears only the product name. That still logs, through the same resolver as typed food.
+    /// The mic often hears only the product name. The estimator logs it. The catalog is only a hint inside that call.
     private static func spokenBrandMeal(mode: String, utterance: String, text: String) async -> MealPayload? {
         guard mode == "voice" else { return nil }
         guard !text.contains("?") else { return nil }
@@ -907,9 +853,9 @@ enum TrainerService {
         }
         let source = FoodItemNaming.foodMentionForLogging(from: utterance) ?? utterance
         guard BrandedFoodResolver.shouldSearchCatalog(source) else { return nil }
-        let outcome = await resolveLoggedFood(from: utterance)
-        guard outcome.meal.isLabelBacked || outcome.needsConfirmation else { return nil }
-        return FoodAnalysisService.applyUserStatedMacros(outcome.meal, from: utterance)
+        let meal = await FoodAnalysisService.resolveSavedMeal(from: utterance)
+        guard !meal.entriesForLogging().isEmpty else { return nil }
+        return meal
     }
 
     private static func responseByAttachingMeal(

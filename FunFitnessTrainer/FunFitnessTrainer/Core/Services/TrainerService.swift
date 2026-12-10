@@ -730,8 +730,7 @@ enum TrainerService {
         if looksLikeHypotheticalFood(lower) || looksLikeMealSuggestion(lower) || looksLikeFoodMacroQuery(lower) {
             return false
         }
-        if looksLikeConfirmedFoodLog(lower) || looksLikeCurrentFoodConsumption(lower) { return true }
-        return FoodAnalysisService.estimateOffline(from: trimmed).entriesForLogging().count >= 2
+        return true
     }
 
     private static func looksLikeConfirmedFoodLog(_ text: String) -> Bool {
@@ -812,7 +811,9 @@ enum TrainerService {
         if looksLikeFoodConfirmation(text) {
             shouldLog = false
         } else {
-            shouldLog = (looksLikeConfirmedFoodLog(text) || looksLikeCurrentFoodConsumption(text))
+            shouldLog = (looksLikeConfirmedFoodLog(text)
+                || looksLikeCurrentFoodConsumption(text)
+                || FoodLogIntent.describesEatenFood(lastUser))
                 && !looksLikeHypotheticalFood(text)
         }
         guard shouldLog else {

@@ -994,6 +994,29 @@ final class PhotoMacroPipelineTests: XCTestCase {
         XCTAssertNil(BrandedFoodResolver.rank(searchText: "tikka masala", hits: [candy]))
     }
 
+    func testBareFoodListIsLoggedWithoutAnEatingVerb() {
+        let eaten = ["2 burgers", "chicken and rice", "a banana", "3 eggs and toast"]
+        for phrase in eaten {
+            XCTAssertTrue(FoodLogIntent.describesEatenFood(phrase), phrase)
+            XCTAssertTrue(TrainerService.commitsFoodLog(phrase), phrase)
+        }
+    }
+
+    func testPreviewsQuestionsAndBanterAreNotLogged() {
+        let skipped = [
+            "thinking about pizza",
+            "should I eat a burger",
+            "how many calories in a burger?",
+            "what's for dinner",
+            "why are you yelling at me",
+            "hello",
+        ]
+        for phrase in skipped {
+            XCTAssertFalse(FoodLogIntent.describesEatenFood(phrase), phrase)
+            XCTAssertFalse(TrainerService.commitsFoodLog(phrase), phrase)
+        }
+    }
+
     func testQuestionIsNotLoggedAsFood() {
         let question = "why are you yelling at me"
         XCTAssertFalse(TrainerService.commitsFoodLog(question))

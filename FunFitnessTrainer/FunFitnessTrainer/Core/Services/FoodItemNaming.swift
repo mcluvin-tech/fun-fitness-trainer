@@ -770,12 +770,19 @@ enum FoodItemNaming {
 /// Questions and banter are not meals. A logged name has to be a food.
 enum FoodLogIntent {
     static func describesEatenFood(_ text: String) -> Bool {
-        let lower = text.lowercased()
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return false }
+        let lower = trimmed.lowercased()
         if isBanter(lower) && !hasConsumptionClause(lower) { return false }
+        if isPreviewOrQuestion(lower) && !hasConsumptionClause(lower) { return false }
         if hasConsumptionClause(lower) { return true }
-        if BrandedFoodResolver.namesABrand(lower) { return true }
-        if StapleNutritionDatabase.match(in: text) != nil { return true }
-        return containsFoodWord(lower)
+        let tokens = lower.split { !$0.isLetter && !$0.isNumber }.map(String.init)
+        if tokens.contains(where: { notFoodListWords.contains($0) }) { return false }
+        if isBareFoodList(lower) { return true }
+        if containsFoodWord(lower) { return true }
+        if BrandedFoodResolver.namesABrand(lower), tokens.count <= 6 { return true }
+        if StapleNutritionDatabase.match(in: trimmed) != nil, tokens.count <= 10 { return true }
+        return false
     }
 
     static func isBanter(_ text: String) -> Bool {
@@ -840,6 +847,82 @@ enum FoodLogIntent {
         )
     }
 
+    /// A typed or spoken plate with no eating verb: "2 burgers", "chicken and rice", "a banana".
+    /// Questions, previews, and chatter are not lists.
+    private static func isBareFoodList(_ text: String) -> Bool {
+        var lower = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        while lower.hasSuffix(".") || lower.hasSuffix("!") {
+            lower.removeLast()
+            lower = lower.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        for suffix in [" for dinner", " for lunch", " for breakfast", " for a snack", " for snack"] {
+            if lower.hasSuffix(suffix) {
+                lower = String(lower.dropLast(suffix.count)).trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+        }
+        let tokens = lower.split { !$0.isLetter && !$0.isNumber }.map(String.init)
+        guard !tokens.isEmpty, tokens.count <= 12 else { return false }
+        if tokens.contains(where: { notFoodListWords.contains($0) }) { return false }
+        if BrandedFoodResolver.namesABrand(lower) && tokens.count <= 6 { return true }
+        if StapleNutritionDatabase.match(in: lower) != nil && tokens.count <= 8 { return true }
+        let foodCount = tokens.filter { foodToken($0) }.count
+        let extras = tokens.filter { !isFoodListFunction($0) && !foodToken($0) && Double($0) == nil && !numberWords.contains($0) }
+        if foodCount >= 1 && extras.count <= 3 { return true }
+        let hasQuantity = tokens.contains { Double($0) != nil || numberWords.contains($0) }
+        return hasQuantity && extras.count >= 1 && extras.count <= 3 && extras.allSatisfy { $0.count >= 3 }
+    }
+
+    private static func isPreviewOrQuestion(_ text: String) -> Bool {
+        if text.contains("?") { return true }
+        let triggers = [
+            "thinking about", "thinking of", "thought about",
+            "considering", "wondering if",
+            "should i", "could i", "would i", "can i",
+            "what if", "what happens if",
+            "how many", "how much", "calories in", "macros for", "macros in", "nutrition for",
+            "what's for", "whats for", "what for", "what should", "what can i", "what do i",
+            "what to eat", "what's for dinner", "whats for dinner",
+            "gonna have", "going to have", "want to have", "wanna have",
+            "plan to", "planning on", "might have",
+        ]
+        return triggers.contains { text.contains($0) }
+    }
+
+    private static let numberWords: Set<String> = [
+        "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+        "half", "dozen", "couple",
+    ]
+
+    private static let notFoodListWords: Set<String> = [
+        "thinking", "think", "should", "could", "would", "how", "what", "whats",
+        "why", "when", "where", "who",
+        "want", "wanna", "need", "gonna", "might", "maybe",
+        "please", "tell", "yell", "yelling", "you", "your", "me", "my", "i",
+        "is", "was", "were", "are", "am", "be", "been", "look", "looks", "looked",
+        "good", "bad", "great", "love", "hate", "like", "liked",
+        "minute", "minutes", "hour", "hours", "second", "seconds", "day", "days",
+        "week", "weeks", "time", "times", "today", "tomorrow", "yesterday",
+        "thanks", "thank", "hello", "hey", "ok", "okay", "yes", "no", "yeah", "hi", "larry",
+    ]
+
+    private static func isFoodListFunction(_ token: String) -> Bool {
+        let allowed: Set<String> = [
+            "a", "an", "the", "of", "and", "with", "plus", "n", "some",
+            "oz", "ounce", "ounces", "g", "gram", "grams", "cup", "cups",
+            "tbsp", "tsp", "slice", "slices", "piece", "pieces", "serving", "servings",
+            "ml", "lb", "lbs", "pint", "pints", "can", "cans", "bowl", "bowls",
+            "plate", "plates", "glass", "glasses", "scoop", "scoops", "fl", "cooked", "raw",
+        ]
+        return allowed.contains(token)
+    }
+
+    private static func foodToken(_ token: String) -> Bool {
+        if foodWords.contains(token) { return true }
+        if token.hasSuffix("es"), token.count > 4, foodWords.contains(String(token.dropLast(2))) { return true }
+        if token.hasSuffix("s"), token.count > 4, foodWords.contains(String(token.dropLast())) { return true }
+        return false
+    }
+
     private static func hasConsumptionClause(_ text: String) -> Bool {
         let triggers = [
             "i had ", "i ate ", "i drank ", "i've had ", "ive had ", "just had ", "just ate ", "just drank ",
@@ -861,19 +944,20 @@ enum FoodLogIntent {
         return words.allSatisfy { leftover.contains($0) || Double($0) != nil }
     }
 
+    private static let foodWords: Set<String> = [
+        "tikka", "masala", "curry", "beef", "chicken", "rice", "egg", "eggs", "candy", "pizza", "burger",
+        "salad", "bread", "milk", "coffee", "protein", "bite", "bar", "yogurt", "oat", "oats", "banana",
+        "apple", "tuna", "salmon", "pasta", "cheese", "bean", "beans", "fries", "donut", "doughnut",
+        "cake", "cookie", "shake", "smoothie", "honey", "butter", "oil", "potato", "steak", "pork",
+        "turkey", "shrimp", "fish", "taco", "burrito", "sandwich", "toast", "cereal", "granola",
+        "almond", "peanut", "soda", "juice", "beer", "wine", "water", "ice", "broccoli", "spinach",
+        "avocado", "latte", "mocha", "twinkie", "twix", "sugar", "syrup", "carrot", "kale",
+        "cucumber", "pepper", "cauliflower", "asparagus", "zucchini", "oatmeal", "chips", "salsa",
+        "cottage", "sirloin", "clementine", "orange", "quinoa", "lentil", "tofu", "wrap", "mac",
+    ]
+
     private static func containsFoodWord(_ text: String) -> Bool {
-        let words: Set<String> = [
-            "tikka", "masala", "curry", "beef", "chicken", "rice", "egg", "eggs", "candy", "pizza", "burger",
-            "salad", "bread", "milk", "coffee", "protein", "bite", "bar", "yogurt", "oat", "oats", "banana",
-            "apple", "tuna", "salmon", "pasta", "cheese", "bean", "beans", "fries", "donut", "doughnut",
-            "cake", "cookie", "shake", "smoothie", "honey", "butter", "oil", "potato", "steak", "pork",
-            "turkey", "shrimp", "fish", "taco", "burrito", "sandwich", "toast", "cereal", "granola",
-            "almond", "peanut", "soda", "juice", "beer", "wine", "water", "ice", "broccoli", "spinach",
-            "avocado", "latte", "mocha", "twinkie", "twix", "honey", "sugar", "syrup", "carrot", "kale",
-            "cucumber", "pepper", "cauliflower", "asparagus", "zucchini", "oatmeal", "chips", "salsa",
-            "cottage", "sirloin", "shrimp", "clementine", "orange", "quinoa", "lentil", "tofu", "wrap",
-        ]
         let tokens = text.lowercased().split { !$0.isLetter }.map(String.init)
-        return tokens.contains { words.contains($0) }
+        return tokens.contains { foodToken($0) }
     }
 }

@@ -156,6 +156,7 @@ enum FoodAnalysisService {
             return offlineAnalysisResult(hint: hint)
         }
 
+        // About 1600 px on the long edge before upload. Detail high on a full 12 MP frame is much larger.
         guard let jpeg = image.jpegDataForFoodAnalysis(maxBytes: 420_000, maxEdge: 1600) else {
             throw APIError.invalidResponse
         }

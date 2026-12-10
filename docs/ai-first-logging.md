@@ -1,6 +1,8 @@
 # AI-first logging
 
-Text and voice meals are estimated by `estimate-meal` (gpt-4o, temperature 0, JSON schema). The model id lives in `MealEstimateConfig.modelID` and is sent with the request. Photos stay on `analyze-food`, also gpt-4o at temperature 0. The app saves those numbers. It does not replace them with the staple table, USDA, or a branded catalog row.
+Text and voice meals are estimated by `estimate-meal` (gpt-6-luna, JSON schema, reasoning effort none). The model id lives in `MealEstimateConfig.modelID` and is sent with the request. The same id is `OPENAI_CHAT_MODEL` in `supabase/functions/_shared/chatParams.ts`, used by `estimate-meal`, `analyze-food`, and `trainer-chat`. Photos stay on `analyze-food` with image detail high. The phone shrinks the photo to about 1600 px on the long edge before upload. The app saves those numbers. It does not replace them with the staple table, USDA, or a branded catalog row.
+
+gpt-6-luna rejects `temperature` and `max_tokens`. Requests omit temperature and send `max_completion_tokens` plus `reasoning_effort: none`. A gpt-4o or gpt-4o-mini id skips reasoning effort and sends `max_tokens`, plus temperature when the caller set one, so those models still accept the body.
 
 Stated calories and grams in the sentence overwrite the model, including when the number is not in the same clause as the food name.
 
@@ -17,9 +19,10 @@ From the repo, with the Supabase CLI logged in and `OPENAI_API_KEY` already set 
 ```bash
 supabase functions deploy estimate-meal
 supabase functions deploy analyze-food
+supabase functions deploy trainer-chat
 ```
 
-`estimate-meal` is new. `analyze-food` is prompt version 10: its calorie numbers are what the app saves, and a line item must not copy the plate total. `trainer-chat` does not need a deploy for this change.
+`analyze-food` is prompt version 10: its calorie numbers are what the app saves, and a line item must not copy the plate total. Deploy `trainer-chat` with the other two so Larry uses the same model. The trainer prompt text is unchanged.
 
 After deploying, rerun arm A:
 

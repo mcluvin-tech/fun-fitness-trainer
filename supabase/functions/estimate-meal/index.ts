@@ -1,9 +1,10 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
+import { chatRequestBody, OPENAI_CHAT_MODEL } from "../_shared/chatParams.ts";
 import { corsHeaders, jsonResponse } from "../_shared/cors.ts";
 
 const PROMPT_VERSION = 1;
-/** Change this when the chat model is retired. The iOS app sends the same id. */
-export const ESTIMATE_MODEL = "gpt-4o";
+/** Same id as MealEstimateConfig.modelID and OPENAI_CHAT_MODEL. */
+export const ESTIMATE_MODEL = OPENAI_CHAT_MODEL;
 
 const SYSTEM = `You estimate calories and macros for one meal description.
 Return JSON only.
@@ -68,19 +69,21 @@ serve(async (req) => {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        model,
-        temperature: 0,
-        max_tokens: 800,
-        messages: [
+      body: JSON.stringify(chatRequestBody(
+        [
           { role: "system", content: system },
           { role: "user", content: utterance },
         ],
-        response_format: {
-          type: "json_schema",
-          json_schema: { name: "meal_estimate", strict: true, schema: SCHEMA },
+        {
+          model,
+          maxTokens: 800,
+          temperature: 0,
+          responseFormat: {
+            type: "json_schema",
+            json_schema: { name: "meal_estimate", strict: true, schema: SCHEMA },
+          },
         },
-      }),
+      )),
     });
     if (!openAI.ok) {
       const err = await openAI.text();

@@ -1,9 +1,9 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { corsHeaders, jsonResponse } from "../_shared/cors.ts";
-import { chatCompletion } from "../_shared/openai.ts";
+import { chatCompletion, OPENAI_CHAT_MODEL } from "../_shared/openai.ts";
 
 const PROMPT_VERSION = 10;
-const ANALYZE_MODEL = "gpt-4o";
+const ANALYZE_MODEL = OPENAI_CHAT_MODEL;
 
 const SYSTEM = `You are looking at a photo of food. Identify what is on the plate and estimate portions. The calorie and macro numbers you return are what the app saves. Do not leave them blank for the app to replace.
 

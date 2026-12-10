@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { corsHeaders, jsonResponse } from "../_shared/cors.ts";
-import { chatCompletion } from "../_shared/openai.ts";
+import { chatCompletion, OPENAI_CHAT_MODEL } from "../_shared/openai.ts";
 import { extractStructuredBlock } from "../_shared/structuredReply.ts";
 
 const PROMPT_VERSION = 32;
@@ -258,7 +258,7 @@ ${planExplanation || "not available"}`;
       });
     }
 
-    const reply = await chatCompletion(chatMessages, { model: "gpt-4o-mini" });
+    const reply = await chatCompletion(chatMessages, { model: OPENAI_CHAT_MODEL });
 
     let suggested_goal = null;
     let suggested_meal = null;

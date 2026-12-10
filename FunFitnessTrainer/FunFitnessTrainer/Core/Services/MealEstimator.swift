@@ -1,12 +1,12 @@
 import Foundation
 
-/// The meal estimator model. Change this in one place when gpt-4o is retired.
+/// The meal estimator model. Must match OPENAI_CHAT_MODEL on the server.
 enum MealEstimateConfig {
-    static let modelID = "gpt-4o"
+    static let modelID = "gpt-6-luna"
     static let timeout: TimeInterval = 15
 }
 
-/// gpt-4o meal estimate. The table is not applied here. A test hook skips the network.
+/// Meal estimate from the chat model. The table is not applied here. A test hook skips the network.
 enum MealEstimator {
     /// When set, the save path uses this instead of the network. Return nil to simulate a failure.
     static var estimateForTests: ((String) async -> MealPayload?)?

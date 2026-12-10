@@ -1,36 +1,37 @@
-const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
+import { chatRequestBody, type ChatRequestOptions } from "./chatParams.ts";
 
-export function requireOpenAI(): string {
-  if (!OPENAI_API_KEY) {
+export {
+  OPENAI_CHAT_MODEL,
+  chatRequestBody,
+  completionTokenField,
+  modelAllowsCustomTemperature,
+  modelSupportsReasoningEffort,
+} from "./chatParams.ts";
+export type { ChatRequestOptions, ReasoningEffort } from "./chatParams.ts";
+
+function openAIKey(): string {
+  const key = Deno.env.get("OPENAI_API_KEY");
+  if (!key) {
     throw new Error("OPENAI_API_KEY is not configured");
   }
-  return OPENAI_API_KEY;
+  return key;
+}
+
+export function requireOpenAI(): string {
+  return openAIKey();
 }
 
 export async function chatCompletion(
   messages: { role: string; content: string | unknown[] }[],
-  options: { model?: string; json?: boolean; temperature?: number; maxTokens?: number } = {},
+  options: ChatRequestOptions = {},
 ): Promise<string> {
-  const apiKey = requireOpenAI();
-  const body: Record<string, unknown> = {
-    model: options.model ?? "gpt-4o-mini",
-    messages,
-    temperature: options.temperature ?? 0.8,
-  };
-  if (options.json) {
-    body.response_format = { type: "json_object" };
-  }
-  if (options.maxTokens) {
-    body.max_tokens = options.maxTokens;
-  }
-
   const res = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${apiKey}`,
+      Authorization: `Bearer ${openAIKey()}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify(body),
+    body: JSON.stringify(chatRequestBody(messages, options)),
   });
 
   if (!res.ok) {

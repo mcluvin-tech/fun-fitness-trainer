@@ -5,6 +5,10 @@ import XCTest
 /// Opt-in accuracy run. Skipped unless RUN_LOGGING_EVAL=1 (xcodebuild name TEST_RUNNER_RUN_LOGGING_EVAL).
 /// Calls the same save decision and resolver CoachChatView.sendUser uses. Does not change that path.
 final class LoggingAccuracyEvalTests: XCTestCase {
+    func testMealEstimateModelIsGpt6Luna() {
+        XCTAssertEqual(MealEstimateConfig.modelID, "gpt-6-luna")
+    }
+
     func testFixtureFileHasTwentyFiveMeals() throws {
         let fixtures = try LoggingEvalFixture.load()
         XCTAssertEqual(fixtures.count, 25)
@@ -54,7 +58,7 @@ final class LoggingAccuracyEvalTests: XCTestCase {
         }
         let payload: [String: Any] = [
             "arm": "A",
-            "description": "resolveSavedMeal: gpt-4o estimate, or the offline table when that call fails.",
+            "description": "resolveSavedMeal: \(MealEstimateConfig.modelID) estimate, or the offline table when that call fails.",
             "results": rows,
         ]
         let data = try JSONSerialization.data(withJSONObject: payload, options: [.prettyPrinted, .sortedKeys])

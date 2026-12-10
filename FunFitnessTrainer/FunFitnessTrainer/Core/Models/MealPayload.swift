@@ -260,12 +260,8 @@ struct MealPayload: Codable, Equatable, Sendable {
                     confidence: itemConfidence
                 )
             }
-            let extras = items
-                .map { FoodItemNaming.canonicalName(for: $0) }
-                .filter { label in
-                    !label.isEmpty
-                        && !logged.contains { FoodItemNaming.refersToSameFood($0.name, label) }
-                }
+            if visionTotalsAlreadyLogged(lineItems) { return logged }
+            let extras = uncoveredItemLabels(among: items, logged: logged, lineItems: lineItems)
             if extras.isEmpty { return logged }
             return logged + estimateEachLabel(extras)
         }
@@ -298,6 +294,39 @@ struct MealPayload: Codable, Equatable, Sendable {
             source: source,
             confidence: confidence
         )]
+    }
+
+    /// A high-confidence vision row already holds the plate totals. Do not add a table estimate on top.
+    private func visionTotalsAlreadyLogged(_ lineItems: [MealLineItem]) -> Bool {
+        guard confidence == .high else { return false }
+        let lineCalories = lineItems.reduce(0.0) { $0 + $1.calories }
+        return lineCalories > 0 && abs(lineCalories - calories) < 1
+    }
+
+    /// Item labels already named inside a line item are covered, even after the line is shortened to one food.
+    private func uncoveredItemLabels(
+        among items: [String],
+        logged: [MealPayload],
+        lineItems: [MealLineItem]
+    ) -> [String] {
+        items.compactMap { raw in
+            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { return nil }
+            let label = FoodItemNaming.canonicalName(for: trimmed)
+            guard !label.isEmpty else { return nil }
+            let covered = lineItems.contains { item in
+                MealPayload.label(trimmed, isCoveredByLineItemName: item.name)
+                    || MealPayload.label(label, isCoveredByLineItemName: item.name)
+            } || logged.contains { FoodItemNaming.refersToSameFood($0.name, label) }
+            return covered ? nil : label
+        }
+    }
+
+    private static func label(_ label: String, isCoveredByLineItemName name: String) -> Bool {
+        if FoodItemNaming.refersToSameFood(name, label) { return true }
+        let needle = label.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+        guard needle.count >= 3 else { return false }
+        return name.lowercased().contains(needle)
     }
 
     /// Split combined labels by estimating each food — never invent equal-share macros.

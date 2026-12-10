@@ -59,7 +59,8 @@ final class PhotoMacroPipelineTests: XCTestCase {
             accuracy: 0.1,
             "Vision protein must be kept when the photo has no per-item rows. Got \(savedProtein)g across \(entries.map { "\($0.name)=\($0.proteinG)" })"
         )
-        XCTAssertEqual(savedCalories, 720, accuracy: 0.1)
+        XCTAssertEqual(entries.count, 1, "A joined vision row must not grow an offline extra. Got \(entries.map(\.name))")
+        XCTAssertEqual(savedCalories, 720, accuracy: 0.01, "Vision meal total must stay 720 kcal.")
         XCTAssertEqual(confirmed.proteinG, savedProtein, accuracy: 0.01)
         XCTAssertEqual(confirmed.calories, savedCalories, accuracy: 0.01)
 

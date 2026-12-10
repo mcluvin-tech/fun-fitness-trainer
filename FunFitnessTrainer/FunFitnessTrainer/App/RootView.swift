@@ -79,6 +79,24 @@ struct MainTabView: View {
     @State private var pendingLogFoodAction: MainTabLogAction?
 
     var body: some View {
+        tabShell
+            .modifier(TabShellLifecycle(tab: $tab))
+            .modifier(TabShellPresentations(
+                tab: $tab,
+                showLogFood: $showLogFood,
+                showCamera: $showCamera,
+                showBarcodeScanner: $showBarcodeScanner,
+                showManual: $showManual,
+                pickedItem: $pickedItem,
+                pendingImage: $pendingImage,
+                pendingBarcode: $pendingBarcode,
+                showConfirm: $showConfirm,
+                pendingBarcodeScan: $pendingBarcodeScan,
+                pendingLogFoodAction: $pendingLogFoodAction
+            ))
+    }
+
+    private var tabShell: some View {
         ZStack(alignment: .bottom) {
             ZStack {
                 DashboardView(
@@ -97,12 +115,13 @@ struct MainTabView: View {
                 CoachChatView(
                     showsCloseButton: false,
                     isActive: tab == .larry,
+                    onReturnHome: {
+                        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                            tab = .today
+                        }
+                    },
                     onCamera: { showCamera = true }
-                ) {
-                    withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
-                        tab = .today
-                    }
-                }
+                )
                 .opacity(tab == .larry ? 1 : 0)
                 .allowsHitTesting(tab == .larry)
                 .accessibilityHidden(tab != .larry)
@@ -126,6 +145,15 @@ struct MainTabView: View {
         .animation(.spring(response: 0.35, dampingFraction: 0.86), value: appState.larryReaction != nil)
         .ignoresSafeArea(.keyboard)
         .preferredColorScheme(.dark)
+    }
+    }
+
+private struct TabShellLifecycle: ViewModifier {
+    @EnvironmentObject private var appState: AppState
+    @Binding var tab: HomeTab
+
+    func body(content: Content) -> some View {
+        content
         .onAppear {
             if appState.openLarryChatOnNextAppear {
                 appState.openLarryChatOnNextAppear = false
@@ -153,6 +181,25 @@ struct MainTabView: View {
                 }
             }
         }
+    }
+}
+
+private struct TabShellPresentations: ViewModifier {
+    @EnvironmentObject private var appState: AppState
+    @Binding var tab: HomeTab
+    @Binding var showLogFood: Bool
+    @Binding var showCamera: Bool
+    @Binding var showBarcodeScanner: Bool
+    @Binding var showManual: Bool
+    @Binding var pickedItem: PhotosPickerItem?
+    @Binding var pendingImage: UIImage?
+    @Binding var pendingBarcode: String
+    @Binding var showConfirm: Bool
+    @Binding var pendingBarcodeScan: PendingBarcodeScan?
+    @Binding var pendingLogFoodAction: MainTabLogAction?
+
+    func body(content: Content) -> some View {
+        content
         .sheet(isPresented: $appState.showChallengeAccept, onDismiss: {
             appState.noteChallengeSheetDismissed()
         }) {

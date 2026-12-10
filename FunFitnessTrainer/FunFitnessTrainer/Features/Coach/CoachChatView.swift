@@ -63,6 +63,7 @@ struct CoachChatView: View {
     @State private var chipMealIDs: [UUID] = []
     /// Shown immediately from the estimate. The meal query can lag a frame behind the insert.
     @State private var loggedChip: StageLoggedChip?
+    @State private var captionExpanded = false
     @State private var skipNextSuggestedMealInsert = false
     /// Turn that the open listen belongs to. A late reply for an older turn must not grab the mic.
     @State private var activeVoiceTurn = 0
@@ -181,13 +182,7 @@ struct CoachChatView: View {
                         .padding(.horizontal, 16)
                 }
 
-                Text(displayedBubble)
-                    .font(.title2.weight(.bold))
-                    .foregroundStyle(.white)
-                    .multilineTextAlignment(.center)
-                    .shadow(color: .black.opacity(0.55), radius: 8, y: 2)
-                    .padding(.horizontal, 28)
-                    .accessibilityLabel(displayedBubble)
+                faceCaption
 
                 if let loggedChip {
                     loggedMealChip(loggedChip)
@@ -272,6 +267,21 @@ struct CoachChatView: View {
     private var faceBackdrop: some View {
         LarryFaceCloseUp(pose: activePose)
             .ignoresSafeArea()
+    }
+
+    private var faceCaption: some View {
+        Text(displayedBubble)
+            .font(.title2.weight(.bold))
+            .foregroundStyle(.white)
+            .multilineTextAlignment(.center)
+            .lineLimit(captionExpanded ? nil : 4)
+            .shadow(color: .black.opacity(0.55), radius: 8, y: 2)
+            .padding(.horizontal, 28)
+            .contentShape(Rectangle())
+            .onTapGesture { captionExpanded.toggle() }
+            .onChange(of: displayedBubble) { _, _ in captionExpanded = false }
+            .accessibilityLabel(displayedBubble)
+            .accessibilityHint(captionExpanded ? "Shows the full reply" : "Tap to read the rest")
     }
 
     private var topBar: some View {
@@ -429,17 +439,21 @@ struct CoachChatView: View {
         loggedChip = StageLoggedChip(mealIDs: ids, name: name, calories: calories, proteinG: proteinG)
     }
 
-    /// Keeps the chip in sync once SwiftData catches up. Does not hide a chip that was just set.
+    /// Sums every row from this log. A partial query must not replace the plate with one burger.
     private func refreshLoggedChip() {
         guard !chipMealIDs.isEmpty else { return }
         let meals = chipMealIDs.compactMap { id in allMeals.first { $0.id == id } }
-        guard !meals.isEmpty else { return }
-        let name = meals.count == 1 ? meals[0].name : meals.map(\.name).joined(separator: ", ")
+        guard StageChipMath.includesEveryRow(found: meals.count, expected: chipMealIDs.count) else { return }
+        let summed = StageChipMath.aggregate(
+            names: meals.map(\.name),
+            calories: meals.map(\.calories),
+            protein: meals.map(\.proteinG)
+        )
         loggedChip = StageLoggedChip(
-            mealIDs: meals.map(\.id),
-            name: name,
-            calories: meals.reduce(0) { $0 + $1.calories },
-            proteinG: meals.reduce(0) { $0 + $1.proteinG }
+            mealIDs: chipMealIDs,
+            name: summed.name,
+            calories: summed.calories,
+            proteinG: summed.protein
         )
     }
 
@@ -685,7 +699,23 @@ struct CoachChatView: View {
                 Task { @MainActor in
                     let meal = await FoodAnalysisService.resolveSavedMeal(from: utterance)
                     let background = ModelContext(PersistenceController.shared.container)
+                    let before = Set(((try? background.fetch(FetchDescriptor<Meal>())) ?? []).map(\.id))
                     MealLogging.refine(ids: ids, with: meal, in: background)
+                    let after = (try? background.fetch(FetchDescriptor<Meal>())) ?? []
+                    let created = after.map(\.id).filter { !before.contains($0) }
+                    let relatedIDs = ids + created
+                    let related = after.filter { relatedIDs.contains($0.id) }
+                    let summed = StageChipMath.aggregate(
+                        names: related.map(\.name),
+                        calories: related.map(\.calories),
+                        protein: related.map(\.proteinG)
+                    )
+                    rememberChip(
+                        ids: relatedIDs,
+                        name: summed.name,
+                        calories: summed.calories,
+                        proteinG: summed.protein
+                    )
                 }
             }
         }
@@ -1004,6 +1034,35 @@ struct StageLoggedChip: Equatable {
     var name: String
     var calories: Double
     var proteinG: Double
+}
+
+enum StageChipMath {
+    struct Totals: Equatable {
+        var name: String
+        var calories: Double
+        var protein: Double
+    }
+
+    /// True only when every saved row for this log is in hand. One of two burgers is not the plate.
+    static func includesEveryRow(found: Int, expected: Int) -> Bool {
+        expected > 0 && found == expected
+    }
+
+    static func aggregate(names: [String], calories: [Double], protein: [Double]) -> Totals {
+        let name: String
+        if names.isEmpty {
+            name = "Meal"
+        } else if names.count == 1 {
+            name = names[0]
+        } else {
+            name = names.joined(separator: ", ")
+        }
+        return Totals(
+            name: name,
+            calories: calories.reduce(0, +),
+            protein: protein.reduce(0, +)
+        )
+    }
 }
 
 /// Close-up of an existing full-body pose. There is no separate head shot for yell, scowl, or pointing.

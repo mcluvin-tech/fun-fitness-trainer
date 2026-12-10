@@ -97,55 +97,60 @@ struct MainTabView: View {
     }
 
     private var tabShell: some View {
-        ZStack(alignment: .bottom) {
-            ZStack {
-                DashboardView(
-                    embeddedInTabs: true,
-                    onRequestLog: { showLogFood = true },
-                    onOpenLarry: {
-                        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
-                            tab = .larry
-                        }
-                    }
-                )
-                .opacity(tab == .today ? 1 : 0)
-                .allowsHitTesting(tab == .today)
-                .accessibilityHidden(tab != .today)
-
-                CoachChatView(
-                    showsCloseButton: false,
-                    isActive: tab == .larry,
-                    onReturnHome: {
-                        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
-                            tab = .today
-                        }
-                    },
-                    onCamera: { showCamera = true }
-                )
-                .opacity(tab == .larry ? 1 : 0)
-                .allowsHitTesting(tab == .larry)
-                .accessibilityHidden(tab != .larry)
-
-                if tab == .progress {
-                    MenuView(showsDismissButton: false, title: "Progress")
-                        .safeAreaInset(edge: .bottom) {
-                            Color.clear.frame(height: 88)
-                        }
-                }
+        tabPages
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                tabPillInset
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .animation(.spring(response: 0.35, dampingFraction: 0.86), value: appState.larryReaction != nil)
             .animation(.spring(response: 0.35, dampingFraction: 0.85), value: tab)
+            .ignoresSafeArea(.keyboard)
+            .preferredColorScheme(.dark)
+    }
 
-            if appState.larryReaction == nil, tab != .larry {
-                ThreeTabPill(selection: $tab)
-                    .padding(.bottom, 8)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+    private var tabPages: some View {
+        ZStack {
+            DashboardView(
+                embeddedInTabs: true,
+                onRequestLog: { showLogFood = true },
+                onOpenLarry: {
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                        tab = .larry
+                    }
+                }
+            )
+            .opacity(tab == .today ? 1 : 0)
+            .allowsHitTesting(tab == .today)
+            .accessibilityHidden(tab != .today)
+
+            CoachChatView(
+                showsCloseButton: false,
+                isActive: tab == .larry,
+                onReturnHome: {
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                        tab = .today
+                    }
+                },
+                onCamera: { showCamera = true }
+            )
+            .opacity(tab == .larry ? 1 : 0)
+            .allowsHitTesting(tab == .larry)
+            .accessibilityHidden(tab != .larry)
+
+            if tab == .progress {
+                MenuView(showsDismissButton: false, title: "Progress")
             }
         }
-        .animation(.spring(response: 0.35, dampingFraction: 0.86), value: appState.larryReaction != nil)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: tab)
-        .ignoresSafeArea(.keyboard)
-        .preferredColorScheme(.dark)
+    }
+
+    @ViewBuilder
+    private var tabPillInset: some View {
+        if appState.larryReaction == nil, tab != .larry {
+            ThreeTabPill(selection: $tab)
+                .padding(.top, 6)
+                .padding(.bottom, 8)
+        }
     }
 }
 

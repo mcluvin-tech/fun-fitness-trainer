@@ -357,6 +357,20 @@ final class FaceToFaceScreenTests: XCTestCase {
         XCTAssertLessThan(StageLarry.faceAnchor.y, 0.25)
     }
 
+    func testChipSumsEveryRowFromTheSameLog() {
+        let summed = StageChipMath.aggregate(
+            names: ["1 Burger", "1 Burger"],
+            calories: [500, 600],
+            protein: [30, 36]
+        )
+        XCTAssertEqual(summed.calories, 1100, accuracy: 0.01)
+        XCTAssertEqual(summed.protein, 66, accuracy: 0.01)
+        XCTAssertEqual(summed.name, "1 Burger, 1 Burger")
+        XCTAssertFalse(StageChipMath.includesEveryRow(found: 1, expected: 2))
+        XCTAssertTrue(StageChipMath.includesEveryRow(found: 2, expected: 2))
+        XCTAssertFalse(summed.name.contains("—"))
+    }
+
     func testStageCalorieAndChipCopy() {
         let eaten = 1300.formatted(.number.grouping(.automatic))
         let goal = 2219.formatted(.number.grouping(.automatic))

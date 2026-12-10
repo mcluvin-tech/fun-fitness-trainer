@@ -348,6 +348,28 @@ final class LarryFridayReminderTests: XCTestCase {
     }
 }
 
+final class StageScreenTests: XCTestCase {
+    func testStageRestingPoseIsTheYellAsset() {
+        XCTAssertEqual(StageLarry.restingPose, .yell)
+        XCTAssertEqual(StageLarry.restingPose.rawValue, "LarryVoiceYell")
+        XCTAssertEqual(StageLarry.listenCycle, [.yell, .scowl, .pointing])
+    }
+
+    func testStageCalorieAndChipCopy() {
+        let eaten = 1300.formatted(.number.grouping(.automatic))
+        let goal = 2219.formatted(.number.grouping(.automatic))
+        XCTAssertEqual(StageLogCopy.calorieProgress(eaten: 1300, goal: 2219), "\(eaten) / \(goal) cal")
+        XCTAssertEqual(StageLogCopy.protein(grams: 62), "\(62.formatted(.number.grouping(.automatic)))g protein")
+        XCTAssertEqual(
+            StageLogCopy.chipDetail(calories: 1300, protein: 62),
+            "\(eaten) cal  \(62.formatted(.number.grouping(.automatic)))g protein"
+        )
+        let line = StageLogCopy.calorieProgress(eaten: 1300, goal: 2219)
+        XCTAssertFalse(line.contains("—"))
+        XCTAssertFalse(line.contains("–"))
+    }
+}
+
 final class LarryDrillSergeantTests: XCTestCase {
     func testFatLardLineIsInTheRotation() {
         XCTAssertTrue(LarryDrillSergeant.roasts.contains(

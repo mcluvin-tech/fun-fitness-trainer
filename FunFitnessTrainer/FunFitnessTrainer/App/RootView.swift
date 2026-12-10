@@ -60,10 +60,8 @@ struct RootView: View {
 
 enum HomeTab: Hashable {
     case today
-    case log
     case larry
     case progress
-    case settings
 }
 
 struct MainTabView: View {
@@ -96,7 +94,11 @@ struct MainTabView: View {
                 .allowsHitTesting(tab == .today)
                 .accessibilityHidden(tab != .today)
 
-                CoachChatView(showsCloseButton: false, isActive: tab == .larry) {
+                CoachChatView(
+                    showsCloseButton: false,
+                    isActive: tab == .larry,
+                    onCamera: { showCamera = true }
+                ) {
                     withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
                         tab = .today
                     }
@@ -105,32 +107,18 @@ struct MainTabView: View {
                 .allowsHitTesting(tab == .larry)
                 .accessibilityHidden(tab != .larry)
 
-                if tab == .log {
-                    FoodLogView()
-                }
                 if tab == .progress {
                     MenuView(showsDismissButton: false, title: "Progress")
-                }
-                if tab == .settings {
-                    NavigationStack {
-                        SettingsView()
-                            .safeAreaInset(edge: .bottom) {
-                                Color.clear.frame(height: 88)
-                            }
-                    }
+                        .safeAreaInset(edge: .bottom) {
+                            Color.clear.frame(height: 88)
+                        }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .animation(.spring(response: 0.35, dampingFraction: 0.85), value: tab)
 
             if appState.larryReaction == nil {
-                FloatingHomeTabBar(selection: $tab, voicePhase: appState.voicePhase) {
-                    appState.larryListenNonce += 1
-                    withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
-                        tab = .larry
-                    }
-                }
-                    .padding(.horizontal, 18)
+                ThreeTabPill(selection: $tab)
                     .padding(.bottom, 8)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
@@ -279,98 +267,28 @@ private enum MainTabLogAction {
     case camera, barcode, manual, confirmPhoto
 }
 
-struct FloatingHomeTabBar: View {
+struct ThreeTabPill: View {
     @Binding var selection: HomeTab
-    var voicePhase: VoiceTurnPhase = .idle
-    var onLarry: () -> Void = {}
-
-    private let larryButtonSize: CGFloat = 56
 
     var body: some View {
-        HStack(alignment: .center, spacing: 0) {
-            tabButton(.today, label: "Today", systemImage: "circle.grid.cross")
-            tabButton(.log, label: "Log", systemImage: "list.bullet.rectangle")
-            Color.clear
-                .frame(width: larryButtonSize, height: larryButtonSize)
-            tabButton(.progress, label: "Progress", systemImage: "chart.line.uptrend.xyaxis")
-            tabButton(.settings, label: "Settings", systemImage: "gearshape")
+        HStack(spacing: 2) {
+            pillTab(.today, title: "Today", systemImage: "circle.grid.cross")
+            pillTab(.larry, title: "Larry", systemImage: nil)
+            pillTab(.progress, title: "Progress", systemImage: "chart.line.uptrend.xyaxis")
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 10)
+        .padding(5)
         .background {
             Capsule(style: .continuous)
-                .fill(.ultraThinMaterial)
-                .overlay(
-                    Capsule(style: .continuous)
-                        .fill(BrandTheme.homeActionBar)
-                )
+                .fill(BrandTheme.homeActionBar)
                 .overlay(
                     Capsule(style: .continuous)
                         .stroke(Color.white.opacity(0.08), lineWidth: 0.5)
                 )
                 .shadow(color: .black.opacity(0.35), radius: 16, y: 8)
-                .shadow(color: BrandTheme.purple.opacity(0.12), radius: 12, y: 3)
-        }
-        .overlay {
-            larryTalkButton
         }
     }
 
-    private var larryTalkButton: some View {
-        let selected = selection == .larry
-        let ring = voiceRing
-        return Button {
-            HomeHaptics.soft()
-            onLarry()
-        } label: {
-            ZStack {
-                Circle()
-                    .stroke(ring.color.opacity(ring.visible ? 0.9 : 0), lineWidth: 3)
-                    .frame(width: larryButtonSize + 10, height: larryButtonSize + 10)
-                Circle()
-                    .fill(
-                        LinearGradient(
-                            colors: selected
-                                ? [BrandTheme.purple, BrandTheme.magenta.opacity(0.88)]
-                                : [BrandTheme.purple.opacity(0.92), BrandTheme.purple.opacity(0.75)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    .frame(width: larryButtonSize, height: larryButtonSize)
-                    .shadow(
-                        color: BrandTheme.purple.opacity(selected ? 0.42 : 0.22),
-                        radius: selected ? 10 : 6,
-                        y: 3
-                    )
-
-                LarryAvatarView(portrait: .home, size: larryButtonSize - 6)
-                    .overlay(
-                        Circle()
-                            .stroke(
-                                selected ? BrandTheme.teal.opacity(0.95) : Color.white.opacity(0.35),
-                                lineWidth: selected ? 2 : 1.25
-                            )
-                    )
-            }
-            .frame(width: larryButtonSize, height: larryButtonSize)
-            .scaleEffect(selected ? 1.03 : 0.98)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(voicePhase == .listening ? "Stop and send" : "Talk to Larry")
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-
-    private var voiceRing: (color: Color, visible: Bool) {
-        switch voicePhase {
-        case .listening: return (BrandTheme.teal, true)
-        case .processing: return (BrandTheme.magenta, true)
-        case .speaking: return (BrandTheme.purple, true)
-        case .idle: return (.clear, false)
-        }
-    }
-
-    private func tabButton(_ tab: HomeTab, label: String, systemImage: String) -> some View {
+    private func pillTab(_ tab: HomeTab, title: String, systemImage: String?) -> some View {
         let selected = selection == tab
         return Button {
             HomeHaptics.soft()
@@ -378,19 +296,31 @@ struct FloatingHomeTabBar: View {
                 selection = tab
             }
         } label: {
-            VStack(spacing: 4) {
-                Image(systemName: systemImage)
-                    .font(.body.weight(selected ? .semibold : .regular))
-                    .symbolVariant(selected ? .fill : .none)
-                Text(label)
-                    .font(.caption2.weight(selected ? .semibold : .regular))
+            HStack(spacing: 6) {
+                if tab == .larry {
+                    LarryAvatarView(portrait: .intense, size: 28)
+                } else if let systemImage {
+                    Image(systemName: systemImage)
+                        .font(.body.weight(selected ? .semibold : .regular))
+                        .symbolVariant(selected ? .fill : .none)
+                }
+                if selected {
+                    Text(title)
+                        .font(.caption.weight(.semibold))
+                }
             }
-            .foregroundStyle(selected ? BrandTheme.homePrimaryText : BrandTheme.homeTertiaryText.opacity(0.72))
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 4)
+            .foregroundStyle(selected ? Color.white : Color.white.opacity(0.55))
+            .padding(.horizontal, selected ? 12 : 10)
+            .padding(.vertical, 8)
+            .background {
+                if selected {
+                    Capsule(style: .continuous)
+                        .fill(BrandTheme.purple.opacity(0.85))
+                }
+            }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(label)
+        .accessibilityLabel(title)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

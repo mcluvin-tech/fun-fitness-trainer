@@ -23,6 +23,7 @@ struct DashboardView: View {
     @State private var quoteVisible = false
     @State private var showLarryChat = false
     @State private var showMenu = false
+    @State private var showSettings = false
     @State private var showLogFood = false
     @State private var showCamera = false
     @State private var showBarcodeScanner = false
@@ -188,7 +189,12 @@ struct DashboardView: View {
                 }
             }
             .fullScreenCover(isPresented: $showLarryChat) {
-                CoachChatView()
+                CoachChatView(onCamera: { showCamera = true })
+            }
+            .sheet(isPresented: $showSettings) {
+                NavigationStack {
+                    SettingsView()
+                }
             }
             .fullScreenCover(item: Binding(
                 get: { embeddedInTabs ? nil : appState.larryReaction },
@@ -343,7 +349,7 @@ struct DashboardView: View {
         ZStack {
             HomeDateHeader()
 
-            HStack {
+            HStack(spacing: 8) {
                 if streakDays > 0 {
                     StreakFlameIndicator(days: streakDays)
                 }
@@ -361,6 +367,17 @@ struct DashboardView: View {
                     }
                     .accessibilityLabel("Menu")
                 }
+                Button {
+                    showSettings = true
+                } label: {
+                    Image(systemName: "person.crop.circle")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(BrandTheme.homePrimaryText)
+                        .frame(width: 36, height: 36)
+                        .background(.ultraThinMaterial, in: Circle())
+                        .overlay(Circle().stroke(BrandTheme.homeCardBorder, lineWidth: 1))
+                }
+                .accessibilityLabel("Settings")
             }
         }
         .padding(.horizontal, 16)

@@ -316,9 +316,15 @@ enum TrainerService {
             )
         }
 
+        var outgoing = messages.map { ["role": $0.role, "content": $0.content] }
+        // The deployed prompt only shows raw JSON totals, and the model has called a meal's calories
+        // "the remaining budget". Hand it the exact numbers the top line shows.
+        if let goal, let note = LarryBudgetNote.text(consumed: consumed, goal: goal) {
+            outgoing.append(["role": "system", "content": note])
+        }
         let body: [String: Any] = [
             "mode": mode,
-            "messages": messages.map { ["role": $0.role, "content": $0.content] },
+            "messages": outgoing,
             "context": context,
         ]
 

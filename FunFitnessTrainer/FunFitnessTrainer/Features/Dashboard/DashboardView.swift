@@ -519,6 +519,12 @@ struct DashboardView: View {
                 .tint(BrandTheme.neonBlue)
             }
 
+            let quickFoods = todayQuickAddFoods
+            if !quickFoods.isEmpty {
+                QuickAddChipRow(foods: quickFoods, title: "QUICK ADD", onTap: quickAddToday)
+                    .padding(.horizontal, -16)
+            }
+
             if todayLogItems.isEmpty {
                 Text("Nothing logged yet. Snap food, talk to Larry, or log a workout.")
                     .font(.subheadline)
@@ -546,6 +552,22 @@ struct DashboardView: View {
                 .animation(.spring(response: 0.45, dampingFraction: 0.86), value: todayLogItems.map(\.id))
             }
         }
+    }
+
+    /// Yesterday's meals, then this week's regulars. One tap logs a copy for today.
+    private var todayQuickAddFoods: [QuickAddFood] {
+        let now = Date()
+        let cutoff = Calendar.current.date(byAdding: .day, value: -(QuickAddPicker.lookbackDays + 1), to: now) ?? now
+        let recent = allMeals.prefix(while: { $0.loggedAt >= cutoff }).map(QuickAddSource.init(meal:))
+        return QuickAddPicker.pick(from: Array(recent), now: now)
+    }
+
+    private func quickAddToday(_ food: QuickAddFood) {
+        withAnimation(.spring(response: 0.45, dampingFraction: 0.86)) {
+            context.insert(QuickAddPicker.makeMeal(from: food))
+            try? context.save()
+        }
+        HomeHaptics.success()
     }
 
     private func mealCard(_ meal: Meal) -> some View {

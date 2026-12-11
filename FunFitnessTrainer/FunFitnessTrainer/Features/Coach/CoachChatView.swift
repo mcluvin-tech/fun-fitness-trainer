@@ -63,7 +63,8 @@ struct CoachChatView: View {
     @State private var chipMealIDs: [UUID] = []
     /// Shown immediately from the estimate. The meal query can lag a frame behind the insert.
     @State private var loggedChip: StageLoggedChip?
-    @State private var captionExpanded = false
+    /// User message the logged chip belongs to. The chip renders under Larry's reply to it.
+    @State private var chipUserMessageID: UUID?
     @State private var skipNextSuggestedMealInsert = false
     /// Turn that the open listen belongs to. A late reply for an older turn must not grab the mic.
     @State private var activeVoiceTurn = 0
@@ -155,49 +156,18 @@ struct CoachChatView: View {
     }
 
     var body: some View {
-        ZStack {
-            faceBackdrop
-            LinearGradient(
-                colors: [
-                    Color.black.opacity(0.28),
-                    Color.black.opacity(0.05),
-                    Color.black.opacity(0.45),
-                    Color.black.opacity(0.88),
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
-            .allowsHitTesting(false)
-
-            VStack(spacing: 14) {
-                topBar
-                    .padding(.horizontal, 16)
-                    .padding(.top, 8)
-
-                Spacer(minLength: 0)
-
-                if phase == .reply, !dinnerPlates.isEmpty {
-                    dinnerOptionsPanel
-                        .padding(.horizontal, 16)
+        GeometryReader { root in
+            let stageHeight = StageLarry.stageHeight(forSafeHeight: root.size.height)
+            ZStack(alignment: .top) {
+                StageTheme.screen.ignoresSafeArea()
+                VStack(spacing: 0) {
+                    stage
+                        .frame(height: stageHeight)
+                        .zIndex(1)
+                    threadSheet
                 }
-
-                faceCaption
-
-                if let loggedChip {
-                    loggedMealChip(loggedChip)
-                        .padding(.horizontal, 16)
-                }
-                if !foodChoices.isEmpty {
-                    foodChoicePanel
-                        .padding(.horizontal, 16)
-                }
-
-                faceControls
-                    .padding(.horizontal, 28)
-                    .padding(.bottom, 12)
+                .padding(.bottom, keyboardOverlap)
             }
-            .padding(.bottom, keyboardOverlap)
         }
         .background {
             GeometryReader { geo in
@@ -264,24 +234,213 @@ struct CoachChatView: View {
         .sensoryFeedback(.impact(flexibility: .solid, intensity: 0.8), trigger: phase)
     }
 
-    private var faceBackdrop: some View {
-        LarryFaceCloseUp(pose: activePose)
-            .ignoresSafeArea()
+    // MARK: Stage
+
+    private var stickerLine: String {
+        StageLarry.stickerLine(turn: messages.filter(\.isUser).count)
     }
 
-    private var faceCaption: some View {
-        Text(displayedBubble)
-            .font(.title2.weight(.bold))
+    private var stage: some View {
+        ZStack(alignment: .top) {
+            StageBackdrop()
+                .ignoresSafeArea(edges: .top)
+            stageLarry
+            topBar
+                .padding(.horizontal, 16)
+                .padding(.top, 4)
+        }
+    }
+
+    private var stageLarry: some View {
+        GeometryReader { geo in
+            let w = geo.size.width
+            let h = geo.size.height
+            let larryH = h * 0.95
+            let frameTop = h - larryH + 18
+            ZStack {
+                Image(activePose.assetName)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(height: larryH)
+                    .shadow(color: StageTheme.angryRed.opacity(0.6), radius: 14)
+                    .shadow(color: .black.opacity(0.55), radius: 12, y: 10)
+                    .id(activePose)
+                    .transition(.opacity)
+                    .position(x: w / 2, y: frameTop + larryH / 2)
+                AngerMark()
+                    .stroke(StageTheme.angryRed, style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
+                    .frame(width: 34, height: 34)
+                    .rotationEffect(.degrees(12))
+                    .shadow(color: .black.opacity(0.6), radius: 3, y: 2)
+                    .position(x: w / 2 + larryH * 0.22, y: frameTop + larryH * 0.13)
+                StageSticker(text: stickerLine)
+                    .id(stickerLine)
+                    .transition(.scale.combined(with: .opacity))
+                    .position(x: w - 96, y: frameTop + larryH * 0.66)
+            }
+            .animation(.spring(response: 0.35, dampingFraction: 0.8), value: activePose)
+            .animation(.spring(response: 0.4, dampingFraction: 0.6), value: stickerLine)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    // MARK: Thread
+
+    private var threadSheet: some View {
+        VStack(spacing: 0) {
+            Capsule()
+                .fill(Color.white.opacity(0.22))
+                .frame(width: 44, height: 5)
+                .padding(.top, 9)
+                .padding(.bottom, 4)
+            threadScroll
+            stageControls
+        }
+        .background { StageSheetBackground() }
+    }
+
+    /// Index of the latest user message. That turn renders full size; older turns are a touch smaller.
+    private var latestTurnStart: Int {
+        messages.lastIndex(where: \.isUser) ?? 0
+    }
+
+    private var latestLarryID: UUID? {
+        guard phase != .thinking, phase != .listening else { return nil }
+        guard let last = messages.last, !last.isUser else { return nil }
+        return last.id
+    }
+
+    /// The Larry reply right after the logging message. Nil while that reply is pending,
+    /// so the chip sits at the bottom of the thread under "Give me a second...".
+    private var chipAnchorID: UUID? {
+        guard let chipUserMessageID, let index = messages.firstIndex(where: { $0.id == chipUserMessageID }) else {
+            return messages.last(where: { !$0.isUser })?.id
+        }
+        return messages[(index + 1)...].first(where: { !$0.isUser })?.id
+    }
+
+    private var threadScrollKey: String {
+        "\(messages.count)-\(phase)-\(loggedChip?.calories ?? -1)-\(foodChoices.count)-\(dinnerPlates.count)-\(voice.liveTranscript.count)-\(showKeyboard)-\(keyboardOverlap)"
+    }
+
+    private var threadScroll: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(spacing: 10) {
+                    Text("TODAY")
+                        .font(.system(size: 12.5, weight: .heavy))
+                        .kerning(1)
+                        .foregroundStyle(.white.opacity(0.5))
+                        .padding(.top, 2)
+                        .padding(.bottom, 2)
+
+                    if messages.isEmpty, phase == .idle || phase == .reply {
+                        larryBubble(idlePrompt, latest: true, compact: false)
+                    }
+
+                    ForEach(Array(messages.enumerated()), id: \.element.id) { index, bubble in
+                        let compact = index < latestTurnStart
+                        if bubble.isUser {
+                            userBubble(bubble.text, compact: compact)
+                        } else {
+                            larryBubble(bubble.text, latest: bubble.id == latestLarryID, compact: compact)
+                        }
+                        if let loggedChip, bubble.id == chipAnchorID {
+                            loggedMealChip(loggedChip)
+                                .padding(.top, 2)
+                                .transition(.move(edge: .bottom).combined(with: .opacity))
+                        }
+                    }
+
+                    if phase == .listening {
+                        let live = voice.liveTranscript.trimmingCharacters(in: .whitespacesAndNewlines)
+                        userBubble(live.isEmpty ? "Listening..." : live, compact: false, live: true)
+                    }
+                    if phase == .thinking {
+                        larryBubble("Give me a second...", latest: true, compact: false)
+                    }
+                    if let loggedChip, chipAnchorID == nil {
+                        loggedMealChip(loggedChip)
+                            .padding(.top, 2)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                    if phase == .reply, !dinnerPlates.isEmpty {
+                        dinnerOptionsPanel
+                    }
+                    if !foodChoices.isEmpty {
+                        foodChoicePanel
+                    }
+                    Color.clear
+                        .frame(height: 1)
+                        .id("threadBottom")
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 6)
+            }
+            .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.interactively)
+            .onAppear {
+                proxy.scrollTo("threadBottom", anchor: .bottom)
+            }
+            .onChange(of: threadScrollKey) { _, _ in
+                withAnimation(.easeOut(duration: 0.25)) {
+                    proxy.scrollTo("threadBottom", anchor: .bottom)
+                }
+                // Bubbles and the keyboard settle a beat later. Land on the newest message once they have.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    withAnimation(.easeOut(duration: 0.2)) {
+                        proxy.scrollTo("threadBottom", anchor: .bottom)
+                    }
+                }
+            }
+        }
+    }
+
+    private func userBubble(_ text: String, compact: Bool, live: Bool = false) -> some View {
+        let shape = UnevenRoundedRectangle(topLeadingRadius: 22, bottomLeadingRadius: 22, bottomTrailingRadius: 7, topTrailingRadius: 22, style: .continuous)
+        return Text(text)
+            .font(.system(size: compact ? 15.5 : 17, weight: .bold))
             .foregroundStyle(.white)
-            .multilineTextAlignment(.center)
-            .lineLimit(captionExpanded ? nil : 4)
-            .shadow(color: .black.opacity(0.55), radius: 8, y: 2)
-            .padding(.horizontal, 28)
-            .contentShape(Rectangle())
-            .onTapGesture { captionExpanded.toggle() }
-            .onChange(of: displayedBubble) { _, _ in captionExpanded = false }
-            .accessibilityLabel(displayedBubble)
-            .accessibilityHint(captionExpanded ? "Shows the full reply" : "Tap to read the rest")
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, compact ? 14 : 16)
+            .padding(.vertical, compact ? 8 : 11)
+            .background(StageTheme.userBubble.opacity(live ? 0.55 : 1), in: shape)
+            .overlay {
+                if live {
+                    shape.stroke(Color.white.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                }
+            }
+            .frame(maxWidth: 300, alignment: .trailing)
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .opacity(compact ? 0.86 : 1)
+            .accessibilityLabel("You: \(text)")
+    }
+
+    private func larryBubble(_ text: String, latest: Bool, compact: Bool) -> some View {
+        let shape = UnevenRoundedRectangle(topLeadingRadius: 22, bottomLeadingRadius: 7, bottomTrailingRadius: 22, topTrailingRadius: 22, style: .continuous)
+        return Text(text)
+            .font(.system(size: compact ? 15.5 : 17, weight: .bold))
+            .foregroundStyle(.white)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, compact ? 14 : 16)
+            .padding(.vertical, compact ? 8 : 12)
+            .background(latest ? StageTheme.larryLatest : StageTheme.larryBubble, in: shape)
+            .overlay(shape.stroke(latest ? StageTheme.pinkBorder.opacity(0.6) : Color.white.opacity(0.14), lineWidth: latest ? 1.5 : 1))
+            .background(shape.stroke(StageTheme.hotPink.opacity(latest ? 0.16 : 0), lineWidth: 7))
+            .overlay(alignment: .topLeading) {
+                if latest {
+                    BubbleTail()
+                        .fill(StageTheme.larryLatest)
+                        .frame(width: 30, height: 17)
+                        .offset(x: 120, y: -15.5)
+                }
+            }
+            .frame(maxWidth: 312, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, latest ? 12 : 0)
+            .opacity(compact ? 0.86 : 1)
+            .accessibilityLabel("Larry: \(text)")
     }
 
     private var topBar: some View {
@@ -289,25 +448,31 @@ struct CoachChatView: View {
             if let payload = goalPayload {
                 let shown = displayedConsumed ?? consumed
                 Text(StageLogCopy.calorieProgress(eaten: shown.calories, goal: payload.calories))
-                    .font(.subheadline.weight(.semibold))
+                    .font(.system(size: 16, weight: .heavy))
                     .foregroundStyle(.white)
+                    .shadow(color: .black.opacity(0.7), radius: 6, y: 2)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
             }
             HStack {
                 Button(action: returnHome) {
                     Image(systemName: "xmark")
-                        .font(.body.weight(.bold))
+                        .font(.system(size: 18, weight: .bold))
                         .foregroundStyle(.white)
-                        .frame(width: 36, height: 36)
-                        .background(Color.black.opacity(0.35), in: Circle())
+                        .frame(width: 42, height: 42)
+                        .background(Color(red: 18 / 255, green: 12 / 255, blue: 30 / 255).opacity(0.8), in: Circle())
+                        .overlay(Circle().stroke(Color.white.opacity(0.14), lineWidth: 1))
                 }
                 .accessibilityLabel("Close")
                 Spacer()
                 if todayGoal == nil, let payload = baseGoalPayload {
                     Button("Use plan") { applyGoal(payload) }
-                        .font(.caption.weight(.bold))
+                        .font(.system(size: 14, weight: .heavy))
                         .foregroundStyle(.white)
+                        .padding(.horizontal, 14)
+                        .frame(height: 34)
+                        .background(StageTheme.orbStart.opacity(0.45), in: Capsule())
+                        .overlay(Capsule().stroke(StageTheme.sheetEdge.opacity(0.7), lineWidth: 1))
                 }
             }
         }
@@ -435,6 +600,9 @@ struct CoachChatView: View {
 
     private func rememberChip(ids: [UUID], name: String, calories: Double, proteinG: Double) {
         guard !ids.isEmpty else { return }
+        if Set(ids).isDisjoint(with: chipMealIDs) {
+            chipUserMessageID = messages.last(where: \.isUser)?.id
+        }
         chipMealIDs = ids
         loggedChip = StageLoggedChip(mealIDs: ids, name: name, calories: calories, proteinG: proteinG)
     }
@@ -458,63 +626,81 @@ struct CoachChatView: View {
     }
 
     private func loggedMealChip(_ chip: StageLoggedChip) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 11) {
             Text(FoodIconMapper.badge(for: chip.name).emoji)
-                .font(.title3)
-            VStack(alignment: .leading, spacing: 2) {
+                .font(.system(size: 24))
+                .frame(width: 44, height: 44)
+                .background(Color.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+            VStack(alignment: .leading, spacing: 3) {
                 Text(chip.name)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.system(size: 17, weight: .heavy))
                     .foregroundStyle(.white)
                     .lineLimit(1)
                 Text(StageLogCopy.chipDetail(calories: chip.calories, protein: chip.proteinG))
-                    .font(.caption.weight(.medium))
+                    .font(.system(size: 14.5, weight: .bold))
                     .foregroundStyle(.white.opacity(0.9))
                     .lineLimit(1)
             }
             Spacer(minLength: 4)
-            loggedBadge
-            Button("Undo", action: undoLoggedChip)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.white)
-                .buttonStyle(.plain)
+            VStack(alignment: .trailing, spacing: 4) {
+                loggedBadge
+                Button("Undo", action: undoLoggedChip)
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(.white.opacity(0.75))
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Undo")
+            }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .background(BrandTheme.purple.opacity(0.35), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(.leading, 9)
+        .padding(.trailing, 14)
+        .padding(.vertical, 9)
+        .background(StageTheme.chipFill, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(Color.white.opacity(0.08), lineWidth: 0.5)
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(StageTheme.chipBorder.opacity(0.55), lineWidth: 1)
         )
-        .accessibilityElement(children: .combine)
+        .shadow(color: .black.opacity(0.45), radius: 11, y: 8)
     }
 
     private var loggedBadge: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 5) {
             Image(systemName: "checkmark")
-                .font(.caption2.weight(.bold))
+                .font(.system(size: 10, weight: .black))
+                .foregroundStyle(Color(red: 4 / 255, green: 42 / 255, blue: 48 / 255))
+                .frame(width: 19, height: 19)
+                .background(StageTheme.checkCyan, in: Circle())
             Text("Logged")
-                .font(.caption2.weight(.bold))
+                .font(.system(size: 13, weight: .heavy))
+                .foregroundStyle(StageTheme.loggedCyan)
         }
-        .foregroundStyle(BrandTheme.teal)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-        .background(BrandTheme.teal.opacity(0.16), in: Capsule())
     }
 
-    private var faceControls: some View {
-        VStack(spacing: 12) {
+    private var quickAddFoods: [QuickAddFood] {
+        let now = Date()
+        let cutoff = Calendar.current.date(byAdding: .day, value: -(QuickAddPicker.lookbackDays + 1), to: now) ?? now
+        let recent = allMeals.prefix(while: { $0.loggedAt >= cutoff }).map(QuickAddSource.init(meal:))
+        return QuickAddPicker.pick(from: Array(recent), now: now)
+    }
+
+    private var stageControls: some View {
+        VStack(spacing: 10) {
             if let voiceError {
                 Text(voiceError)
-                    .font(.caption)
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(.white)
             }
             if voice.isRecording {
                 Text("Listening. Tap to send.")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.white)
-            }
-            if showKeyboard, !voice.isRecording {
+            } else if showKeyboard {
                 messageField
+                    .padding(.horizontal, 16)
+            } else {
+                let foods = quickAddFoods
+                if !foods.isEmpty {
+                    QuickAddChipRow(foods: foods, onTap: quickAdd)
+                }
             }
             HStack(alignment: .center) {
                 cameraOrb
@@ -523,30 +709,35 @@ struct CoachChatView: View {
                 Spacer(minLength: 0)
                 keyboardOrb
             }
+            .padding(.horizontal, 34)
         }
+        .padding(.top, 8)
+        .padding(.bottom, 2)
     }
 
     private var messageField: some View {
         TextField("Message Larry", text: $input, axis: .vertical)
             .focused($composerFocused)
-            .font(.body.weight(.medium))
+            .font(.body.weight(.semibold))
             .foregroundStyle(.white)
-            .tint(BrandTheme.purple)
+            .tint(StageTheme.orbStart)
             .lineLimit(1...4)
             .submitLabel(.send)
             .onSubmit { sendUser(input, voiceMode: false) }
             .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .background(Color.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .padding(.vertical, 11)
+            .background(StageTheme.controlFill.opacity(0.95), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color.white.opacity(0.14), lineWidth: 1))
     }
 
     private var cameraOrb: some View {
         Button(action: { onCamera?() }) {
             Image(systemName: "camera.fill")
-                .font(.body.weight(.bold))
+                .font(.system(size: 20, weight: .bold))
                 .foregroundStyle(.white)
-                .frame(width: 52, height: 52)
-                .background(Circle().fill(Color.white.opacity(0.16)))
+                .frame(width: 54, height: 54)
+                .background(StageTheme.controlFill.opacity(0.95), in: Circle())
+                .overlay(Circle().stroke(Color.white.opacity(0.14), lineWidth: 1))
         }
         .disabled(onCamera == nil)
         .accessibilityLabel("Photograph food")
@@ -557,10 +748,11 @@ struct CoachChatView: View {
             showKeyboard.toggle()
         } label: {
             Image(systemName: showKeyboard ? "keyboard.chevron.compact.down" : "keyboard")
-                .font(.body.weight(.bold))
+                .font(.system(size: 20, weight: .bold))
                 .foregroundStyle(.white)
-                .frame(width: 52, height: 52)
-                .background(Circle().fill(Color.white.opacity(0.16)))
+                .frame(width: 54, height: 54)
+                .background(StageTheme.controlFill.opacity(0.95), in: Circle())
+                .overlay(Circle().stroke(Color.white.opacity(0.14), lineWidth: 1))
         }
         .accessibilityLabel(showKeyboard ? "Hide keyboard" : "Type a message")
     }
@@ -570,20 +762,43 @@ struct CoachChatView: View {
             ZStack {
                 if voice.isRecording {
                     PulseRing()
-                        .frame(width: 104, height: 104)
+                        .frame(width: 100, height: 100)
                 }
                 Circle()
-                    .fill(BrandTheme.purple)
-                    .frame(width: 84, height: 84)
+                    .fill(LinearGradient(colors: [StageTheme.orbStart, StageTheme.orbEnd], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .frame(width: 80, height: 80)
+                    .shadow(color: StageTheme.orbStart.opacity(0.6), radius: 14, y: 8)
                 Image(systemName: voice.isRecording ? "stop.fill" : "mic.fill")
-                    .font(.title.weight(.bold))
+                    .font(.system(size: 30, weight: .bold))
                     .foregroundStyle(.white)
             }
-            .frame(width: 112, height: 112)
+            .frame(width: 104, height: 104)
         }
         .buttonStyle(.plain)
         .disabled(voice.permissionDenied)
         .accessibilityLabel(voice.isRecording ? "Stop and send" : "Talk to Larry")
+    }
+
+    /// One tap re-log of a recent meal. Same macros, no parser, canned Larry line.
+    private func quickAdd(_ food: QuickAddFood) {
+        dinnerPlates = []
+        foodChoices = []
+        foodChoicePrompt = ""
+        messages.append(ChatBubble(text: food.name, isUser: true))
+        let meal = QuickAddPicker.makeMeal(from: food)
+        context.insert(meal)
+        try? context.save()
+        displayedConsumed = nil
+        rememberChip(ids: [meal.id], name: meal.name, calories: meal.calories, proteinG: meal.proteinG)
+        let line = QuickAddPicker.reaction(turn: messages.filter(\.isUser).count)
+        messages.append(ChatBubble(text: line, isUser: false))
+        persistChat()
+        replyEmotion = .neutral
+        HomeHaptics.success()
+        withAnimation(.spring(response: 0.42, dampingFraction: 0.68)) {
+            larryReply = line
+            phase = .reply
+        }
     }
 
     /// The tab shell ignores the keyboard, so lift the composer by the covered distance.
@@ -861,6 +1076,7 @@ struct CoachChatView: View {
         chipMealIDs = []
         optimisticMealIDs = []
         loggedChip = nil
+        chipUserMessageID = nil
         HomeHaptics.soft()
     }
 
@@ -1020,15 +1236,6 @@ struct CoachChatView: View {
     }
 }
 
-enum StageLarry {
-    /// Resting face. The asset is the full-body yell, cropped to the head.
-    static let restingPose: LarryVoicePose = .yell
-    static let listenCycle: [LarryVoicePose] = [.yell, .scowl, .pointing]
-    /// Zoom the full-body yell, scowl, and pointing art so the face fills the screen.
-    static let faceScale: CGFloat = 2.35
-    static let faceAnchor = UnitPoint(x: 0.5, y: 0.14)
-}
-
 struct StageLoggedChip: Equatable {
     var mealIDs: [UUID]
     var name: String
@@ -1065,24 +1272,6 @@ enum StageChipMath {
     }
 }
 
-/// Close-up of an existing full-body pose. There is no separate head shot for yell, scowl, or pointing.
-struct LarryFaceCloseUp: View {
-    let pose: LarryVoicePose
-
-    var body: some View {
-        GeometryReader { geo in
-            Image(pose.assetName)
-                .resizable()
-                .scaledToFill()
-                .frame(width: geo.size.width, height: geo.size.height)
-                .scaleEffect(StageLarry.faceScale, anchor: StageLarry.faceAnchor)
-                .frame(width: geo.size.width, height: geo.size.height)
-                .clipped()
-        }
-        .accessibilityHidden(true)
-    }
-}
-
 enum StageLogCopy {
     static func calorieProgress(eaten: Double, goal: Double) -> String {
         "\(grouped(eaten)) / \(grouped(goal)) cal"
@@ -1109,5 +1298,401 @@ private struct PulseRing: View {
                 .stroke(BrandTheme.purple.opacity(0.35 + 0.5 * wave), lineWidth: 3)
                 .scaleEffect(0.92 + 0.16 * wave)
         }
+    }
+}
+
+// MARK: - Stage screen pieces
+
+enum StageLarry {
+    /// Resting pose: full-body yell, pointing at you.
+    static let restingPose: LarryVoicePose = .yell
+    static let listenCycle: [LarryVoicePose] = [.yell, .scowl, .pointing]
+    /// Share of the safe-area height the stage takes above the thread sheet.
+    static let stageShare: CGFloat = 0.38
+    static let stickerLines = [
+        "NO DESSERT!",
+        "LOG IT!",
+        "NO CHEAT DAY!",
+        "FORK DOWN!",
+        "MACROS DON'T LIE!",
+    ]
+
+    static func stageHeight(forSafeHeight height: CGFloat) -> CGFloat {
+        min(max(height * stageShare, 250), 330)
+    }
+
+    static func stickerLine(turn: Int) -> String {
+        stickerLines[abs(turn) % stickerLines.count]
+    }
+}
+
+enum StageTheme {
+    static let screen = Color(red: 8 / 255, green: 5 / 255, blue: 15 / 255)
+    static let userBubble = Color(red: 138 / 255, green: 36 / 255, blue: 216 / 255)
+    static let larryBubble = Color(red: 42 / 255, green: 32 / 255, blue: 64 / 255)
+    static let larryLatest = Color(red: 58 / 255, green: 39 / 255, blue: 96 / 255)
+    static let pinkBorder = Color(red: 1, green: 120 / 255, blue: 200 / 255)
+    static let hotPink = Color(red: 1, green: 20 / 255, blue: 147 / 255)
+    static let angryRed = Color(red: 1, green: 50 / 255, blue: 80 / 255)
+    static let chipFill = Color(red: 74 / 255, green: 32 / 255, blue: 144 / 255)
+    static let chipBorder = Color(red: 206 / 255, green: 150 / 255, blue: 1)
+    static let loggedCyan = Color(red: 125 / 255, green: 243 / 255, blue: 1)
+    static let checkCyan = Color(red: 0, green: 229 / 255, blue: 1)
+    static let orbStart = Color(red: 160 / 255, green: 32 / 255, blue: 240 / 255)
+    static let orbEnd = Color(red: 210 / 255, green: 28 / 255, blue: 196 / 255)
+    static let controlFill = Color(red: 40 / 255, green: 30 / 255, blue: 62 / 255)
+    static let stickerRed = Color(red: 229 / 255, green: 20 / 255, blue: 47 / 255)
+    static let sheetTop = Color(red: 26 / 255, green: 17 / 255, blue: 44 / 255)
+    static let sheetBottom = Color(red: 12 / 255, green: 8 / 255, blue: 22 / 255)
+    static let sheetEdge = Color(red: 214 / 255, green: 150 / 255, blue: 1)
+}
+
+/// Dark purple stage: spotlight, red angry glow, neon perspective floor.
+struct StageBackdrop: View {
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width
+            let h = geo.size.height
+            ZStack {
+                LinearGradient(
+                    colors: [Color(red: 22 / 255, green: 10 / 255, blue: 42 / 255), Color(red: 11 / 255, green: 6 / 255, blue: 20 / 255)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                RadialGradient(
+                    colors: [StageTheme.orbStart.opacity(0.42), .clear],
+                    center: .top,
+                    startRadius: 0,
+                    endRadius: w * 0.95
+                )
+                SpotlightBeam()
+                    .fill(LinearGradient(
+                        colors: [Color(red: 1, green: 200 / 255, blue: 230 / 255).opacity(0.24), Color(red: 1, green: 200 / 255, blue: 230 / 255).opacity(0)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ))
+                    .frame(width: w * 0.86, height: h * 0.86)
+                    .position(x: w / 2, y: h * 0.12 + h * 0.43)
+                RadialGradient(
+                    colors: [StageTheme.angryRed.opacity(0.38), .clear],
+                    center: UnitPoint(x: 0.5, y: 0.52),
+                    startRadius: 0,
+                    endRadius: h * 0.5
+                )
+                NeonGridFloor()
+                    .frame(width: w, height: h * 0.3)
+                    .position(x: w / 2, y: h - h * 0.15)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+struct SpotlightBeam: Shape {
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: rect.minX + rect.width * 0.38, y: rect.minY))
+        p.addLine(to: CGPoint(x: rect.minX + rect.width * 0.62, y: rect.minY))
+        p.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        p.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+        p.closeSubpath()
+        return p
+    }
+}
+
+struct NeonGridFloor: View {
+    var body: some View {
+        Canvas { ctx, size in
+            let w = size.width
+            let h = size.height
+            let vanish = CGPoint(x: w / 2, y: -h * 1.4)
+            let pink = Color(red: 1, green: 40 / 255, blue: 160 / 255)
+            let violet = Color(red: 176 / 255, green: 80 / 255, blue: 1)
+            ctx.addFilter(.shadow(color: pink.opacity(0.8), radius: 3))
+            for i in -12...12 {
+                let bottomX = w / 2 + CGFloat(i) * w / 6.5
+                let t = (0 - vanish.y) / (h - vanish.y)
+                let topX = vanish.x + (bottomX - vanish.x) * t
+                var line = Path()
+                line.move(to: CGPoint(x: topX, y: 0))
+                line.addLine(to: CGPoint(x: bottomX, y: h))
+                ctx.stroke(line, with: .color(pink.opacity(0.6)), lineWidth: 1.4)
+            }
+            var y: CGFloat = 0
+            var gap: CGFloat = 5
+            while y <= h {
+                var line = Path()
+                line.move(to: CGPoint(x: 0, y: y))
+                line.addLine(to: CGPoint(x: w, y: y))
+                ctx.stroke(line, with: .color(violet.opacity(0.6)), lineWidth: 1.4)
+                y += gap
+                gap *= 1.5
+            }
+        }
+        .mask(LinearGradient(colors: [.black, .black.opacity(0.85), .clear], startPoint: .top, endPoint: .bottom))
+        .accessibilityHidden(true)
+    }
+}
+
+struct StageSticker: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 17, weight: .black))
+            .foregroundStyle(.white)
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(StageTheme.stickerRed, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).stroke(.white, lineWidth: 3))
+            .shadow(color: .black.opacity(0.5), radius: 8, y: 5)
+            .rotationEffect(.degrees(7))
+    }
+}
+
+/// The comic anger vein. Drawn, so it never depends on an emoji font.
+struct AngerMark: Shape {
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        let r = min(rect.width, rect.height) * 0.4
+        let corners: [(CGPoint, Angle, Angle)] = [
+            (CGPoint(x: rect.maxX, y: rect.minY), .degrees(95), .degrees(175)),
+            (CGPoint(x: rect.maxX, y: rect.maxY), .degrees(185), .degrees(265)),
+            (CGPoint(x: rect.minX, y: rect.maxY), .degrees(275), .degrees(355)),
+            (CGPoint(x: rect.minX, y: rect.minY), .degrees(5), .degrees(85)),
+        ]
+        for (center, start, end) in corners {
+            var arc = Path()
+            arc.addArc(center: center, radius: r, startAngle: start, endAngle: end, clockwise: false)
+            p.addPath(arc)
+        }
+        return p
+    }
+}
+
+struct BubbleTail: Shape {
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: rect.minX, y: rect.maxY))
+        p.addLine(to: CGPoint(x: rect.minX + rect.width * 0.38, y: rect.minY))
+        p.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        p.closeSubpath()
+        return p
+    }
+}
+
+struct StageSheetBackground: View {
+    var body: some View {
+        let shape = UnevenRoundedRectangle(topLeadingRadius: 32, bottomLeadingRadius: 0, bottomTrailingRadius: 0, topTrailingRadius: 32, style: .continuous)
+        shape
+            .fill(LinearGradient(colors: [StageTheme.sheetTop.opacity(0.97), StageTheme.sheetBottom.opacity(0.99)], startPoint: .top, endPoint: .bottom))
+            .overlay(shape.stroke(StageTheme.sheetEdge.opacity(0.45), lineWidth: 1.5))
+            .shadow(color: .black.opacity(0.55), radius: 20, y: -8)
+            .ignoresSafeArea(edges: .bottom)
+    }
+}
+
+// MARK: - Quick add
+
+struct QuickAddSource: Equatable {
+    var name: String
+    var calories: Double
+    var proteinG: Double
+    var carbsG: Double
+    var fatG: Double
+    var loggedAt: Date
+
+    init(name: String, calories: Double, proteinG: Double, carbsG: Double = 0, fatG: Double = 0, loggedAt: Date) {
+        self.name = name
+        self.calories = calories
+        self.proteinG = proteinG
+        self.carbsG = carbsG
+        self.fatG = fatG
+        self.loggedAt = loggedAt
+    }
+
+    init(meal: Meal) {
+        self.init(name: meal.name, calories: meal.calories, proteinG: meal.proteinG, carbsG: meal.carbsG, fatG: meal.fatG, loggedAt: meal.loggedAt)
+    }
+}
+
+struct QuickAddFood: Identifiable, Equatable {
+    let key: String
+    let name: String
+    let calories: Double
+    let proteinG: Double
+    let carbsG: Double
+    let fatG: Double
+    var id: String { key }
+}
+
+/// Yesterday's meals first, then the most frequent from the last week. Deduped by name.
+enum QuickAddPicker {
+    static let limit = 8
+    static let lookbackDays = 7
+    static let reactions = [
+        "Again? Fine. Logged.",
+        "Same thing again. Shocking. Logged.",
+        "Creature of habit. Logged.",
+        "Logged. Don't make me regret it.",
+        "Copy and paste eating. Fine. Logged.",
+    ]
+
+    static func key(for name: String) -> String {
+        name.lowercased().split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+    }
+
+    static func pick(
+        from sources: [QuickAddSource],
+        now: Date = Date(),
+        calendar: Calendar = .current,
+        limit: Int = QuickAddPicker.limit
+    ) -> [QuickAddFood] {
+        let startToday = calendar.startOfDay(for: now)
+        guard let startYesterday = calendar.date(byAdding: .day, value: -1, to: startToday),
+              let windowStart = calendar.date(byAdding: .day, value: -lookbackDays, to: startToday) else { return [] }
+        let usable = sources.filter {
+            !key(for: $0.name).isEmpty && $0.calories > 0 && $0.loggedAt >= windowStart && $0.loggedAt <= now
+        }
+        var seen = Set<String>()
+        var picked: [QuickAddFood] = []
+        func add(_ source: QuickAddSource) {
+            let k = key(for: source.name)
+            guard picked.count < limit, !seen.contains(k) else { return }
+            seen.insert(k)
+            picked.append(QuickAddFood(
+                key: k,
+                name: source.name.trimmingCharacters(in: .whitespacesAndNewlines),
+                calories: source.calories,
+                proteinG: source.proteinG,
+                carbsG: source.carbsG,
+                fatG: source.fatG
+            ))
+        }
+        usable
+            .filter { $0.loggedAt >= startYesterday && $0.loggedAt < startToday }
+            .sorted { $0.loggedAt < $1.loggedAt }
+            .forEach(add)
+        var groups: [String: (count: Int, latest: QuickAddSource)] = [:]
+        for source in usable {
+            let k = key(for: source.name)
+            if var group = groups[k] {
+                group.count += 1
+                if source.loggedAt > group.latest.loggedAt { group.latest = source }
+                groups[k] = group
+            } else {
+                groups[k] = (1, source)
+            }
+        }
+        groups.values
+            .sorted { a, b in a.count != b.count ? a.count > b.count : a.latest.loggedAt > b.latest.loggedAt }
+            .forEach { add($0.latest) }
+        return picked
+    }
+
+    static func makeMeal(from food: QuickAddFood, at date: Date = Date()) -> Meal {
+        Meal(
+            name: food.name,
+            calories: food.calories,
+            proteinG: food.proteinG,
+            carbsG: food.carbsG,
+            fatG: food.fatG,
+            loggedAt: date,
+            isEstimate: false,
+            nutritionSource: "quick_add"
+        )
+    }
+
+    static func reaction(turn: Int) -> String {
+        reactions[abs(turn) % reactions.count]
+    }
+
+    static func shortName(_ name: String, max: Int = 22) -> String {
+        guard name.count > max else { return name }
+        return String(name.prefix(max - 3)).trimmingCharacters(in: .whitespaces) + "..."
+    }
+
+    static func chipLabel(_ food: QuickAddFood) -> String {
+        "\(Int(food.calories.rounded()).formatted(.number.grouping(.automatic))) cal"
+    }
+}
+
+/// Horizontal row of one tap re-log chips. Used on Larry's stage and on Today.
+struct QuickAddChipRow: View {
+    let foods: [QuickAddFood]
+    var title: String? = nil
+    let onTap: (QuickAddFood) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let title {
+                Text(title)
+                    .font(.system(size: 12, weight: .heavy))
+                    .kerning(1)
+                    .foregroundStyle(.white.opacity(0.55))
+                    .padding(.horizontal, 16)
+            }
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    ForEach(foods) { food in
+                        Button { onTap(food) } label: {
+                            HStack(spacing: 6) {
+                                Text(FoodIconMapper.badge(for: food.name).emoji)
+                                    .font(.system(size: 15))
+                                    .frame(width: 20, height: 20)
+                                Text(QuickAddPicker.shortName(food.name))
+                                    .font(.system(size: 14, weight: .bold))
+                                    .foregroundStyle(.white)
+                                    .lineLimit(1)
+                                    .fixedSize()
+                                Text(QuickAddPicker.chipLabel(food))
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(.white.opacity(0.72))
+                                    .lineLimit(1)
+                                    .fixedSize()
+                            }
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .background(Color.white.opacity(0.09), in: Capsule())
+                            .overlay(Capsule().stroke(StageTheme.chipBorder.opacity(0.4), lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Quick add \(food.name), \(QuickAddPicker.chipLabel(food))")
+                    }
+                }
+                .padding(.horizontal, 16)
+            }
+            .scrollIndicators(.hidden)
+        }
+    }
+}
+
+// MARK: - Budget numbers for the chat model
+
+/// Exact numbers the top line shows, handed to the model so it never does its own remaining math.
+enum LarryBudgetNote {
+    static func text(consumed: MacroTotals, goal: MacroGoalPayload?) -> String? {
+        guard let goal, goal.calories > 0 else { return nil }
+        let left = DaySummaryService.remaining(consumed: consumed, goal: goal)
+        let leftCalories: String
+        if left.calories >= 0 {
+            leftCalories = "Remaining today: \(n(left.calories)) cal"
+        } else {
+            leftCalories = "Over today's target by \(n(-left.calories)) cal"
+        }
+        let leftProtein = left.proteinG >= 0
+            ? "\(n(left.proteinG)) g protein still to eat"
+            : "protein target already beaten by \(n(-left.proteinG)) g"
+        return "App numbers right now. Use them exactly and do not recompute them. "
+            + "Today's food target: \(n(goal.calories)) cal and \(n(goal.proteinG)) g protein. "
+            + "Eaten so far, already including any food the app just logged from the latest message: \(n(consumed.calories)) cal and \(n(consumed.proteinG)) g protein. "
+            + "\(leftCalories), \(leftProtein). "
+            + "If you mention what is left, say exactly these remaining numbers. Never call one meal's calories the remaining budget, and never subtract the latest meal again."
+    }
+
+    private static func n(_ value: Double) -> String {
+        Int(value.rounded()).formatted(.number.grouping(.automatic))
     }
 }

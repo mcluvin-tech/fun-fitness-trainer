@@ -349,12 +349,22 @@ final class LarryFridayReminderTests: XCTestCase {
 }
 
 final class FaceToFaceScreenTests: XCTestCase {
-    func testFaceRestingPoseIsTheYellAssetCroppedToTheHead() {
+    func testStageRestsOnTheFullBodyYellWithShortStickers() {
         XCTAssertEqual(StageLarry.restingPose, .yell)
         XCTAssertEqual(StageLarry.restingPose.rawValue, "LarryVoiceYell")
+        XCTAssertTrue(StageLarry.restingPose.isNegative)
         XCTAssertEqual(StageLarry.listenCycle, [.yell, .scowl, .pointing])
-        XCTAssertGreaterThan(StageLarry.faceScale, 2)
-        XCTAssertLessThan(StageLarry.faceAnchor.y, 0.25)
+        XCTAssertEqual(StageLarry.stickerLine(turn: 0), "NO DESSERT!")
+        XCTAssertEqual(StageLarry.stickerLine(turn: StageLarry.stickerLines.count), "NO DESSERT!")
+        for line in StageLarry.stickerLines + QuickAddPicker.reactions {
+            XCTAssertFalse(line.contains("—"))
+            XCTAssertFalse(line.contains("–"))
+        }
+        for line in StageLarry.stickerLines {
+            XCTAssertLessThanOrEqual(line.count, 18)
+        }
+        XCTAssertEqual(StageLarry.stageHeight(forSafeHeight: 778), 778 * StageLarry.stageShare, accuracy: 0.5)
+        XCTAssertEqual(StageLarry.stageHeight(forSafeHeight: 2000), 330)
     }
 
     func testChipSumsEveryRowFromTheSameLog() {
@@ -383,6 +393,122 @@ final class FaceToFaceScreenTests: XCTestCase {
         let line = StageLogCopy.calorieProgress(eaten: 1300, goal: 2219)
         XCTAssertFalse(line.contains("—"))
         XCTAssertFalse(line.contains("–"))
+    }
+}
+
+final class QuickAddPickerTests: XCTestCase {
+    private var calendar: Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+        return c
+    }
+
+    private var now: Date {
+        calendar.date(from: DateComponents(year: 2026, month: 12, day: 10, hour: 18))!
+    }
+
+    private func at(daysAgo: Int, hour: Int) -> Date {
+        let day = calendar.date(byAdding: .day, value: -daysAgo, to: calendar.startOfDay(for: now))!
+        return calendar.date(byAdding: .hour, value: hour, to: day)!
+    }
+
+    func testYesterdayComesFirstInTheOrderEaten() {
+        let picked = QuickAddPicker.pick(from: [
+            QuickAddSource(name: "Chicken bowl", calories: 650, proteinG: 45, loggedAt: at(daysAgo: 1, hour: 12)),
+            QuickAddSource(name: "Eggs", calories: 140, proteinG: 12, loggedAt: at(daysAgo: 1, hour: 8)),
+            QuickAddSource(name: "Protein shake", calories: 160, proteinG: 30, loggedAt: at(daysAgo: 3, hour: 9)),
+            QuickAddSource(name: "Protein shake", calories: 160, proteinG: 30, loggedAt: at(daysAgo: 4, hour: 9)),
+        ], now: now, calendar: calendar)
+        XCTAssertEqual(picked.map(\.name), ["Eggs", "Chicken bowl", "Protein shake"])
+    }
+
+    func testFrequentFoodsRankByCountThenRecencyAndUseTheLatestMacros() {
+        let picked = QuickAddPicker.pick(from: [
+            QuickAddSource(name: "Oatmeal", calories: 300, proteinG: 10, loggedAt: at(daysAgo: 2, hour: 8)),
+            QuickAddSource(name: "Shrimp, Rice", calories: 330, proteinG: 28, loggedAt: at(daysAgo: 3, hour: 19)),
+            QuickAddSource(name: "Shrimp, Rice", calories: 350, proteinG: 30, loggedAt: at(daysAgo: 2, hour: 19)),
+            QuickAddSource(name: "Banana", calories: 105, proteinG: 1, loggedAt: at(daysAgo: 5, hour: 15)),
+        ], now: now, calendar: calendar)
+        XCTAssertEqual(picked.map(\.name), ["Shrimp, Rice", "Oatmeal", "Banana"])
+        XCTAssertEqual(picked[0].calories, 350, accuracy: 0.01)
+        XCTAssertEqual(picked[0].proteinG, 30, accuracy: 0.01)
+    }
+
+    func testDedupesByNameIgnoringCaseAndSpacesAcrossYesterdayAndFrequent() {
+        let picked = QuickAddPicker.pick(from: [
+            QuickAddSource(name: "Protein Shake", calories: 160, proteinG: 30, loggedAt: at(daysAgo: 1, hour: 9)),
+            QuickAddSource(name: "protein  shake", calories: 170, proteinG: 31, loggedAt: at(daysAgo: 2, hour: 9)),
+            QuickAddSource(name: " PROTEIN SHAKE ", calories: 165, proteinG: 30, loggedAt: at(daysAgo: 3, hour: 9)),
+            QuickAddSource(name: "Protein shake", calories: 160, proteinG: 30, loggedAt: at(daysAgo: 1, hour: 20)),
+        ], now: now, calendar: calendar)
+        XCTAssertEqual(picked.count, 1)
+        XCTAssertEqual(picked[0].name, "Protein Shake")
+        XCTAssertEqual(picked[0].calories, 160, accuracy: 0.01)
+    }
+
+    func testSkipsOldZeroCalorieAndBlankRowsAndCapsAtEight() {
+        var sources = [
+            QuickAddSource(name: "Ancient pizza", calories: 800, proteinG: 30, loggedAt: at(daysAgo: 9, hour: 19)),
+            QuickAddSource(name: "Water", calories: 0, proteinG: 0, loggedAt: at(daysAgo: 1, hour: 10)),
+            QuickAddSource(name: "   ", calories: 200, proteinG: 5, loggedAt: at(daysAgo: 1, hour: 11)),
+        ]
+        for i in 0..<12 {
+            sources.append(QuickAddSource(name: "Food \(i)", calories: Double(100 + i), proteinG: 5, loggedAt: at(daysAgo: 2 + i % 4, hour: 10)))
+        }
+        let picked = QuickAddPicker.pick(from: sources, now: now, calendar: calendar)
+        XCTAssertEqual(picked.count, QuickAddPicker.limit)
+        XCTAssertFalse(picked.contains { $0.name == "Ancient pizza" || $0.name == "Water" })
+        XCTAssertFalse(picked.contains { $0.name.trimmingCharacters(in: .whitespaces).isEmpty })
+    }
+
+    func testTodaysMealsCountTowardFrequentButYesterdayStillLeads() {
+        let picked = QuickAddPicker.pick(from: [
+            QuickAddSource(name: "Coffee with milk", calories: 60, proteinG: 3, loggedAt: at(daysAgo: 0, hour: 7)),
+            QuickAddSource(name: "Coffee with milk", calories: 60, proteinG: 3, loggedAt: at(daysAgo: 0, hour: 13)),
+            QuickAddSource(name: "Turkey sandwich", calories: 480, proteinG: 32, loggedAt: at(daysAgo: 1, hour: 12)),
+        ], now: now, calendar: calendar)
+        XCTAssertEqual(picked.map(\.name), ["Turkey sandwich", "Coffee with milk"])
+    }
+
+    func testCopiedMealKeepsTheSameMacrosAndIsNotAnEstimate() {
+        let food = QuickAddFood(key: "shrimp, rice", name: "Shrimp, Rice", calories: 330, proteinG: 28, carbsG: 40, fatG: 4)
+        let meal = QuickAddPicker.makeMeal(from: food, at: now)
+        XCTAssertEqual(meal.name, "Shrimp, Rice")
+        XCTAssertEqual(meal.calories, 330, accuracy: 0.01)
+        XCTAssertEqual(meal.proteinG, 28, accuracy: 0.01)
+        XCTAssertEqual(meal.carbsG, 40, accuracy: 0.01)
+        XCTAssertEqual(meal.fatG, 4, accuracy: 0.01)
+        XCTAssertEqual(meal.loggedAt, now)
+        XCTAssertFalse(meal.isEstimate)
+        XCTAssertEqual(meal.nutritionSource, "quick_add")
+        XCTAssertEqual(QuickAddPicker.chipLabel(food), "330 cal")
+    }
+}
+
+final class LarryBudgetNoteTests: XCTestCase {
+    func testNoteCarriesTheSameRemainingAsTheTopLine() {
+        let goal = MacroGoalPayload(calories: 2306, proteinG: 165, carbsG: 230, fatG: 70)
+        let consumed = MacroTotals(calories: 1120, proteinG: 96, carbsG: 120, fatG: 40)
+        let note = LarryBudgetNote.text(consumed: consumed, goal: goal) ?? ""
+        let remaining = 1186.formatted(.number.grouping(.automatic))
+        XCTAssertTrue(note.contains("Remaining today: \(remaining) cal"), note)
+        XCTAssertTrue(note.contains("69 g protein still to eat"), note)
+        XCTAssertTrue(note.contains("\(1120.formatted(.number.grouping(.automatic))) cal and 96 g protein"), note)
+        XCTAssertFalse(note.contains("373"))
+        XCTAssertFalse(note.contains("—"))
+        XCTAssertFalse(note.contains("–"))
+    }
+
+    func testNoteSaysOverWhenPastTheTarget() {
+        let goal = MacroGoalPayload(calories: 2000, proteinG: 150, carbsG: 200, fatG: 60)
+        let consumed = MacroTotals(calories: 2250, proteinG: 160, carbsG: 210, fatG: 80)
+        let note = LarryBudgetNote.text(consumed: consumed, goal: goal) ?? ""
+        XCTAssertTrue(note.contains("Over today's target by 250 cal"), note)
+        XCTAssertTrue(note.contains("protein target already beaten by 10 g"), note)
+    }
+
+    func testNoGoalMeansNoNote() {
+        XCTAssertNil(LarryBudgetNote.text(consumed: MacroTotals(calories: 100, proteinG: 5, carbsG: 10, fatG: 2), goal: nil))
     }
 }
 

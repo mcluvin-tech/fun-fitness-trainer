@@ -627,8 +627,7 @@ struct CoachChatView: View {
 
     private func loggedMealChip(_ chip: StageLoggedChip) -> some View {
         HStack(spacing: 11) {
-            Text(FoodIconMapper.badge(for: chip.name).emoji)
-                .font(.system(size: 24))
+            FoodSymbolIcon(name: chip.name, size: 21)
                 .frame(width: 44, height: 44)
                 .background(Color.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
             VStack(alignment: .leading, spacing: 3) {
@@ -1639,9 +1638,8 @@ struct QuickAddChipRow: View {
                     ForEach(foods) { food in
                         Button { onTap(food) } label: {
                             HStack(spacing: 6) {
-                                Text(FoodIconMapper.badge(for: food.name).emoji)
-                                    .font(.system(size: 15))
-                                    .frame(width: 20, height: 20)
+                                FoodSymbolIcon(name: food.name, size: 14)
+                                    .frame(width: 18, height: 18)
                                 Text(QuickAddPicker.shortName(food.name))
                                     .font(.system(size: 14, weight: .bold))
                                     .foregroundStyle(.white)
@@ -1694,5 +1692,29 @@ enum LarryBudgetNote {
 
     private static func n(_ value: Double) -> String {
         Int(value.rounded()).formatted(.number.grouping(.automatic))
+    }
+}
+
+/// Food icon drawn with SF Symbols. Color emoji showed as "?" boxes, so these use symbols instead.
+struct FoodSymbolIcon: View {
+    let name: String
+    var size: CGFloat = 15
+
+    var body: some View {
+        Image(systemName: FoodSymbolIcon.symbol(for: FoodIconMapper.badge(for: name).category))
+            .font(.system(size: size, weight: .semibold))
+            .foregroundStyle(.white.opacity(0.92))
+            .accessibilityHidden(true)
+    }
+
+    static func symbol(for category: FoodIconCategory) -> String {
+        switch category {
+        case .vegetable, .salad, .apple, .banana: return "leaf.fill"
+        case .coffee: return "cup.and.saucer.fill"
+        case .milk, .drink, .smoothie: return "waterbottle.fill"
+        case .snack, .dessert: return "birthday.cake.fill"
+        case .honey, .chicken, .rice, .egg, .bread, .oats, .protein, .pizza, .burger, .fish, .steak, .pasta, .plate:
+            return "fork.knife"
+        }
     }
 }

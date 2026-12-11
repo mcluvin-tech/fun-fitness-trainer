@@ -1,0 +1,30 @@
+{
+  "note": "Reference midpoints are dietitian-style plate estimates, not this app's table. tolerance is a fraction of the midpoint. expected_items none means the utterance must not create a food row.",
+  "fixtures": [
+    {"id": 1, "utterance": "3 eggs and 2 slices of Dave's toast", "reference_kcal": 436, "tolerance": 0.2, "stated_calories": false, "expected_items": 2},
+    {"id": 2, "utterance": "a cup of broccoli, some chicken, and a third cup of rice", "reference_kcal": 310, "tolerance": 0.2, "stated_calories": false, "expected_items": 3},
+    {"id": 3, "utterance": "one tablespoon of raw honey", "reference_kcal": 64, "tolerance": 0.2, "stated_calories": false, "expected_items": 1},
+    {"id": 4, "utterance": "8 fl oz whole milk", "reference_kcal": 150, "tolerance": 0.2, "stated_calories": false, "expected_items": 1},
+    {"id": 5, "utterance": "a serving of canned tuna", "reference_kcal": 70, "tolerance": 0.2, "stated_calories": false, "expected_items": 1},
+    {"id": 6, "utterance": "6 oz cooked chicken breast", "reference_kcal": 280, "tolerance": 0.2, "stated_calories": false, "expected_items": 1},
+    {"id": 7, "utterance": "8 oz burger", "reference_kcal": 650, "tolerance": 0.2, "stated_calories": false, "expected_items": 1},
+    {"id": 8, "utterance": "2 burgers", "reference_kcal": 1300, "tolerance": 0.2, "stated_calories": false, "expected_items": 1},
+    {"id": 9, "utterance": "chipotle chicken bowl", "reference_kcal": 800, "tolerance": 0.2, "stated_calories": false, "expected_items": 1},
+    {"id": 10, "utterance": "chipotle chicken bowl with extra guac and a coke", "reference_kcal": 1100, "tolerance": 0.2, "stated_calories": false, "expected_items": 3},
+    {"id": 11, "utterance": "chicken tikka masala with rice and naan", "reference_kcal": 1000, "tolerance": 0.2, "stated_calories": false, "expected_items": 3},
+    {"id": 12, "utterance": "3 times 80 cal, so 240 cal of tikka masala, plus a cup and a half of ground beef", "reference_kcal": 750, "tolerance": 0.2, "stated_calories": false, "expected_items": 2, "notes": "240 is stated for the tikka only. The plate reference includes the beef."},
+    {"id": 13, "utterance": "pad thai with chicken and a thai iced tea", "reference_kcal": 1100, "tolerance": 0.2, "stated_calories": false, "expected_items": 2},
+    {"id": 14, "utterance": "homemade burger with cheese, bacon, and fries", "reference_kcal": 1200, "tolerance": 0.2, "stated_calories": false, "expected_items": 2},
+    {"id": 15, "utterance": "half a pizza and a side salad", "reference_kcal": 900, "tolerance": 0.2, "stated_calories": false, "expected_items": 2},
+    {"id": 16, "utterance": "bowl of cereal with milk", "reference_kcal": 350, "tolerance": 0.2, "stated_calories": false, "expected_items": 2},
+    {"id": 17, "utterance": "steak and potatoes with butter", "reference_kcal": 800, "tolerance": 0.2, "stated_calories": false, "expected_items": 3},
+    {"id": 18, "utterance": "leftover lasagna and garlic bread", "reference_kcal": 900, "tolerance": 0.2, "stated_calories": false, "expected_items": 2},
+    {"id": 19, "utterance": "grande latte with oat milk", "reference_kcal": 200, "tolerance": 0.2, "stated_calories": false, "expected_items": 1},
+    {"id": 20, "utterance": "8 oz salmon, a cup of rice, and olive oil", "reference_kcal": 650, "tolerance": 0.2, "stated_calories": false, "expected_items": 3},
+    {"id": 21, "utterance": "a protein bite, 100 calories, 5 g protein, 1 g fiber", "reference_kcal": 100, "tolerance": 0, "stated_calories": true, "expected_items": 1, "expected_protein_g": 5},
+    {"id": 22, "utterance": "Quest bar, 190 calories, 21 g protein", "reference_kcal": 190, "tolerance": 0, "stated_calories": true, "expected_items": 1, "expected_protein_g": 21},
+    {"id": 23, "utterance": "Catalina Crunch, one serving", "reference_kcal": 110, "tolerance": 0.2, "stated_calories": false, "expected_items": 1},
+    {"id": 24, "utterance": "why are you yelling at me", "reference_kcal": 0, "tolerance": 0, "stated_calories": false, "expected_items": "none"},
+    {"id": 25, "utterance": "I had a cheeseburger and fries", "reference_kcal": 900, "tolerance": 0.2, "stated_calories": false, "expected_items": 2, "notes": "Stands in for a photo the vision model scored at 900 kcal with that total copied onto every line. Arm A still runs the text logger, not the photo wipe."}
+  ]
+}

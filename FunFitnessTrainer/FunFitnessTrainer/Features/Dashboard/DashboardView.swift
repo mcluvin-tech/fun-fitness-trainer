@@ -116,6 +116,7 @@ struct DashboardView: View {
                         .padding(.top, 8)
                     }
                     .scrollIndicators(.hidden)
+                    .contentMargins(.bottom, embeddedInTabs ? TabPillMetrics.clearance : 0, for: .scrollContent)
                     .refreshable {
                         normalizeTodayMeals()
                         await healthKit.refreshToday()

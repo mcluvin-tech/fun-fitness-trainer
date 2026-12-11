@@ -97,14 +97,14 @@ struct MainTabView: View {
     }
 
     private var tabShell: some View {
-        tabPages
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                tabPillInset
-            }
-            .animation(.spring(response: 0.35, dampingFraction: 0.86), value: appState.larryReaction != nil)
-            .animation(.spring(response: 0.35, dampingFraction: 0.85), value: tab)
-            .ignoresSafeArea(.keyboard)
-            .preferredColorScheme(.dark)
+        ZStack(alignment: .bottom) {
+            tabPages
+            tabPillOverlay
+        }
+        .animation(.spring(response: 0.35, dampingFraction: 0.86), value: appState.larryReaction != nil)
+        .animation(.spring(response: 0.35, dampingFraction: 0.85), value: tab)
+        .ignoresSafeArea(.keyboard)
+        .preferredColorScheme(.dark)
     }
 
     private var tabPages: some View {
@@ -144,14 +144,21 @@ struct MainTabView: View {
         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: tab)
     }
 
+    /// The pill floats over the pages. Today and Progress add their own bottom scroll margin
+    /// (`TabPillMetrics.clearance`) so nothing sits under it. Larry's screen stays full bleed.
     @ViewBuilder
-    private var tabPillInset: some View {
+    private var tabPillOverlay: some View {
         if appState.larryReaction == nil, tab != .larry {
             ThreeTabPill(selection: $tab)
-                .padding(.top, 6)
                 .padding(.bottom, 8)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
         }
     }
+}
+
+enum TabPillMetrics {
+    /// Pill height plus its bottom padding and a little air.
+    static let clearance: CGFloat = 96
 }
 
 private struct TabShellLifecycle: ViewModifier {

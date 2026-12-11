@@ -104,6 +104,7 @@ struct MenuView: View {
                 }
                 .scrollContentBackground(.hidden)
                 .listStyle(.insetGrouped)
+                .contentMargins(.bottom, showsDismissButton ? 0 : TabPillMetrics.clearance, for: .scrollContent)
             }
             .preferredColorScheme(.dark)
             .navigationTitle(title)
@@ -136,11 +137,6 @@ struct MenuView: View {
             .onChange(of: appState.showChallengeAccept) { _, showing in
                 if !showing {
                     Task { await refreshChallengeCard() }
-                }
-            }
-            .safeAreaInset(edge: .bottom) {
-                if !showsDismissButton {
-                    Color.clear.frame(height: 88)
                 }
             }
         }

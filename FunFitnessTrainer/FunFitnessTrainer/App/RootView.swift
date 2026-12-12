@@ -356,22 +356,19 @@ struct ThreeTabPill: View {
                 selection = tab
             }
         } label: {
-            HStack(spacing: 6) {
+            // Icon only on every tab, selected or not. The Larry circle is the original
+            // home portrait the tab bar used before, with no speech bubble.
+            Group {
                 if tab == .larry {
-                    LarryAvatarView(portrait: .intense, size: 28)
+                    LarryAvatarView(portrait: .home, size: 30)
                 } else if let systemImage {
                     Image(systemName: systemImage)
-                        .font(.body.weight(selected ? .semibold : .regular))
+                        .font(.system(size: 19, weight: selected ? .semibold : .regular))
                         .symbolVariant(selected ? .fill : .none)
-                }
-                if selected {
-                    Text(title)
-                        .font(.caption.weight(.semibold))
                 }
             }
             .foregroundStyle(selected ? Color.white : Color.white.opacity(0.55))
-            .padding(.horizontal, selected ? 12 : 10)
-            .padding(.vertical, 8)
+            .frame(width: 58, height: 34)
             .background {
                 if selected {
                     Capsule(style: .continuous)

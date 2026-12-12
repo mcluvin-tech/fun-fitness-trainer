@@ -1,0 +1,1107 @@
+{
+  "note": "Copied from StapleNutritionDatabase for eval prompts only. reference_unit gram means the calories are per 100 g, not a default plate.",
+  "rows": [
+    {
+      "key": "daves_21_whole_grains",
+      "name": "Dave's Killer Bread",
+      "aliases": [
+        "dave's",
+        "daves",
+        "dave\u2019s killer",
+        "21 whole grains"
+      ],
+      "reference_quantity": 1.0,
+      "reference_unit": "slice",
+      "calories": 110.0,
+      "protein_g": 5.0,
+      "carbs_g": 22.0,
+      "fat_g": 1.5
+    },
+    {
+      "key": "daves_thin_sliced",
+      "name": "Dave's Thin Sliced",
+      "aliases": [
+        "dave's thin",
+        "daves thin",
+        "thin-sliced",
+        "thin sliced"
+      ],
+      "reference_quantity": 1.0,
+      "reference_unit": "slice",
+      "calories": 60.0,
+      "protein_g": 3.0,
+      "carbs_g": 11.0,
+      "fat_g": 1.0
+    },
+    {
+      "key": "large_egg",
+      "name": "Large egg",
+      "aliases": [
+        "egg",
+        "eggs"
+      ],
+      "reference_quantity": 1.0,
+      "reference_unit": "count",
+      "calories": 72.0,
+      "protein_g": 6.3,
+      "carbs_g": 0.4,
+      "fat_g": 4.8
+    },
+    {
+      "key": "generic_toast",
+      "name": "Toast",
+      "aliases": [
+        "toast",
+        "bread",
+        "sandwich bread"
+      ],
+      "reference_quantity": 1.0,
+      "reference_unit": "slice",
+      "calories": 80.0,
+      "protein_g": 3.0,
+      "carbs_g": 15.0,
+      "fat_g": 1.0
+    },
+    {
+      "key": "sourdough_slice",
+      "name": "Sourdough",
+      "aliases": [
+        "sourdough"
+      ],
+      "reference_quantity": 1.0,
+      "reference_unit": "slice",
+      "calories": 90.0,
+      "protein_g": 4.0,
+      "carbs_g": 17.0,
+      "fat_g": 1.0
+    },
+    {
+      "key": "chicken_breast_cooked",
+      "name": "Cooked chicken breast",
+      "aliases": [
+        "chicken breast",
+        "chicken"
+      ],
+      "reference_quantity": 100.0,
+      "reference_unit": "gram",
+      "calories": 165.0,
+      "protein_g": 31.0,
+      "carbs_g": 0.0,
+      "fat_g": 3.6
+    },
+    {
+      "key": "chicken_breast_raw",
+      "name": "Raw chicken breast",
+      "aliases": [
+        "chicken breast",
+        "chicken"
+      ],
+      "reference_quantity": 100.0,
+      "reference_unit": "gram",
+      "calories": 120.0,
+      "protein_g": 22.5,
+      "carbs_g": 0.0,
+      "fat_g": 2.6
+    },
+    {
+      "key": "ground_beef_cooked",
+      "name": "Cooked ground beef",
+      "aliases": [
+        "ground beef",
+        "hamburger meat"
+      ],
+      "reference_quantity": 100.0,
+      "reference_unit": "gram",
+      "calories": 250.0,
+      "protein_g": 26.0,
+      "carbs_g": 0.0,
+      "fat_g": 15.0
+    },
+    {
+      "key": "ground_beef_cooked_cup",
+      "name": "Cooked ground beef",
+      "aliases": [
+        "ground beef"
+      ],
+      "reference_quantity": 1.0,
+      "reference_unit": "cup",
+      "calories": 339.0,
+      "protein_g": 31.0,
+      "carbs_g": 0.0,
+      "fat_g": 23.0
+    },
+    {
+      "key": "chicken_tikka_masala",
+      "name": "Tikka masala",
+      "aliases": [
+        "tikka masala",
+        "chicken tikka masala",
+        "chicken tikka"
+      ],
+      "reference_quantity": 1.0,
+      "reference_unit": "cup",
+      "calories": 340.0,
+      "protein_g": 22.0,
+      "carbs_g": 14.0,
+      "fat_g": 20.0
+    },
+    {
+      "key": "salmon_cooked",
+      "name": "Cooked salmon",
+      "aliases": [
+        "salmon",
+        "fish"
+      ],
+      "reference_quantity": 100.0,
+      "reference_unit": "gram",
+      "calories": 206.0,
+      "protein_g": 22.0,
+      "carbs_g": 0.0,
+      "fat_g": 12.0
+    },
+    {
+      "key": "apple_medium",
+      "name": "Apple",
+      "aliases": [
+        "apple",
+        "apples"
+      ],
+      "reference_quantity": 1.0,
+      "reference_unit": "count",
+      "calories": 95.0,
+      "protein_g": 0.5,
+      "carbs_g": 25.0,
+      "fat_g": 0.3
+    },
+    {
+      "key": "clementine",
+      "name": "Clementine",
+      "aliases": [
+        "clementine",
+        "clementines",
+        "cutie",
+        "cuties"
+      ],
+      "reference_quantity": 1.0,
+      "reference_unit": "count",
+      "calories": 35.0,
+      "protein_g": 0.6,
+      "carbs_g": 9.0,
+      "fat_g": 0.1
+    },
+    {
+      "key": "banana_medium",
+      "name": "Banana",
+      "aliases": [
+        "banana",
+        "bananas"
+      ],
+      "reference_quantity": 1.0,
+      "reference_unit": "count",
+      "calories": 105.0,
+      "protein_g": 1.3,
+      "carbs_g": 27.0,
+      "fat_g": 0.4
+    },
+    {
+      "key": "butter_tbsp",
+      "name": "Butter",
+      "aliases": [
+        "butter"
+      ],
+      "reference_quantity": 1.0,
+      "reference_unit": "tablespoon",
+      "calories": 102.0,
+      "protein_g": 0.1,
+      "carbs_g": 0.0,
+      "fat_g": 11.5
+    },
+    {
+      "key": "olive_oil_tbsp",
+      "name": "Olive oil",
+      "aliases": [
+        "olive oil",
+        "oil"
+      ],
+      "reference_quantity": 1.0,
+      "reference_unit": "tablespoon",
+      "calories": 119.0,
+      "protein_g": 0.0,
+      "carbs_g": 0.0,
+      "fat_g": 13.5
+    },
+    {
+      "key": "peanut_butter_tbsp",
+      "name": "Peanut butter",
+      "aliases": [
+        "peanut butter"
+      ],
+      "reference_quantity": 1.0,
+      "reference_unit": "tablespoon",
+      "calories": 94.0,
+      "protein_g": 4.0,
+      "carbs_g": 3.5,
+      "fat_g": 8.0
+    },
+    {
+      "key": "almond_butter_tbsp",
+      "name": "Almond butter",
+      "aliases": [
+        "almond butter"
+      ],
+      "reference_quantity": 1.0,
+      "reference_unit": "tablespoon",
+      "calories": 98.0,
+      "protein_g": 3.4,
+      "carbs_g": 3.0,
+      "fat_g": 8.9
+    },
+    {
+      "key": "avocado",
+      "name": "Avocado",
+      "aliases": [
+        "avocado"
+      ],
+      "reference_quantity": 0.5,
+      "reference_unit": "count",
+      "calories": 120.0,
+      "protein_g": 1.5,
+      "carbs_g": 6.0,
+      "fat_g": 11.0
+    },
+    {
+      "key": "cheddar_slice",
+      "name": "Cheddar",
+      "aliases": [
+        "cheese",
+        "cheddar"
+      ],
+      "reference_quantity": 1.0,
+      "reference_unit": "slice",
+      "calories": 90.0,
+      "protein_g": 5.0,
+      "carbs_g": 0.5,
+      "fat_g": 7.0
+    },
+    {
+      "key": "carrot_medium",
+      "name": "Carrot",
+      "aliases": [
+        "carrot",
+        "carrots"
+      ],
+      "reference_quantity": 1.0,
+      "reference_unit": "count",
+      "calories": 25.0,
+      "protein_g": 0.6,
+      "carbs_g": 6.0,
+      "fat_g": 0.1
+    },
+    {
+      "key": "carrot_cup",
+      "name": "Carrots",
+      "aliases": [
+        "carrot",
+        "carrots"
+      ],
+      "reference_quantity": 1.0,
+      "reference_unit": "cup",
+      "calories": 52.0,
+      "protein_g": 1.2,
+      "carbs_g": 12.3,
+      "fat_g": 0.3
+    },
+    {
+      "key": "greek_yogurt_cup",
+      "name": "Greek yogurt",
+      "aliases": [
+        "greek yogurt",
+        "yogurt",
+        "greek"
+      ],
+      "reference_quantity": 1.0,
+      "reference_unit": "cup",
+      "calories": 100.0,
+      "protein_g": 17.0,
+      "carbs_g": 6.0,
+      "fat_g": 0.0
+    },
+    {
+      "key": "rice_cooked_cup",
+      "name": "Cooked rice",
+      "aliases": [
+        "rice"
+      ],
+      "reference_quantity": 1.0,
+      "reference_unit": "cup",
+      "calories": 205.0,
+      "protein_g": 4.3,
+      "carbs_g": 45.0,
+      "fat_g": 0.4
+    },
+    {
+      "key": "potato_chips_oz",
+      "name": "Potato chips",
+      "aliases": [
+        "chips",
+        "chip",
+        "potato chips"
+      ],
+      "reference_quantity": 1.0,
+      "reference_unit": "ounce",
+      "calories": 150.0,
+      "protein_g": 2.0,
+      "carbs_g": 15.0,
+      "fat_g": 10.0
+    },
+    {
+      "key": "big_mac",
+      "name": "Big Mac",
+      "aliases": [
+        "big mac",
+        "bigmac"
+      ],
+      "reference_quantity": 1.0,
+      "reference_unit": "count",
+      "calories": 590.0,
+      "protein_g": 25.0,
+      "carbs_g": 46.0,
+      "fat_g": 34.0
+    },
+    {
+      "key": "hostess_twinkie",
+      "name": "Twinkie",
+      "aliases": [
+        "twinkie",
+        "twinkies"
+      ],
+      "reference_quantity": 1.0,
+      "reference_unit": "count",
+      "calories": 140.0,
+      "protein_g": 1.0,
+      "carbs_g": 23.0,
+      "fat_g": 4.5
+    },
+    {
+      "key": "coconut_milk_carton",
+      "name": "Coconut milk",
+      "aliases": [
+        "coconut milk",
+        "coconutmilk"
+      ],
+      "reference_quantity": 1.0,
+      "reference_unit": "cup",
+      "calories": 50.0,
+      "protein_g": 0.5,
+      "carbs_g": 2.0,
+      "fat_g": 4.5
+    },
+    {
+      "key": "almond_milk",
+      "name": "Almond milk",
+      "aliases": [
+        "almond milk"
+      ],
+      "reference_quantity": 1.0,
+      "reference_unit": "cup",
+      "calories": 40.0,
+      "protein_g": 1.0,
+      "carbs_g": 2.0,
+      "fat_g": 3.0
+    },
+    {
+      "key": "oat_milk",
+      "name": "Oat milk",
+      "aliases": [
+        "oat milk"
+      ],
+      "reference_quantity": 1.0,
+      "reference_unit": "cup",
+      "calories": 120.0,
+      "protein_g": 3.0,
+      "carbs_g": 16.0,
+      "fat_g": 5.0
+    },
+    {
+      "key": "soy_milk",
+      "name": "Soy milk",
+      "aliases": [
+        "soy milk",
+        "soymilk"
+      ],
+      "reference_quantity": 1.0,
+      "reference_unit": "cup",
+      "calories": 80.0,
+      "protein_g": 7.0,
+      "carbs_g": 4.0,
+      "fat_g": 4.0
+    },
+    {
+      "key": "fairlife_chocolate",
+      "name": "Fairlife Chocolate Milk",
+      "aliases": [
+        "fairlife",
+        "fair life",
+        "core power"
+      ],
+      "reference_quantity": 1.0,
+      "reference_unit": "cup",
+      "calories": 140.0,
+      "protein_g": 13.0,
+      "carbs_g": 13.0,
+      "fat_g": 4.5
+    },
+    {
+      "key": "fairlife_protein_shake",
+      "name": "Fairlife Protein Shake",
+      "aliases": [
+        "fairlife protein shake",
+        "fairlife shake",
+        "fairlife nutrition plan",
+        "fair life protein shake",
+        "fair life shake",
+        "core power shake"
+      ],
+      "reference_quantity": 1.0,
+      "reference_unit": "count",
+      "calories": 150.0,
+      "protein_g": 30.0,
+      "carbs_g": 4.0,
+      "fat_g": 2.5
+    },
+    {
+      "key": "chipotle_chicken_bowl",
+      "name": "Chipotle Chicken Bowl",
+      "aliases": [
+        "chipotle chicken bowl",
+        "chipotle bowl",
+        "chipotle chicken"
+      ],
+      "reference_quantity": 1.0,
+      "reference_unit": "count",
+      "calories": 785.0,
+      "protein_g": 52.0,
+      "carbs_g": 73.0,
+      "fat_g": 30.0
+    },
+    {
+      "key": "nesquik_chocolate_milk",
+      "name": "Chocolate milk",
+      "aliases": [
+        "nesquik",
+        "chocolate milk"
+      ],
+      "reference_quantity": 1.0,
+      "reference_unit": "cup",
+      "calories": 140.0,
+      "protein_g": 5.0,
+      "carbs_g": 24.0,
+      "fat_g": 2.5
+    },
+    {
+      "key": "ice",
+      "name": "Ice",
+      "aliases": [
+        "ice cube",
+        "ice cubes"
+      ],
+      "reference_quantity": 1.0,
+      "reference_unit": "count",
+      "calories": 0.0,
+      "protein_g": 0.0,
+      "carbs_g": 0.0,
+      "fat_g": 0.0
+    },
+    {
+      "key": "ipa_beer",
+      "name": "IPA",
+      "aliases": [
+        "ipa",
+        "india pale ale"
+      ],
+      "reference_quantity": 12.0,
+      "reference_unit": "fluidOunce",
+      "calories": 195.0,
+      "protein_g": 2.0,
+      "carbs_g": 18.0,
+      "fat_g": 0.0
+    },
+    {
+      "key": "blonde_beer",
+      "name": "Blonde beer",
+      "aliases": [
+        "blonde ale",
+        "blond ale",
+        "blonde beer",
+        "blond beer"
+      ],
+      "reference_quantity": 12.0,
+      "reference_unit": "fluidOunce",
+      "calories": 160.0,
+      "protein_g": 1.2,
+      "carbs_g": 13.5,
+      "fat_g": 0.0
+    },
+    {
+      "key": "regular_beer",
+      "name": "Beer",
+      "aliases": [
+        "beer",
+        "lager",
+        "ipa",
+        "pale ale",
+        "pilsner",
+        "stout"
+      ],
+      "reference_quantity": 12.0,
+      "reference_unit": "fluidOunce",
+      "calories": 153.0,
+      "protein_g": 1.64,
+      "carbs_g": 12.64,
+      "fat_g": 0.0
+    },
+    {
+      "key": "light_beer",
+      "name": "Light beer",
+      "aliases": [
+        "light beer",
+        "lite beer"
+      ],
+      "reference_quantity": 12.0,
+      "reference_unit": "fluidOunce",
+      "calories": 103.0,
+      "protein_g": 0.85,
+      "carbs_g": 5.81,
+      "fat_g": 0.0
+    },
+    {
+      "key": "na_beer",
+      "name": "Non-alcoholic beer",
+      "aliases": [
+        "non-alcoholic beer",
+        "nonalcoholic beer",
+        "na beer"
+      ],
+      "reference_quantity": 12.0,
+      "reference_unit": "fluidOunce",
+      "calories": 70.0,
+      "protein_g": 1.0,
+      "carbs_g": 12.0,
+      "fat_g": 0.0
+    },
+    {
+      "key": "wine",
+      "name": "Wine",
+      "aliases": [
+        "wine",
+        "champagne",
+        "prosecco"
+      ],
+      "reference_quantity": 5.0,
+      "reference_unit": "fluidOunce",
+      "calories": 125.0,
+      "protein_g": 0.1,
+      "carbs_g": 3.8,
+      "fat_g": 0.0
+    },
+    {
+      "key": "soda",
+      "name": "Soda",
+      "aliases": [
+        "soda",
+        "cola",
+        "coke",
+        "pepsi",
+        "sprite",
+        "root beer"
+      ],
+      "reference_quantity": 12.0,
+      "reference_unit": "fluidOunce",
+      "calories": 140.0,
+      "protein_g": 0.0,
+      "carbs_g": 39.0,
+      "fat_g": 0.0
+    },
+    {
+      "key": "diet_soda",
+      "name": "Diet soda",
+      "aliases": [
+        "diet soda",
+        "diet coke",
+        "coke zero",
+        "diet cola",
+        "zero sugar"
+      ],
+      "reference_quantity": 12.0,
+      "reference_unit": "fluidOunce",
+      "calories": 0.0,
+      "protein_g": 0.0,
+      "carbs_g": 0.0,
+      "fat_g": 0.0
+    },
+    {
+      "key": "spirits",
+      "name": "Liquor",
+      "aliases": [
+        "whiskey",
+        "whisky",
+        "vodka",
+        "tequila",
+        "rum",
+        "gin"
+      ],
+      "reference_quantity": 1.5,
+      "reference_unit": "fluidOunce",
+      "calories": 97.0,
+      "protein_g": 0.0,
+      "carbs_g": 0.0,
+      "fat_g": 0.0
+    },
+    {
+      "key": "water",
+      "name": "Water",
+      "aliases": [
+        "tap water",
+        "sparkling water",
+        "seltzer"
+      ],
+      "reference_quantity": 1.0,
+      "reference_unit": "count",
+      "calories": 0.0,
+      "protein_g": 0.0,
+      "carbs_g": 0.0,
+      "fat_g": 0.0
+    },
+    {
+      "key": "honey",
+      "name": "Honey",
+      "aliases": [
+        "honey",
+        "raw honey"
+      ],
+      "reference_quantity": 100,
+      "reference_unit": "gram",
+      "calories": 304.0,
+      "protein_g": 0.3,
+      "carbs_g": 82.4,
+      "fat_g": 0.0,
+      "notes": "USDA honey per 100 g. 1 tablespoon is 21 g (about 64 kcal). 1 teaspoon is 7 g (about 21 kcal)."
+    },
+    {
+      "key": "sugar",
+      "name": "Sugar",
+      "aliases": [
+        "sugar",
+        "white sugar",
+        "granulated sugar",
+        "brown sugar"
+      ],
+      "reference_quantity": 100,
+      "reference_unit": "gram",
+      "calories": 387.0,
+      "protein_g": 0.0,
+      "carbs_g": 100.0,
+      "fat_g": 0.0,
+      "notes": "USDA granulated sugar per 100 g. 1 tablespoon is about 12.6 g."
+    },
+    {
+      "key": "maple_syrup",
+      "name": "Maple syrup",
+      "aliases": [
+        "maple syrup"
+      ],
+      "reference_quantity": 100,
+      "reference_unit": "gram",
+      "calories": 260.0,
+      "protein_g": 0.0,
+      "carbs_g": 67.0,
+      "fat_g": 0.0,
+      "notes": "USDA maple syrup per 100 g. 1 tablespoon is about 20 g."
+    },
+    {
+      "key": "spinach_raw",
+      "name": "Spinach",
+      "aliases": [
+        "spinach"
+      ],
+      "reference_quantity": 100,
+      "reference_unit": "gram",
+      "calories": 23.0,
+      "protein_g": 2.9,
+      "carbs_g": 3.6,
+      "fat_g": 0.4,
+      "notes": "USDA raw spinach per 100 g. 1 cup is about 30 g, not a cup of rice."
+    },
+    {
+      "key": "spinach_cooked",
+      "name": "Cooked spinach",
+      "aliases": [
+        "cooked spinach",
+        "saut\u00e9ed spinach",
+        "sauteed spinach"
+      ],
+      "reference_quantity": 100,
+      "reference_unit": "gram",
+      "calories": 23.0,
+      "protein_g": 3.0,
+      "carbs_g": 3.8,
+      "fat_g": 0.3,
+      "notes": "USDA cooked spinach per 100 g. 1 cup cooked is about 180 g."
+    },
+    {
+      "key": "broccoli_cooked",
+      "name": "Broccoli",
+      "aliases": [
+        "broccoli"
+      ],
+      "reference_quantity": 100,
+      "reference_unit": "gram",
+      "calories": 35.0,
+      "protein_g": 2.4,
+      "carbs_g": 7.2,
+      "fat_g": 0.4,
+      "notes": "USDA cooked broccoli per 100 g. 1 cup chopped is about 156 g, about 55 kcal."
+    },
+    {
+      "key": "broccoli_raw",
+      "name": "Raw broccoli",
+      "aliases": [
+        "raw broccoli"
+      ],
+      "reference_quantity": 100,
+      "reference_unit": "gram",
+      "calories": 34.0,
+      "protein_g": 2.8,
+      "carbs_g": 6.6,
+      "fat_g": 0.4,
+      "notes": "USDA raw broccoli per 100 g. 1 cup chopped is about 91 g, about 31 kcal."
+    },
+    {
+      "key": "cauliflower",
+      "name": "Cauliflower",
+      "aliases": [
+        "cauliflower"
+      ],
+      "reference_quantity": 100,
+      "reference_unit": "gram",
+      "calories": 23.0,
+      "protein_g": 1.8,
+      "carbs_g": 4.1,
+      "fat_g": 0.5,
+      "notes": "USDA cooked cauliflower per 100 g. 1 cup is about 124 g."
+    },
+    {
+      "key": "asparagus",
+      "name": "Asparagus",
+      "aliases": [
+        "asparagus"
+      ],
+      "reference_quantity": 100,
+      "reference_unit": "gram",
+      "calories": 22.0,
+      "protein_g": 2.4,
+      "carbs_g": 4.1,
+      "fat_g": 0.2,
+      "notes": "USDA cooked asparagus per 100 g. 1 cup is about 180 g."
+    },
+    {
+      "key": "zucchini",
+      "name": "Zucchini",
+      "aliases": [
+        "zucchini",
+        "courgette"
+      ],
+      "reference_quantity": 100,
+      "reference_unit": "gram",
+      "calories": 17.0,
+      "protein_g": 1.1,
+      "carbs_g": 3.1,
+      "fat_g": 0.4,
+      "notes": "USDA cooked zucchini per 100 g. 1 cup is about 180 g."
+    },
+    {
+      "key": "bell_pepper",
+      "name": "Bell pepper",
+      "aliases": [
+        "bell pepper",
+        "bell peppers"
+      ],
+      "reference_quantity": 100,
+      "reference_unit": "gram",
+      "calories": 26.0,
+      "protein_g": 1.0,
+      "carbs_g": 6.0,
+      "fat_g": 0.3,
+      "notes": "USDA raw bell pepper per 100 g. 1 cup chopped is about 149 g."
+    },
+    {
+      "key": "kale",
+      "name": "Kale",
+      "aliases": [
+        "kale"
+      ],
+      "reference_quantity": 100,
+      "reference_unit": "gram",
+      "calories": 35.0,
+      "protein_g": 2.9,
+      "carbs_g": 4.4,
+      "fat_g": 1.5,
+      "notes": "USDA raw kale per 100 g. 1 cup chopped is about 21 g."
+    },
+    {
+      "key": "cucumber",
+      "name": "Cucumber",
+      "aliases": [
+        "cucumber",
+        "cucumbers"
+      ],
+      "reference_quantity": 100,
+      "reference_unit": "gram",
+      "calories": 15.0,
+      "protein_g": 0.7,
+      "carbs_g": 3.6,
+      "fat_g": 0.1,
+      "notes": "USDA raw cucumber per 100 g. 1 cup sliced is about 104 g."
+    },
+    {
+      "key": "potato_baked",
+      "name": "Potato",
+      "aliases": [
+        "potato",
+        "baked potato",
+        "potatoes"
+      ],
+      "reference_quantity": 100,
+      "reference_unit": "gram",
+      "calories": 93.0,
+      "protein_g": 2.5,
+      "carbs_g": 21.0,
+      "fat_g": 0.1,
+      "notes": "USDA baked potato per 100 g. One medium potato is about 173 g."
+    },
+    {
+      "key": "sweet_potato",
+      "name": "Sweet potato",
+      "aliases": [
+        "sweet potato",
+        "sweet potatoes"
+      ],
+      "reference_quantity": 100,
+      "reference_unit": "gram",
+      "calories": 90.0,
+      "protein_g": 2.0,
+      "carbs_g": 21.0,
+      "fat_g": 0.2,
+      "notes": "USDA baked sweet potato per 100 g. One medium is about 114 g."
+    },
+    {
+      "key": "pasta_cooked",
+      "name": "Cooked pasta",
+      "aliases": [
+        "pasta",
+        "spaghetti",
+        "noodles",
+        "macaroni"
+      ],
+      "reference_quantity": 100,
+      "reference_unit": "gram",
+      "calories": 157.0,
+      "protein_g": 5.8,
+      "carbs_g": 31.0,
+      "fat_g": 0.9,
+      "notes": "USDA cooked pasta per 100 g. 1 cup is about 140 g."
+    },
+    {
+      "key": "oatmeal_cooked",
+      "name": "Oatmeal",
+      "aliases": [
+        "oatmeal",
+        "oats",
+        "porridge"
+      ],
+      "reference_quantity": 100,
+      "reference_unit": "gram",
+      "calories": 71.0,
+      "protein_g": 2.5,
+      "carbs_g": 12.0,
+      "fat_g": 1.5,
+      "notes": "USDA cooked oatmeal per 100 g. 1 cup is about 234 g."
+    },
+    {
+      "key": "whole_milk",
+      "name": "Whole milk",
+      "aliases": [
+        "whole milk",
+        "milk"
+      ],
+      "reference_quantity": 100,
+      "reference_unit": "gram",
+      "calories": 61.0,
+      "protein_g": 3.2,
+      "carbs_g": 4.8,
+      "fat_g": 3.3,
+      "notes": "USDA whole milk per 100 g. 1 cup is about 244 g. Not a pint of beer."
+    },
+    {
+      "key": "skim_milk",
+      "name": "Skim milk",
+      "aliases": [
+        "skim milk",
+        "nonfat milk",
+        "fat free milk"
+      ],
+      "reference_quantity": 100,
+      "reference_unit": "gram",
+      "calories": 34.0,
+      "protein_g": 3.4,
+      "carbs_g": 5.0,
+      "fat_g": 0.1,
+      "notes": "USDA skim milk per 100 g. 1 cup is about 245 g."
+    },
+    {
+      "key": "orange_juice",
+      "name": "Orange juice",
+      "aliases": [
+        "orange juice",
+        "oj"
+      ],
+      "reference_quantity": 100,
+      "reference_unit": "gram",
+      "calories": 45.0,
+      "protein_g": 0.7,
+      "carbs_g": 10.4,
+      "fat_g": 0.2,
+      "notes": "USDA orange juice per 100 g. 1 cup is about 248 g."
+    },
+    {
+      "key": "sirloin_cooked",
+      "name": "Steak",
+      "aliases": [
+        "steak",
+        "sirloin",
+        "ribeye",
+        "filet"
+      ],
+      "reference_quantity": 100,
+      "reference_unit": "gram",
+      "calories": 183.0,
+      "protein_g": 27.0,
+      "carbs_g": 0.0,
+      "fat_g": 8.0,
+      "notes": "USDA cooked sirloin per 100 g. Unspecified steak uses 6 oz."
+    },
+    {
+      "key": "turkey_breast_cooked",
+      "name": "Turkey breast",
+      "aliases": [
+        "turkey breast",
+        "turkey"
+      ],
+      "reference_quantity": 100,
+      "reference_unit": "gram",
+      "calories": 135.0,
+      "protein_g": 30.0,
+      "carbs_g": 0.0,
+      "fat_g": 0.7,
+      "notes": "USDA cooked turkey breast per 100 g. Unspecified portion uses 6 oz."
+    },
+    {
+      "key": "shrimp_cooked",
+      "name": "Shrimp",
+      "aliases": [
+        "shrimp",
+        "prawns"
+      ],
+      "reference_quantity": 100,
+      "reference_unit": "gram",
+      "calories": 99.0,
+      "protein_g": 24.0,
+      "carbs_g": 0.2,
+      "fat_g": 0.3,
+      "notes": "USDA cooked shrimp per 100 g. Unspecified portion uses 6 oz."
+    },
+    {
+      "key": "tuna_canned",
+      "name": "Tuna",
+      "aliases": [
+        "tuna"
+      ],
+      "reference_quantity": 100,
+      "reference_unit": "gram",
+      "calories": 106.0,
+      "protein_g": 23.0,
+      "carbs_g": 0.0,
+      "fat_g": 1.0,
+      "notes": "Light tuna in water, drained, per 100 g (about 60 kcal and 13 g protein per 2 oz). A serving is 2 oz (56 g). A can is the drained fish from a typical 5 oz can, about 4 oz, which is two servings. Stated ounces, such as \\"
+    },
+    {
+      "key": "green_beans",
+      "name": "Green beans",
+      "aliases": [
+        "green beans"
+      ],
+      "reference_quantity": 100,
+      "reference_unit": "gram",
+      "calories": 35.0,
+      "protein_g": 1.9,
+      "carbs_g": 7.9,
+      "fat_g": 0.3,
+      "notes": "USDA cooked green beans per 100 g. 1 cup is about 125 g. Not black beans."
+    },
+    {
+      "key": "black_beans",
+      "name": "Beans",
+      "aliases": [
+        "black beans",
+        "beans"
+      ],
+      "reference_quantity": 100,
+      "reference_unit": "gram",
+      "calories": 132.0,
+      "protein_g": 8.9,
+      "carbs_g": 24.0,
+      "fat_g": 0.5,
+      "notes": "USDA cooked black beans per 100 g. 1 cup is about 172 g."
+    },
+    {
+      "key": "salsa",
+      "name": "Salsa",
+      "aliases": [
+        "salsa"
+      ],
+      "reference_quantity": 100,
+      "reference_unit": "gram",
+      "calories": 36.0,
+      "protein_g": 1.5,
+      "carbs_g": 7.0,
+      "fat_g": 0.2,
+      "notes": "USDA salsa per 100 g. 1 tablespoon is about 16 g, not a tablespoon of oil."
+    },
+    {
+      "key": "cottage_cheese",
+      "name": "Cottage cheese",
+      "aliases": [
+        "cottage cheese"
+      ],
+      "reference_quantity": 100,
+      "reference_unit": "gram",
+      "calories": 72.0,
+      "protein_g": 12.4,
+      "carbs_g": 2.7,
+      "fat_g": 1.0,
+      "notes": "USDA low-fat cottage cheese per 100 g. 1 cup is about 226 g."
+    },
+    {
+      "key": "String",
+      "name": "String",
+      "aliases": [],
+      "reference_quantity": 100,
+      "reference_unit": "gram",
+      "calories": null,
+      "protein_g": null,
+      "carbs_g": null,
+      "fat_g": null,
+      "notes": "String"
+    }
+  ]
+}

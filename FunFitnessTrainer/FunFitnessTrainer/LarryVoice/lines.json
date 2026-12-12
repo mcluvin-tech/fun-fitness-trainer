@@ -1,0 +1,2577 @@
+[
+  {
+    "id": "greet_01",
+    "trigger": "greeting",
+    "text": "Look who finally showed up. Let's go, little buddy!",
+    "file": "greet_01.mp3",
+    "duration_s": 4.284,
+    "shouting": true,
+    "words": [
+      {
+        "word": "Look",
+        "start": 0.275,
+        "end": 0.323
+      },
+      {
+        "word": "who",
+        "start": 0.384,
+        "end": 0.566
+      },
+      {
+        "word": "finally",
+        "start": 0.666,
+        "end": 1.373
+      },
+      {
+        "word": "showed",
+        "start": 1.454,
+        "end": 1.939
+      },
+      {
+        "word": "up.",
+        "start": 2.073,
+        "end": 2.424
+      },
+      {
+        "word": "Let's",
+        "start": 2.88,
+        "end": 3.072
+      },
+      {
+        "word": "go,",
+        "start": 3.153,
+        "end": 3.395
+      },
+      {
+        "word": "little",
+        "start": 3.429,
+        "end": 3.637
+      },
+      {
+        "word": "buddy!",
+        "start": 3.718,
+        "end": 4.284
+      }
+    ]
+  },
+  {
+    "id": "greet_02",
+    "trigger": "greeting",
+    "text": "Rise and grind, champ. The macros are not gonna count themselves.",
+    "file": "greet_02.mp3",
+    "duration_s": 4.336,
+    "shouting": true,
+    "words": [
+      {
+        "word": "Rise",
+        "start": 0.338,
+        "end": 0.403
+      },
+      {
+        "word": "and",
+        "start": 0.443,
+        "end": 0.564
+      },
+      {
+        "word": "grind,",
+        "start": 0.644,
+        "end": 1.127
+      },
+      {
+        "word": "champ.",
+        "start": 1.208,
+        "end": 1.691
+      },
+      {
+        "word": "The",
+        "start": 1.972,
+        "end": 2.002
+      },
+      {
+        "word": "macros",
+        "start": 2.071,
+        "end": 2.485
+      },
+      {
+        "word": "are",
+        "start": 2.525,
+        "end": 2.646
+      },
+      {
+        "word": "not",
+        "start": 2.686,
+        "end": 2.807
+      },
+      {
+        "word": "gonna",
+        "start": 2.86,
+        "end": 3.129
+      },
+      {
+        "word": "count",
+        "start": 3.169,
+        "end": 3.371
+      },
+      {
+        "word": "themselves.",
+        "start": 3.451,
+        "end": 4.337
+      }
+    ]
+  },
+  {
+    "id": "greet_03",
+    "trigger": "greeting",
+    "text": "Oh good, you're alive. Now log something that is not a donut.",
+    "file": "greet_03.mp3",
+    "duration_s": 5.512,
+    "shouting": true,
+    "words": [
+      {
+        "word": "Oh",
+        "start": 0.134,
+        "end": 0.241
+      },
+      {
+        "word": "good,",
+        "start": 0.37,
+        "end": 1.126
+      },
+      {
+        "word": "you're",
+        "start": 1.166,
+        "end": 1.367
+      },
+      {
+        "word": "alive.",
+        "start": 1.488,
+        "end": 2.171
+      },
+      {
+        "word": "Now",
+        "start": 2.577,
+        "end": 2.617
+      },
+      {
+        "word": "log",
+        "start": 2.717,
+        "end": 3.019
+      },
+      {
+        "word": "something",
+        "start": 3.067,
+        "end": 3.501
+      },
+      {
+        "word": "that",
+        "start": 3.55,
+        "end": 3.743
+      },
+      {
+        "word": "is",
+        "start": 3.796,
+        "end": 3.904
+      },
+      {
+        "word": "not",
+        "start": 4.024,
+        "end": 4.386
+      },
+      {
+        "word": "a",
+        "start": 4.507,
+        "end": 4.627
+      },
+      {
+        "word": "donut.",
+        "start": 4.748,
+        "end": 5.512
+      }
+    ]
+  },
+  {
+    "id": "greet_04",
+    "trigger": "greeting",
+    "text": "Back again? Good. Gains do not take days off, and neither do I.",
+    "file": "greet_04.mp3",
+    "duration_s": 7.158,
+    "shouting": true,
+    "words": [
+      {
+        "word": "Back",
+        "start": 0.203,
+        "end": 0.241
+      },
+      {
+        "word": "again?",
+        "start": 0.349,
+        "end": 1.569
+      },
+      {
+        "word": "Good.",
+        "start": 1.706,
+        "end": 2.334
+      },
+      {
+        "word": "Gains",
+        "start": 2.935,
+        "end": 3.358
+      },
+      {
+        "word": "do",
+        "start": 3.411,
+        "end": 3.519
+      },
+      {
+        "word": "not",
+        "start": 3.599,
+        "end": 3.841
+      },
+      {
+        "word": "take",
+        "start": 3.921,
+        "end": 4.243
+      },
+      {
+        "word": "days",
+        "start": 4.323,
+        "end": 4.645
+      },
+      {
+        "word": "off,",
+        "start": 4.786,
+        "end": 5.289
+      },
+      {
+        "word": "and",
+        "start": 5.43,
+        "end": 5.852
+      },
+      {
+        "word": "neither",
+        "start": 5.893,
+        "end": 6.174
+      },
+      {
+        "word": "do",
+        "start": 6.255,
+        "end": 6.416
+      },
+      {
+        "word": "I.",
+        "start": 6.657,
+        "end": 7.164
+      }
+    ]
+  },
+  {
+    "id": "goal_01",
+    "trigger": "goal_weight",
+    "text": "You gonna make it to your goal or keep being a fatass the rest of your life? Spring break is just around the corner, you little bitch!",
+    "file": "goal_01.mp3",
+    "duration_s": 8.542,
+    "shouting": true,
+    "words": [
+      {
+        "word": "You",
+        "start": 0.149,
+        "end": 0.161
+      },
+      {
+        "word": "gonna",
+        "start": 0.214,
+        "end": 0.482
+      },
+      {
+        "word": "make",
+        "start": 0.53,
+        "end": 0.723
+      },
+      {
+        "word": "it",
+        "start": 0.776,
+        "end": 0.884
+      },
+      {
+        "word": "to",
+        "start": 0.911,
+        "end": 0.964
+      },
+      {
+        "word": "your",
+        "start": 1.012,
+        "end": 1.205
+      },
+      {
+        "word": "goal",
+        "start": 1.301,
+        "end": 1.687
+      },
+      {
+        "word": "or",
+        "start": 1.82,
+        "end": 2.088
+      },
+      {
+        "word": "keep",
+        "start": 2.153,
+        "end": 2.41
+      },
+      {
+        "word": "being",
+        "start": 2.45,
+        "end": 2.651
+      },
+      {
+        "word": "a",
+        "start": 2.731,
+        "end": 2.811
+      },
+      {
+        "word": "fatass",
+        "start": 2.952,
+        "end": 3.534
+      },
+      {
+        "word": "the",
+        "start": 3.575,
+        "end": 3.695
+      },
+      {
+        "word": "rest",
+        "start": 3.743,
+        "end": 3.936
+      },
+      {
+        "word": "of",
+        "start": 3.963,
+        "end": 4.016
+      },
+      {
+        "word": "your",
+        "start": 4.065,
+        "end": 4.257
+      },
+      {
+        "word": "life?",
+        "start": 4.354,
+        "end": 4.82
+      },
+      {
+        "word": "Spring",
+        "start": 5.243,
+        "end": 5.415
+      },
+      {
+        "word": "break",
+        "start": 5.482,
+        "end": 5.817
+      },
+      {
+        "word": "is",
+        "start": 5.897,
+        "end": 6.058
+      },
+      {
+        "word": "just",
+        "start": 6.122,
+        "end": 6.379
+      },
+      {
+        "word": "around",
+        "start": 6.425,
+        "end": 6.7
+      },
+      {
+        "word": "the",
+        "start": 6.72,
+        "end": 6.781
+      },
+      {
+        "word": "corner,",
+        "start": 6.85,
+        "end": 7.343
+      },
+      {
+        "word": "you",
+        "start": 7.363,
+        "end": 7.423
+      },
+      {
+        "word": "little",
+        "start": 7.48,
+        "end": 7.825
+      },
+      {
+        "word": "bitch!",
+        "start": 7.932,
+        "end": 8.548
+      }
+    ]
+  },
+  {
+    "id": "goal_02",
+    "trigger": "goal_weight",
+    "text": "Your goal weight is not gonna hit itself. Get off your ass and earn it!",
+    "file": "goal_02.mp3",
+    "duration_s": 5.251,
+    "shouting": true,
+    "words": [
+      {
+        "word": "Your",
+        "start": 0.135,
+        "end": 0.161
+      },
+      {
+        "word": "goal",
+        "start": 0.242,
+        "end": 0.565
+      },
+      {
+        "word": "weight",
+        "start": 0.612,
+        "end": 0.888
+      },
+      {
+        "word": "is",
+        "start": 0.942,
+        "end": 1.05
+      },
+      {
+        "word": "not",
+        "start": 1.11,
+        "end": 1.292
+      },
+      {
+        "word": "gonna",
+        "start": 1.36,
+        "end": 1.696
+      },
+      {
+        "word": "hit",
+        "start": 1.736,
+        "end": 1.857
+      },
+      {
+        "word": "itself.",
+        "start": 1.984,
+        "end": 2.826
+      },
+      {
+        "word": "Get",
+        "start": 3.282,
+        "end": 3.312
+      },
+      {
+        "word": "off",
+        "start": 3.373,
+        "end": 3.555
+      },
+      {
+        "word": "your",
+        "start": 3.603,
+        "end": 3.797
+      },
+      {
+        "word": "ass",
+        "start": 3.898,
+        "end": 4.201
+      },
+      {
+        "word": "and",
+        "start": 4.241,
+        "end": 4.362
+      },
+      {
+        "word": "earn",
+        "start": 4.443,
+        "end": 4.766
+      },
+      {
+        "word": "it!",
+        "start": 4.9,
+        "end": 5.25
+      }
+    ]
+  },
+  {
+    "id": "goal_03",
+    "trigger": "goal_weight",
+    "text": "Tick tock, champ. That date on your calendar is not moving, so you better start moving.",
+    "file": "goal_03.mp3",
+    "duration_s": 6.661,
+    "shouting": true,
+    "words": [
+      {
+        "word": "Tick",
+        "start": 0.274,
+        "end": 0.323
+      },
+      {
+        "word": "tock,",
+        "start": 0.484,
+        "end": 1.129
+      },
+      {
+        "word": "champ.",
+        "start": 1.237,
+        "end": 2.096
+      },
+      {
+        "word": "That",
+        "start": 2.142,
+        "end": 2.174
+      },
+      {
+        "word": "date",
+        "start": 2.255,
+        "end": 2.577
+      },
+      {
+        "word": "on",
+        "start": 2.604,
+        "end": 2.658
+      },
+      {
+        "word": "your",
+        "start": 2.69,
+        "end": 2.819
+      },
+      {
+        "word": "calendar",
+        "start": 2.872,
+        "end": 3.303
+      },
+      {
+        "word": "is",
+        "start": 3.383,
+        "end": 3.545
+      },
+      {
+        "word": "not",
+        "start": 3.625,
+        "end": 3.867
+      },
+      {
+        "word": "moving,",
+        "start": 3.948,
+        "end": 4.673
+      },
+      {
+        "word": "so",
+        "start": 4.754,
+        "end": 4.915
+      },
+      {
+        "word": "you",
+        "start": 5.016,
+        "end": 5.318
+      },
+      {
+        "word": "better",
+        "start": 5.353,
+        "end": 5.56
+      },
+      {
+        "word": "start",
+        "start": 5.614,
+        "end": 5.883
+      },
+      {
+        "word": "moving.",
+        "start": 5.963,
+        "end": 6.661
+      }
+    ]
+  },
+  {
+    "id": "good_01",
+    "trigger": "food_good",
+    "text": "Now THAT is what I'm talking about. Protein, baby!",
+    "file": "good_01.mp3",
+    "duration_s": 4.911,
+    "shouting": true,
+    "words": [
+      {
+        "word": "Now",
+        "start": 0.141,
+        "end": 0.322
+      },
+      {
+        "word": "THAT",
+        "start": 0.451,
+        "end": 0.966
+      },
+      {
+        "word": "is",
+        "start": 1.1,
+        "end": 1.369
+      },
+      {
+        "word": "what",
+        "start": 1.417,
+        "end": 1.61
+      },
+      {
+        "word": "I'm",
+        "start": 1.65,
+        "end": 1.771
+      },
+      {
+        "word": "talking",
+        "start": 1.832,
+        "end": 2.254
+      },
+      {
+        "word": "about.",
+        "start": 2.348,
+        "end": 3.14
+      },
+      {
+        "word": "Protein,",
+        "start": 3.902,
+        "end": 4.106
+      },
+      {
+        "word": "baby!",
+        "start": 4.219,
+        "end": 4.911
+      }
+    ]
+  },
+  {
+    "id": "good_02",
+    "trigger": "food_good",
+    "text": "Look at you, eating like an actual athlete. I'm almost proud.",
+    "file": "good_02.mp3",
+    "duration_s": 5.878,
+    "shouting": true,
+    "words": [
+      {
+        "word": "Look",
+        "start": 0.379,
+        "end": 0.403
+      },
+      {
+        "word": "at",
+        "start": 0.484,
+        "end": 0.645
+      },
+      {
+        "word": "you,",
+        "start": 0.746,
+        "end": 1.29
+      },
+      {
+        "word": "eating",
+        "start": 1.336,
+        "end": 1.613
+      },
+      {
+        "word": "like",
+        "start": 1.661,
+        "end": 1.854
+      },
+      {
+        "word": "an",
+        "start": 1.908,
+        "end": 2.016
+      },
+      {
+        "word": "actual",
+        "start": 2.107,
+        "end": 2.661
+      },
+      {
+        "word": "athlete.",
+        "start": 2.762,
+        "end": 3.548
+      },
+      {
+        "word": "I'm",
+        "start": 4.253,
+        "end": 4.354
+      },
+      {
+        "word": "almost",
+        "start": 4.424,
+        "end": 4.838
+      },
+      {
+        "word": "proud.",
+        "start": 4.972,
+        "end": 5.878
+      }
+    ]
+  },
+  {
+    "id": "good_03",
+    "trigger": "food_good",
+    "text": "Clean fuel. Keep it up and you might not be a disappointment.",
+    "file": "good_03.mp3",
+    "duration_s": 4.075,
+    "shouting": true,
+    "words": [
+      {
+        "word": "Clean",
+        "start": 0.336,
+        "end": 0.404
+      },
+      {
+        "word": "fuel.",
+        "start": 0.533,
+        "end": 1.131
+      },
+      {
+        "word": "Keep",
+        "start": 1.559,
+        "end": 1.658
+      },
+      {
+        "word": "it",
+        "start": 1.685,
+        "end": 1.739
+      },
+      {
+        "word": "up",
+        "start": 1.819,
+        "end": 1.981
+      },
+      {
+        "word": "and",
+        "start": 2.022,
+        "end": 2.143
+      },
+      {
+        "word": "you",
+        "start": 2.183,
+        "end": 2.304
+      },
+      {
+        "word": "might",
+        "start": 2.345,
+        "end": 2.547
+      },
+      {
+        "word": "not",
+        "start": 2.587,
+        "end": 2.709
+      },
+      {
+        "word": "be",
+        "start": 2.762,
+        "end": 2.87
+      },
+      {
+        "word": "a",
+        "start": 2.911,
+        "end": 2.951
+      },
+      {
+        "word": "disappointment.",
+        "start": 3.021,
+        "end": 4.082
+      }
+    ]
+  },
+  {
+    "id": "junk_01",
+    "trigger": "food_junk",
+    "text": "Seriously? That's what you put in your body? Come on, bitch!",
+    "file": "junk_01.mp3",
+    "duration_s": 4.493,
+    "shouting": true,
+    "words": [
+      {
+        "word": "Seriously?",
+        "start": 0.642,
+        "end": 0.868
+      },
+      {
+        "word": "That's",
+        "start": 1.062,
+        "end": 1.711
+      },
+      {
+        "word": "what",
+        "start": 1.743,
+        "end": 1.872
+      },
+      {
+        "word": "you",
+        "start": 1.913,
+        "end": 2.034
+      },
+      {
+        "word": "put",
+        "start": 2.074,
+        "end": 2.195
+      },
+      {
+        "word": "in",
+        "start": 2.222,
+        "end": 2.276
+      },
+      {
+        "word": "your",
+        "start": 2.308,
+        "end": 2.437
+      },
+      {
+        "word": "body?",
+        "start": 2.518,
+        "end": 2.922
+      },
+      {
+        "word": "Come",
+        "start": 3.262,
+        "end": 3.294
+      },
+      {
+        "word": "on,",
+        "start": 3.402,
+        "end": 3.779
+      },
+      {
+        "word": "bitch!",
+        "start": 3.859,
+        "end": 4.493
+      }
+    ]
+  },
+  {
+    "id": "junk_02",
+    "trigger": "food_junk",
+    "text": "Wow. Hope that tasted good, because your abs just filed a complaint.",
+    "file": "junk_02.mp3",
+    "duration_s": 6.269,
+    "shouting": true,
+    "words": [
+      {
+        "word": "Wow.",
+        "start": 0.472,
+        "end": 0.643
+      },
+      {
+        "word": "Hope",
+        "start": 0.788,
+        "end": 1.366
+      },
+      {
+        "word": "that",
+        "start": 1.415,
+        "end": 1.608
+      },
+      {
+        "word": "tasted",
+        "start": 1.688,
+        "end": 2.17
+      },
+      {
+        "word": "good,",
+        "start": 2.251,
+        "end": 3.054
+      },
+      {
+        "word": "because",
+        "start": 3.386,
+        "end": 3.456
+      },
+      {
+        "word": "your",
+        "start": 3.504,
+        "end": 3.697
+      },
+      {
+        "word": "abs",
+        "start": 3.798,
+        "end": 4.099
+      },
+      {
+        "word": "just",
+        "start": 4.164,
+        "end": 4.421
+      },
+      {
+        "word": "filed",
+        "start": 4.501,
+        "end": 4.903
+      },
+      {
+        "word": "a",
+        "start": 4.943,
+        "end": 4.983
+      },
+      {
+        "word": "complaint.",
+        "start": 5.08,
+        "end": 6.269
+      }
+    ]
+  },
+  {
+    "id": "junk_03",
+    "trigger": "food_junk",
+    "text": "Tired of being a fat lard? Abs are built in the kitchen, bitch!",
+    "file": "junk_03.mp3",
+    "duration_s": 4.989,
+    "shouting": true,
+    "words": [
+      {
+        "word": "Tired",
+        "start": 0.249,
+        "end": 0.322
+      },
+      {
+        "word": "of",
+        "start": 0.375,
+        "end": 0.483
+      },
+      {
+        "word": "being",
+        "start": 0.523,
+        "end": 0.724
+      },
+      {
+        "word": "a",
+        "start": 0.765,
+        "end": 0.805
+      },
+      {
+        "word": "fat",
+        "start": 0.925,
+        "end": 1.288
+      },
+      {
+        "word": "lard?",
+        "start": 1.368,
+        "end": 1.851
+      },
+      {
+        "word": "Abs",
+        "start": 2.756,
+        "end": 2.817
+      },
+      {
+        "word": "are",
+        "start": 2.857,
+        "end": 2.978
+      },
+      {
+        "word": "built",
+        "start": 3.018,
+        "end": 3.219
+      },
+      {
+        "word": "in",
+        "start": 3.272,
+        "end": 3.38
+      },
+      {
+        "word": "the",
+        "start": 3.4,
+        "end": 3.46
+      },
+      {
+        "word": "kitchen,",
+        "start": 3.541,
+        "end": 4.265
+      },
+      {
+        "word": "bitch!",
+        "start": 4.359,
+        "end": 4.989
+      }
+    ]
+  },
+  {
+    "id": "junk_04",
+    "trigger": "food_junk",
+    "text": "You and that snack are gonna have a long talk with the treadmill.",
+    "file": "junk_04.mp3",
+    "duration_s": 5.486,
+    "shouting": true,
+    "words": [
+      {
+        "word": "You",
+        "start": 0.282,
+        "end": 0.323
+      },
+      {
+        "word": "and",
+        "start": 0.403,
+        "end": 0.645
+      },
+      {
+        "word": "that",
+        "start": 0.71,
+        "end": 0.968
+      },
+      {
+        "word": "snack",
+        "start": 1.076,
+        "end": 1.613
+      },
+      {
+        "word": "are",
+        "start": 2.138,
+        "end": 2.178
+      },
+      {
+        "word": "gonna",
+        "start": 2.218,
+        "end": 2.42
+      },
+      {
+        "word": "have",
+        "start": 2.452,
+        "end": 2.582
+      },
+      {
+        "word": "a",
+        "start": 2.662,
+        "end": 2.743
+      },
+      {
+        "word": "long",
+        "start": 2.84,
+        "end": 3.227
+      },
+      {
+        "word": "talk",
+        "start": 3.34,
+        "end": 3.792
+      },
+      {
+        "word": "with",
+        "start": 3.84,
+        "end": 4.034
+      },
+      {
+        "word": "the",
+        "start": 4.054,
+        "end": 4.114
+      },
+      {
+        "word": "treadmill.",
+        "start": 4.219,
+        "end": 5.486
+      }
+    ]
+  },
+  {
+    "id": "over_01",
+    "trigger": "over_calories",
+    "text": "You blew right past your calories. Great job, genius.",
+    "file": "over_01.mp3",
+    "duration_s": 4.598,
+    "shouting": true,
+    "words": [
+      {
+        "word": "You",
+        "start": 0.206,
+        "end": 0.242
+      },
+      {
+        "word": "blew",
+        "start": 0.307,
+        "end": 0.565
+      },
+      {
+        "word": "right",
+        "start": 0.618,
+        "end": 0.887
+      },
+      {
+        "word": "past",
+        "start": 0.984,
+        "end": 1.371
+      },
+      {
+        "word": "your",
+        "start": 1.403,
+        "end": 1.533
+      },
+      {
+        "word": "calories.",
+        "start": 1.622,
+        "end": 2.42
+      },
+      {
+        "word": "Great",
+        "start": 3.159,
+        "end": 3.226
+      },
+      {
+        "word": "job,",
+        "start": 3.327,
+        "end": 3.71
+      },
+      {
+        "word": "genius.",
+        "start": 3.814,
+        "end": 4.598
+      }
+    ]
+  },
+  {
+    "id": "over_02",
+    "trigger": "over_calories",
+    "text": "Stop eating. I'm serious. Close the fridge and walk away.",
+    "file": "over_02.mp3",
+    "duration_s": 5.094,
+    "shouting": true,
+    "words": [
+      {
+        "word": "Stop",
+        "start": 0.402,
+        "end": 0.483
+      },
+      {
+        "word": "eating.",
+        "start": 0.575,
+        "end": 1.207
+      },
+      {
+        "word": "I'm",
+        "start": 1.409,
+        "end": 1.69
+      },
+      {
+        "word": "serious.",
+        "start": 1.791,
+        "end": 2.576
+      },
+      {
+        "word": "Close",
+        "start": 3.079,
+        "end": 3.162
+      },
+      {
+        "word": "the",
+        "start": 3.203,
+        "end": 3.323
+      },
+      {
+        "word": "fridge",
+        "start": 3.393,
+        "end": 3.806
+      },
+      {
+        "word": "and",
+        "start": 3.867,
+        "end": 4.048
+      },
+      {
+        "word": "walk",
+        "start": 4.112,
+        "end": 4.37
+      },
+      {
+        "word": "away.",
+        "start": 4.483,
+        "end": 5.094
+      }
+    ]
+  },
+  {
+    "id": "over_03",
+    "trigger": "over_calories",
+    "text": "Okay, you're done for the day. Tomorrow we fix this mess, little buddy.",
+    "file": "over_03.mp3",
+    "duration_s": 4.65,
+    "shouting": true,
+    "words": [
+      {
+        "word": "Okay,",
+        "start": 0.613,
+        "end": 0.806
+      },
+      {
+        "word": "you're",
+        "start": 0.826,
+        "end": 1.048
+      },
+      {
+        "word": "done",
+        "start": 1.08,
+        "end": 1.209
+      },
+      {
+        "word": "for",
+        "start": 1.269,
+        "end": 1.451
+      },
+      {
+        "word": "the",
+        "start": 1.471,
+        "end": 1.531
+      },
+      {
+        "word": "day.",
+        "start": 1.632,
+        "end": 2.235
+      },
+      {
+        "word": "Tomorrow",
+        "start": 2.59,
+        "end": 2.715
+      },
+      {
+        "word": "we",
+        "start": 2.768,
+        "end": 2.876
+      },
+      {
+        "word": "fix",
+        "start": 2.977,
+        "end": 3.279
+      },
+      {
+        "word": "this",
+        "start": 3.328,
+        "end": 3.521
+      },
+      {
+        "word": "mess,",
+        "start": 3.585,
+        "end": 3.924
+      },
+      {
+        "word": "little",
+        "start": 3.947,
+        "end": 4.085
+      },
+      {
+        "word": "buddy.",
+        "start": 4.153,
+        "end": 4.649
+      }
+    ]
+  },
+  {
+    "id": "menu_breakfast",
+    "trigger": "menu_intro",
+    "text": "Check out my menu for breakfast.",
+    "file": "menu_breakfast.mp3",
+    "duration_s": 2.351,
+    "shouting": false,
+    "words": [
+      {
+        "word": "Check",
+        "start": 0.284,
+        "end": 0.324
+      },
+      {
+        "word": "out",
+        "start": 0.385,
+        "end": 0.567
+      },
+      {
+        "word": "my",
+        "start": 0.649,
+        "end": 0.811
+      },
+      {
+        "word": "menu",
+        "start": 0.892,
+        "end": 1.216
+      },
+      {
+        "word": "for",
+        "start": 1.257,
+        "end": 1.378
+      },
+      {
+        "word": "breakfast.",
+        "start": 1.467,
+        "end": 2.351
+      }
+    ]
+  },
+  {
+    "id": "menu_lunch",
+    "trigger": "menu_intro",
+    "text": "Check out my menu for lunch.",
+    "file": "menu_lunch.mp3",
+    "duration_s": 2.247,
+    "shouting": false,
+    "words": [
+      {
+        "word": "Check",
+        "start": 0.285,
+        "end": 0.326
+      },
+      {
+        "word": "out",
+        "start": 0.366,
+        "end": 0.488
+      },
+      {
+        "word": "my",
+        "start": 0.57,
+        "end": 0.733
+      },
+      {
+        "word": "menu",
+        "start": 0.814,
+        "end": 1.14
+      },
+      {
+        "word": "for",
+        "start": 1.18,
+        "end": 1.303
+      },
+      {
+        "word": "lunch.",
+        "start": 1.425,
+        "end": 2.247
+      }
+    ]
+  },
+  {
+    "id": "menu_dinner",
+    "trigger": "menu_intro",
+    "text": "Check out my menu for dinner.",
+    "file": "menu_dinner.mp3",
+    "duration_s": 2.351,
+    "shouting": false,
+    "words": [
+      {
+        "word": "Check",
+        "start": 0.291,
+        "end": 0.325
+      },
+      {
+        "word": "out",
+        "start": 0.386,
+        "end": 0.569
+      },
+      {
+        "word": "my",
+        "start": 0.65,
+        "end": 0.812
+      },
+      {
+        "word": "menu",
+        "start": 0.91,
+        "end": 1.3
+      },
+      {
+        "word": "for",
+        "start": 1.34,
+        "end": 1.462
+      },
+      {
+        "word": "dinner.",
+        "start": 1.554,
+        "end": 2.351
+      }
+    ]
+  },
+  {
+    "id": "menu_snack",
+    "trigger": "menu_intro",
+    "text": "Check out my menu for snacks. And no, a cookie is not a snack.",
+    "file": "menu_snack.mp3",
+    "duration_s": 5.564,
+    "shouting": false,
+    "words": [
+      {
+        "word": "Check",
+        "start": 0.433,
+        "end": 0.483
+      },
+      {
+        "word": "out",
+        "start": 0.544,
+        "end": 0.725
+      },
+      {
+        "word": "my",
+        "start": 0.778,
+        "end": 0.886
+      },
+      {
+        "word": "menu",
+        "start": 0.982,
+        "end": 1.369
+      },
+      {
+        "word": "for",
+        "start": 1.429,
+        "end": 1.61
+      },
+      {
+        "word": "snacks.",
+        "start": 1.725,
+        "end": 2.818
+      },
+      {
+        "word": "And",
+        "start": 2.841,
+        "end": 3.005
+      },
+      {
+        "word": "no,",
+        "start": 3.139,
+        "end": 3.73
+      },
+      {
+        "word": "a",
+        "start": 3.77,
+        "end": 3.811
+      },
+      {
+        "word": "cookie",
+        "start": 3.88,
+        "end": 4.294
+      },
+      {
+        "word": "is",
+        "start": 4.347,
+        "end": 4.455
+      },
+      {
+        "word": "not",
+        "start": 4.515,
+        "end": 4.696
+      },
+      {
+        "word": "a",
+        "start": 4.737,
+        "end": 4.777
+      },
+      {
+        "word": "snack.",
+        "start": 4.871,
+        "end": 5.564
+      }
+    ]
+  },
+  {
+    "id": "menu_generic",
+    "trigger": "menu_intro",
+    "text": "Here's what you're eating. Don't argue with me.",
+    "file": "menu_generic.mp3",
+    "duration_s": 3.161,
+    "shouting": false,
+    "words": [
+      {
+        "word": "Here's",
+        "start": 0.205,
+        "end": 0.324
+      },
+      {
+        "word": "what",
+        "start": 0.373,
+        "end": 0.567
+      },
+      {
+        "word": "you're",
+        "start": 0.608,
+        "end": 0.81
+      },
+      {
+        "word": "eating.",
+        "start": 0.88,
+        "end": 1.378
+      },
+      {
+        "word": "Don't",
+        "start": 1.52,
+        "end": 2.026
+      },
+      {
+        "word": "argue",
+        "start": 2.094,
+        "end": 2.431
+      },
+      {
+        "word": "with",
+        "start": 2.48,
+        "end": 2.675
+      },
+      {
+        "word": "me.",
+        "start": 2.783,
+        "end": 3.161
+      }
+    ]
+  },
+  {
+    "id": "stats_01",
+    "trigger": "progress_stats",
+    "text": "Let's see how you did. Brace yourself.",
+    "file": "stats_01.mp3",
+    "duration_s": 3.448,
+    "shouting": false,
+    "words": [
+      {
+        "word": "Let's",
+        "start": 0.278,
+        "end": 0.405
+      },
+      {
+        "word": "see",
+        "start": 0.466,
+        "end": 0.648
+      },
+      {
+        "word": "how",
+        "start": 0.708,
+        "end": 0.891
+      },
+      {
+        "word": "you",
+        "start": 0.951,
+        "end": 1.133
+      },
+      {
+        "word": "did.",
+        "start": 1.235,
+        "end": 1.619
+      },
+      {
+        "word": "Brace",
+        "start": 1.794,
+        "end": 2.403
+      },
+      {
+        "word": "yourself.",
+        "start": 2.503,
+        "end": 3.448
+      }
+    ]
+  },
+  {
+    "id": "stats_02",
+    "trigger": "progress_stats",
+    "text": "Check out the numbers. They don't lie, people do.",
+    "file": "stats_02.mp3",
+    "duration_s": 3.553,
+    "shouting": false,
+    "words": [
+      {
+        "word": "Check",
+        "start": 0.202,
+        "end": 0.242
+      },
+      {
+        "word": "out",
+        "start": 0.283,
+        "end": 0.404
+      },
+      {
+        "word": "the",
+        "start": 0.424,
+        "end": 0.485
+      },
+      {
+        "word": "numbers.",
+        "start": 0.556,
+        "end": 1.131
+      },
+      {
+        "word": "They",
+        "start": 1.244,
+        "end": 1.697
+      },
+      {
+        "word": "don't",
+        "start": 1.737,
+        "end": 1.939
+      },
+      {
+        "word": "lie,",
+        "start": 2.04,
+        "end": 2.733
+      },
+      {
+        "word": "people",
+        "start": 2.733,
+        "end": 2.987
+      },
+      {
+        "word": "do.",
+        "start": 3.149,
+        "end": 3.553
+      }
+    ]
+  },
+  {
+    "id": "stats_03",
+    "trigger": "progress_stats",
+    "text": "Here's your report card. Try not to cry.",
+    "file": "stats_03.mp3",
+    "duration_s": 3.161,
+    "shouting": false,
+    "words": [
+      {
+        "word": "Here's",
+        "start": 0.136,
+        "end": 0.243
+      },
+      {
+        "word": "your",
+        "start": 0.276,
+        "end": 0.406
+      },
+      {
+        "word": "report",
+        "start": 0.464,
+        "end": 0.811
+      },
+      {
+        "word": "card.",
+        "start": 0.925,
+        "end": 1.663
+      },
+      {
+        "word": "Try",
+        "start": 1.734,
+        "end": 1.947
+      },
+      {
+        "word": "not",
+        "start": 1.988,
+        "end": 2.11
+      },
+      {
+        "word": "to",
+        "start": 2.164,
+        "end": 2.272
+      },
+      {
+        "word": "cry.",
+        "start": 2.434,
+        "end": 3.161
+      }
+    ]
+  },
+  {
+    "id": "booze_01",
+    "trigger": "friday_booze",
+    "text": "Are you just gonna blow all your gains on booze this weekend? Okay, little buddy!",
+    "file": "booze_01.mp3",
+    "duration_s": 5.878,
+    "shouting": true,
+    "words": [
+      {
+        "word": "Are",
+        "start": 0.074,
+        "end": 0.081
+      },
+      {
+        "word": "you",
+        "start": 0.121,
+        "end": 0.242
+      },
+      {
+        "word": "just",
+        "start": 0.274,
+        "end": 0.403
+      },
+      {
+        "word": "gonna",
+        "start": 0.456,
+        "end": 0.725
+      },
+      {
+        "word": "blow",
+        "start": 0.773,
+        "end": 0.967
+      },
+      {
+        "word": "all",
+        "start": 1.027,
+        "end": 1.208
+      },
+      {
+        "word": "your",
+        "start": 1.241,
+        "end": 1.37
+      },
+      {
+        "word": "gains",
+        "start": 1.477,
+        "end": 2.014
+      },
+      {
+        "word": "on",
+        "start": 2.067,
+        "end": 2.175
+      },
+      {
+        "word": "booze",
+        "start": 2.256,
+        "end": 2.659
+      },
+      {
+        "word": "this",
+        "start": 2.707,
+        "end": 2.9
+      },
+      {
+        "word": "weekend?",
+        "start": 2.981,
+        "end": 3.625
+      },
+      {
+        "word": "Okay,",
+        "start": 4.315,
+        "end": 4.509
+      },
+      {
+        "word": "little",
+        "start": 4.543,
+        "end": 4.75
+      },
+      {
+        "word": "buddy!",
+        "start": 4.831,
+        "end": 5.878
+      }
+    ]
+  },
+  {
+    "id": "booze_02",
+    "trigger": "friday_booze",
+    "text": "Thinking about drinking this weekend and getting bloated like a little bitch?",
+    "file": "booze_02.mp3",
+    "duration_s": 4.989,
+    "shouting": true,
+    "words": [
+      {
+        "word": "Thinking",
+        "start": 0.331,
+        "end": 0.402
+      },
+      {
+        "word": "about",
+        "start": 0.47,
+        "end": 0.805
+      },
+      {
+        "word": "drinking",
+        "start": 0.858,
+        "end": 1.288
+      },
+      {
+        "word": "this",
+        "start": 1.336,
+        "end": 1.529
+      },
+      {
+        "word": "weekend",
+        "start": 1.599,
+        "end": 2.092
+      },
+      {
+        "word": "and",
+        "start": 2.133,
+        "end": 2.253
+      },
+      {
+        "word": "getting",
+        "start": 2.283,
+        "end": 2.495
+      },
+      {
+        "word": "bloated",
+        "start": 2.595,
+        "end": 3.219
+      },
+      {
+        "word": "like",
+        "start": 3.267,
+        "end": 3.46
+      },
+      {
+        "word": "a",
+        "start": 3.501,
+        "end": 3.541
+      },
+      {
+        "word": "little",
+        "start": 3.892,
+        "end": 4.03
+      },
+      {
+        "word": "bitch?",
+        "start": 4.164,
+        "end": 4.995
+      }
+    ]
+  },
+  {
+    "id": "booze_03",
+    "trigger": "friday_booze",
+    "text": "Beer is not a macro, champ. Drink water and stay jacked.",
+    "file": "booze_03.mp3",
+    "duration_s": 5.094,
+    "shouting": true,
+    "words": [
+      {
+        "word": "Beer",
+        "start": 0.271,
+        "end": 0.322
+      },
+      {
+        "word": "is",
+        "start": 0.403,
+        "end": 0.564
+      },
+      {
+        "word": "not",
+        "start": 0.625,
+        "end": 0.806
+      },
+      {
+        "word": "a",
+        "start": 0.846,
+        "end": 0.887
+      },
+      {
+        "word": "macro,",
+        "start": 0.98,
+        "end": 1.532
+      },
+      {
+        "word": "champ.",
+        "start": 1.612,
+        "end": 2.096
+      },
+      {
+        "word": "Drink",
+        "start": 2.608,
+        "end": 2.675
+      },
+      {
+        "word": "water",
+        "start": 2.769,
+        "end": 3.239
+      },
+      {
+        "word": "and",
+        "start": 3.34,
+        "end": 3.642
+      },
+      {
+        "word": "stay",
+        "start": 3.755,
+        "end": 4.207
+      },
+      {
+        "word": "jacked.",
+        "start": 4.368,
+        "end": 5.093
+      }
+    ]
+  },
+  {
+    "id": "booze_04",
+    "trigger": "friday_booze",
+    "text": "Friday night, huh? Your abs say no. Your liver says please stop.",
+    "file": "booze_04.mp3",
+    "duration_s": 6.113,
+    "shouting": true,
+    "words": [
+      {
+        "word": "Friday",
+        "start": 0.333,
+        "end": 0.402
+      },
+      {
+        "word": "night,",
+        "start": 0.47,
+        "end": 1.005
+      },
+      {
+        "word": "huh?",
+        "start": 1.056,
+        "end": 1.522
+      },
+      {
+        "word": "Your",
+        "start": 1.61,
+        "end": 1.674
+      },
+      {
+        "word": "abs",
+        "start": 1.754,
+        "end": 1.996
+      },
+      {
+        "word": "say",
+        "start": 2.076,
+        "end": 2.318
+      },
+      {
+        "word": "no.",
+        "start": 2.506,
+        "end": 3.206
+      },
+      {
+        "word": "Your",
+        "start": 3.206,
+        "end": 3.304
+      },
+      {
+        "word": "liver",
+        "start": 3.371,
+        "end": 3.706
+      },
+      {
+        "word": "says",
+        "start": 3.803,
+        "end": 4.189
+      },
+      {
+        "word": "please",
+        "start": 4.326,
+        "end": 5.154
+      },
+      {
+        "word": "stop.",
+        "start": 5.283,
+        "end": 6.119
+      }
+    ]
+  },
+  {
+    "id": "sig_buddy",
+    "trigger": "catchphrase",
+    "text": "Okay, little buddy!",
+    "file": "sig_buddy.mp3",
+    "duration_s": 1.724,
+    "shouting": true,
+    "words": [
+      {
+        "word": "Okay,",
+        "start": 0.541,
+        "end": 0.738
+      },
+      {
+        "word": "little",
+        "start": 0.772,
+        "end": 0.983
+      },
+      {
+        "word": "buddy!",
+        "start": 1.052,
+        "end": 1.724
+      }
+    ]
+  },
+  {
+    "id": "sig_abs",
+    "trigger": "catchphrase",
+    "text": "Abs are built in the kitchen, bitch!",
+    "file": "sig_abs.mp3",
+    "duration_s": 2.508,
+    "shouting": true,
+    "words": [
+      {
+        "word": "Abs",
+        "start": 0.344,
+        "end": 0.404
+      },
+      {
+        "word": "are",
+        "start": 0.445,
+        "end": 0.566
+      },
+      {
+        "word": "built",
+        "start": 0.607,
+        "end": 0.809
+      },
+      {
+        "word": "in",
+        "start": 0.863,
+        "end": 0.971
+      },
+      {
+        "word": "the",
+        "start": 0.991,
+        "end": 1.052
+      },
+      {
+        "word": "kitchen,",
+        "start": 1.133,
+        "end": 1.861
+      },
+      {
+        "word": "bitch!",
+        "start": 1.955,
+        "end": 2.508
+      }
+    ]
+  },
+  {
+    "id": "sig_macros",
+    "trigger": "catchphrase",
+    "text": "Macros don't lie, people do!",
+    "file": "sig_macros.mp3",
+    "duration_s": 2.769,
+    "shouting": true,
+    "words": [
+      {
+        "word": "Macros",
+        "start": 0.529,
+        "end": 0.652
+      },
+      {
+        "word": "don't",
+        "start": 0.692,
+        "end": 0.896
+      },
+      {
+        "word": "lie,",
+        "start": 1.018,
+        "end": 1.629
+      },
+      {
+        "word": "people",
+        "start": 1.71,
+        "end": 2.199
+      },
+      {
+        "word": "do!",
+        "start": 2.334,
+        "end": 2.769
+      }
+    ]
+  },
+  {
+    "id": "sig_lard",
+    "trigger": "catchphrase",
+    "text": "Tired of being a fat lard?",
+    "file": "sig_lard.mp3",
+    "duration_s": 2.586,
+    "shouting": true,
+    "words": [
+      {
+        "word": "Tired",
+        "start": 0.153,
+        "end": 0.485
+      },
+      {
+        "word": "of",
+        "start": 0.512,
+        "end": 0.566
+      },
+      {
+        "word": "being",
+        "start": 0.633,
+        "end": 0.97
+      },
+      {
+        "word": "a",
+        "start": 1.051,
+        "end": 1.131
+      },
+      {
+        "word": "fat",
+        "start": 1.293,
+        "end": 1.778
+      },
+      {
+        "word": "lard?",
+        "start": 1.899,
+        "end": 2.586
+      }
+    ]
+  },
+  {
+    "id": "weight_down",
+    "trigger": "weight_logged",
+    "text": "Down?! Okay, okay, I see you. Don't get cocky.",
+    "file": "weight_down.mp3",
+    "duration_s": 4.989,
+    "shouting": true,
+    "words": [
+      {
+        "word": "Down?!",
+        "start": 0.474,
+        "end": 0.646
+      },
+      {
+        "word": "Okay,",
+        "start": 0.791,
+        "end": 1.534
+      },
+      {
+        "word": "okay,",
+        "start": 1.647,
+        "end": 2.584
+      },
+      {
+        "word": "I",
+        "start": 2.705,
+        "end": 2.826
+      },
+      {
+        "word": "see",
+        "start": 2.907,
+        "end": 3.149
+      },
+      {
+        "word": "you.",
+        "start": 3.21,
+        "end": 3.472
+      },
+      {
+        "word": "Don't",
+        "start": 3.909,
+        "end": 4.061
+      },
+      {
+        "word": "get",
+        "start": 4.091,
+        "end": 4.182
+      },
+      {
+        "word": "cocky.",
+        "start": 4.279,
+        "end": 4.989
+      }
+    ]
+  },
+  {
+    "id": "weight_same",
+    "trigger": "weight_logged",
+    "text": "No change. Interesting. Are you even trying?",
+    "file": "weight_same.mp3",
+    "duration_s": 5.016,
+    "shouting": true,
+    "words": [
+      {
+        "word": "No",
+        "start": 0.283,
+        "end": 0.323
+      },
+      {
+        "word": "change.",
+        "start": 0.438,
+        "end": 1.777
+      },
+      {
+        "word": "Interesting.",
+        "start": 1.83,
+        "end": 2.504
+      },
+      {
+        "word": "Are",
+        "start": 2.922,
+        "end": 3.013
+      },
+      {
+        "word": "you",
+        "start": 3.073,
+        "end": 3.255
+      },
+      {
+        "word": "even",
+        "start": 3.352,
+        "end": 3.74
+      },
+      {
+        "word": "trying?",
+        "start": 3.878,
+        "end": 5.023
+      }
+    ]
+  },
+  {
+    "id": "weight_up",
+    "trigger": "weight_logged",
+    "text": "Up? Are you kidding me right now? Fix it, bitch!",
+    "file": "weight_up.mp3",
+    "duration_s": 3.997,
+    "shouting": true,
+    "words": [
+      {
+        "word": "Up?",
+        "start": 0.417,
+        "end": 0.565
+      },
+      {
+        "word": "Are",
+        "start": 0.747,
+        "end": 0.917
+      },
+      {
+        "word": "you",
+        "start": 0.958,
+        "end": 1.079
+      },
+      {
+        "word": "kidding",
+        "start": 1.139,
+        "end": 1.563
+      },
+      {
+        "word": "me",
+        "start": 1.617,
+        "end": 1.725
+      },
+      {
+        "word": "right",
+        "start": 1.778,
+        "end": 2.047
+      },
+      {
+        "word": "now?",
+        "start": 2.128,
+        "end": 2.451
+      },
+      {
+        "word": "Fix",
+        "start": 3.048,
+        "end": 3.109
+      },
+      {
+        "word": "it,",
+        "start": 3.163,
+        "end": 3.351
+      },
+      {
+        "word": "bitch!",
+        "start": 3.432,
+        "end": 3.997
+      }
+    ]
+  },
+  {
+    "id": "streak_keep",
+    "trigger": "streak",
+    "text": "Another day in the books. Don't you dare break that streak.",
+    "file": "streak_keep.mp3",
+    "duration_s": 4.127,
+    "shouting": true,
+    "words": [
+      {
+        "word": "Another",
+        "start": 0.333,
+        "end": 0.403
+      },
+      {
+        "word": "day",
+        "start": 0.464,
+        "end": 0.645
+      },
+      {
+        "word": "in",
+        "start": 0.699,
+        "end": 0.807
+      },
+      {
+        "word": "the",
+        "start": 0.827,
+        "end": 0.887
+      },
+      {
+        "word": "books.",
+        "start": 0.981,
+        "end": 1.533
+      },
+      {
+        "word": "Don't",
+        "start": 2.015,
+        "end": 2.111
+      },
+      {
+        "word": "you",
+        "start": 2.171,
+        "end": 2.353
+      },
+      {
+        "word": "dare",
+        "start": 2.449,
+        "end": 2.837
+      },
+      {
+        "word": "break",
+        "start": 2.89,
+        "end": 3.159
+      },
+      {
+        "word": "that",
+        "start": 3.208,
+        "end": 3.401
+      },
+      {
+        "word": "streak.",
+        "start": 3.493,
+        "end": 4.128
+      }
+    ]
+  },
+  {
+    "id": "streak_big",
+    "trigger": "streak",
+    "text": "Look at that streak. Okay, you're not totally hopeless.",
+    "file": "streak_big.mp3",
+    "duration_s": 4.78,
+    "shouting": true,
+    "words": [
+      {
+        "word": "Look",
+        "start": 0.432,
+        "end": 0.483
+      },
+      {
+        "word": "at",
+        "start": 0.536,
+        "end": 0.644
+      },
+      {
+        "word": "that",
+        "start": 0.708,
+        "end": 0.966
+      },
+      {
+        "word": "streak.",
+        "start": 1.093,
+        "end": 1.932
+      },
+      {
+        "word": "Okay,",
+        "start": 2.784,
+        "end": 3.009
+      },
+      {
+        "word": "you're",
+        "start": 3.049,
+        "end": 3.251
+      },
+      {
+        "word": "not",
+        "start": 3.291,
+        "end": 3.412
+      },
+      {
+        "word": "totally",
+        "start": 3.482,
+        "end": 3.975
+      },
+      {
+        "word": "hopeless.",
+        "start": 4.056,
+        "end": 4.78
+      }
+    ]
+  },
+  {
+    "id": "streak_lost",
+    "trigger": "streak",
+    "text": "You broke the streak. Unbelievable. Start over, little buddy.",
+    "file": "streak_lost.mp3",
+    "duration_s": 5.878,
+    "shouting": true,
+    "words": [
+      {
+        "word": "You",
+        "start": 0.212,
+        "end": 0.242
+      },
+      {
+        "word": "broke",
+        "start": 0.336,
+        "end": 0.806
+      },
+      {
+        "word": "the",
+        "start": 0.866,
+        "end": 1.048
+      },
+      {
+        "word": "streak.",
+        "start": 1.163,
+        "end": 2.167
+      },
+      {
+        "word": "Unbelievable.",
+        "start": 2.167,
+        "end": 3.643
+      },
+      {
+        "word": "Start",
+        "start": 4.355,
+        "end": 4.455
+      },
+      {
+        "word": "over,",
+        "start": 4.52,
+        "end": 4.858
+      },
+      {
+        "word": "little",
+        "start": 4.893,
+        "end": 5.1
+      },
+      {
+        "word": "buddy.",
+        "start": 5.181,
+        "end": 5.878
+      }
+    ]
+  },
+  {
+    "id": "catch_sensei",
+    "trigger": "catchphrase",
+    "text": "Bow to your sensei, little buddy. Abs are built in the kitchen!",
+    "file": "catch_sensei.mp3",
+    "duration_s": 4.31,
+    "shouting": true,
+    "words": [
+      {
+        "word": "Bow",
+        "start": 0.206,
+        "end": 0.242
+      },
+      {
+        "word": "to",
+        "start": 0.295,
+        "end": 0.403
+      },
+      {
+        "word": "your",
+        "start": 0.451,
+        "end": 0.645
+      },
+      {
+        "word": "sensei,",
+        "start": 0.753,
+        "end": 1.451
+      },
+      {
+        "word": "little",
+        "start": 1.485,
+        "end": 1.693
+      },
+      {
+        "word": "buddy.",
+        "start": 1.773,
+        "end": 2.257
+      },
+      {
+        "word": "Abs",
+        "start": 2.718,
+        "end": 2.779
+      },
+      {
+        "word": "are",
+        "start": 2.819,
+        "end": 2.94
+      },
+      {
+        "word": "built",
+        "start": 2.993,
+        "end": 3.262
+      },
+      {
+        "word": "in",
+        "start": 3.289,
+        "end": 3.343
+      },
+      {
+        "word": "the",
+        "start": 3.363,
+        "end": 3.423
+      },
+      {
+        "word": "kitchen!",
+        "start": 3.494,
+        "end": 4.31
+      }
+    ]
+  },
+  {
+    "id": "catch_sensei_escalate",
+    "trigger": "catchphrase",
+    "text": "Bow to your sensei, little buddy... I SAID BOW TO YOUR SENSEI, YOU LITTLE BITCH!",
+    "file": "catch_sensei_escalate.mp3",
+    "duration_s": 6.583,
+    "shouting": true,
+    "words": [
+      {
+        "word": "Bow",
+        "start": 0.099,
+        "end": 0.342
+      },
+      {
+        "word": "to",
+        "start": 0.396,
+        "end": 0.505
+      },
+      {
+        "word": "your",
+        "start": 0.537,
+        "end": 0.667
+      },
+      {
+        "word": "sensei,",
+        "start": 0.775,
+        "end": 1.477
+      },
+      {
+        "word": "little",
+        "start": 1.524,
+        "end": 1.801
+      },
+      {
+        "word": "buddy...",
+        "start": 1.869,
+        "end": 2.507
+      },
+      {
+        "word": "I",
+        "start": 3.13,
+        "end": 3.15
+      },
+      {
+        "word": "SAID",
+        "start": 3.311,
+        "end": 3.795
+      },
+      {
+        "word": "BOW",
+        "start": 4.037,
+        "end": 4.44
+      },
+      {
+        "word": "TO",
+        "start": 4.521,
+        "end": 4.682
+      },
+      {
+        "word": "YOUR",
+        "start": 4.714,
+        "end": 4.843
+      },
+      {
+        "word": "SENSEI,",
+        "start": 4.924,
+        "end": 5.488
+      },
+      {
+        "word": "YOU",
+        "start": 5.529,
+        "end": 5.65
+      },
+      {
+        "word": "LITTLE",
+        "start": 5.73,
+        "end": 5.892
+      },
+      {
+        "word": "BITCH!",
+        "start": 6.013,
+        "end": 6.617
+      }
+    ]
+  }
+]

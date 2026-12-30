@@ -28,19 +28,42 @@ struct ManualMealEntryView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
-                        .disabled(name.isEmpty || Double(calories) == nil)
+                        .disabled(!isValid)
                 }
             }
         }
     }
 
+    private var parsedCalories: Double? {
+        guard let c = Double(calories.trimmingCharacters(in: .whitespacesAndNewlines)),
+              c.isFinite, c >= 0, c <= 20_000 else { return nil }
+        return c
+    }
+
+    private func parsedOptionalMacro(_ text: String) -> Double? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty { return 0 }
+        guard let v = Double(trimmed), v.isFinite, v >= 0, v <= 2_000 else { return nil }
+        return v
+    }
+
+    private var isValid: Bool {
+        !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && parsedCalories != nil
+            && parsedOptionalMacro(protein) != nil
+            && parsedOptionalMacro(carbs) != nil
+            && parsedOptionalMacro(fat) != nil
+    }
+
     private func save() {
-        guard let c = Double(calories) else { return }
-        let p = Double(protein) ?? 0
-        let cb = Double(carbs) ?? 0
-        let f = Double(fat) ?? 0
+        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedName.isEmpty,
+              let c = parsedCalories,
+              let p = parsedOptionalMacro(protein),
+              let cb = parsedOptionalMacro(carbs),
+              let f = parsedOptionalMacro(fat) else { return }
         let payload = MealPayload(
-            name: FoodItemNaming.canonicalName(for: name),
+            name: FoodItemNaming.canonicalName(for: trimmedName),
             calories: c,
             proteinG: p,
             carbsG: cb,

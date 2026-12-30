@@ -118,18 +118,40 @@ struct ManualExerciseEntryView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
-                        .disabled(name.isEmpty || Double(calories) == nil)
+                        .disabled(!isValid)
                 }
             }
         }
     }
 
+    private var parsedCalories: Double? {
+        guard let v = Double(calories.trimmingCharacters(in: .whitespacesAndNewlines)),
+              v.isFinite, v > 0, v <= 10_000 else { return nil }
+        return v
+    }
+
+    private var parsedMinutes: Double?? {
+        let trimmed = minutes.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty { return .some(nil) }
+        guard let v = Double(trimmed), v.isFinite, v > 0, v <= 1_440 else { return nil }
+        return .some(v)
+    }
+
+    private var isValid: Bool {
+        !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && parsedCalories != nil
+            && parsedMinutes != nil
+    }
+
     private func save() {
-        guard let burn = Double(calories) else { return }
+        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedName.isEmpty,
+              let burn = parsedCalories,
+              let duration = parsedMinutes else { return }
         let payload = ExercisePayload(
-            name: name,
+            name: trimmedName,
             caloriesBurned: burn,
-            durationMinutes: Double(minutes)
+            durationMinutes: duration
         )
         ExerciseLogging.insert(payload, into: context)
         dismiss()

@@ -115,6 +115,7 @@ enum LarryDrillSergeant {
         "That plate is a cry for help. Count it and move.",
         "Hungry is not an emergency. Put the snack down.",
         "You want the mirror to change? Stop feeding the problem.",
+        "You wanna stop looking like a chud? EAT YOUR PROTEIN!",
     ]
 
     static func shouldRoast(junkOrHeavy: Bool, seed: Int) -> Bool {

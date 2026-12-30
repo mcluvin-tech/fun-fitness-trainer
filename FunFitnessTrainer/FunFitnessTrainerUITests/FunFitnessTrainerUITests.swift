@@ -180,6 +180,69 @@ final class FunFitnessTrainerUITests: XCTestCase {
         }
     }
 
+    func test07_TodayHeroCardAndDetails() throws {
+        let app = launchSeeded()
+        let gauge = app.buttons["todayCalorieGauge"]
+        XCTAssertTrue(gauge.waitForExistence(timeout: 8))
+        XCTAssertTrue(gauge.label.hasPrefix("144 calories eaten"), gauge.label)
+        XCTAssertTrue(gauge.label.contains("remaining"), gauge.label)
+        XCTAssertFalse(app.staticTexts["Daily Progress"].exists)
+
+        let protein = app.buttons["todayMacroProtein"]
+        XCTAssertTrue(protein.exists)
+        XCTAssertTrue(protein.label.hasPrefix("Protein: 12 of "), protein.label)
+        XCTAssertTrue(app.buttons["todayMacroCarbs"].exists)
+        XCTAssertTrue(app.buttons["todayMacroFat"].exists)
+
+        protein.tap()
+        XCTAssertTrue(app.buttons["Why this goal?"].waitForExistence(timeout: 3)
+            || app.staticTexts["Why this goal?"].exists
+            || app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Why this goal?")).firstMatch.exists)
+        protein.tap()
+
+        let diet = app.buttons["todayDietPicker"]
+        XCTAssertEqual(diet.label, "Diet: Balanced")
+        diet.tap()
+        XCTAssertTrue(app.navigationBars["Your diet"].waitForExistence(timeout: 5))
+        let keto = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "Keto")).firstMatch
+        XCTAssertTrue(keto.waitForExistence(timeout: 5))
+        keto.tap()
+        XCTAssertTrue(diet.waitForExistence(timeout: 5))
+        XCTAssertEqual(diet.label, "Diet: Keto")
+
+        app.buttons["todayCalorieExplanation"].tap()
+        XCTAssertTrue(app.navigationBars["Calories"].waitForExistence(timeout: 5))
+        app.navigationBars["Calories"].buttons["Done"].tap()
+
+        let goal = app.buttons["todayGoalWeight"]
+        if !goal.isHittable { app.swipeUp() }
+        XCTAssertTrue(goal.waitForExistence(timeout: 5))
+        goal.tap()
+        XCTAssertTrue(app.staticTexts["Current"].waitForExistence(timeout: 5))
+        app.buttons["Close"].firstMatch.tap()
+    }
+
+    func test08_TodayHeroOverTargetAndEmptyGoal() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITesting", "-UITestingSeeded", "-UITestingTodayOver"]
+        app.launch()
+        let gauge = app.buttons["todayCalorieGauge"]
+        XCTAssertTrue(gauge.waitForExistence(timeout: 8))
+        XCTAssertTrue(gauge.label.hasPrefix("3,120 calories eaten") || gauge.label.hasPrefix("3120 calories eaten"), gauge.label)
+        XCTAssertTrue(gauge.label.contains(" over"), gauge.label)
+        XCTAssertFalse(gauge.label.contains(" remaining"), gauge.label)
+        app.terminate()
+
+        app.launchArguments = ["-UITesting", "-UITestingSeeded", "-UITestingTodayDesign", "-UITestingTodayNoGoal"]
+        app.launch()
+        XCTAssertTrue(gauge.waitForExistence(timeout: 8))
+        let goal = app.buttons["todayGoalWeight"]
+        XCTAssertTrue(goal.waitForExistence(timeout: 5))
+        XCTAssertTrue(goal.label.contains("0 lb to go"), goal.label)
+        goal.tap()
+        XCTAssertTrue(app.staticTexts["Current"].waitForExistence(timeout: 5))
+    }
+
     // 5. Larry Stage Chat: Quick Add chip + Typed message via Send button
     func test05_LarryStageChatAndQuickAdd() throws {
         let app = launchSeeded()

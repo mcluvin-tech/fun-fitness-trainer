@@ -27,6 +27,7 @@
 		B1R2A3N4D5T6H7E8M9E0F1A2 /* Core/Models/BrandTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1R2A3N4D5T6H7E8M9E0F1B3 /* Core/Models/BrandTheme.swift */; };
 		A3E4A6FDC9AA4AFC8743C10C /* Core/Models/Meal.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4718F43831F4B688044B02D /* Core/Models/Meal.swift */; };
 		B034E1B63209478380FB77BF /* Features/Dashboard/MacroRingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2D69C117BD3481DAF87362A /* Features/Dashboard/MacroRingsView.swift */; };
+		A7E1B0070000000000000102 /* Features/Dashboard/TodayHeroCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E1B0070000000000000101 /* Features/Dashboard/TodayHeroCard.swift */; };
 		BA87416CF2E54662AD8E4614 /* App/RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA463CE673FA4C42BF5504DA /* App/RootView.swift */; };
 		B0B068BE860F4E1FA090EA8C /* RuntimeEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 463FBDC1AABF46F6B7562A8B /* RuntimeEnvironment.swift */; };
 		C7813CF28D6B4DABA888C7 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 591AC90218F043668115CC4A /* Assets.xcassets */; };
@@ -91,6 +92,7 @@
 		A7E1B0050000000000000002 /* Core/Services/LarryReactionComposer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E1B0050000000000000001 /* Core/Services/LarryReactionComposer.swift */; };
 		A7E1B0060000000000000002 /* Features/Coach/LarryReactionCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E1B0060000000000000001 /* Features/Coach/LarryReactionCard.swift */; };
 		A7E1B0070000000000000002 /* LarryReactionEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E1B0070000000000000001 /* LarryReactionEngineTests.swift */; };
+		A7E1B0070000000000000202 /* TodayHeroCardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E1B0070000000000000201 /* TodayHeroCardTests.swift */; };
 		F1C4A11E0000000000000002 /* Core/Models/FriendChallenge.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C4A11E0000000000000001 /* Core/Models/FriendChallenge.swift */; };
 		F1C4A11E0000000000000004 /* Core/Services/ProductAnalytics.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C4A11E0000000000000003 /* Core/Services/ProductAnalytics.swift */; };
 		F1C4A11E0000000000000006 /* Core/Services/ChallengeService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C4A11E0000000000000005 /* Core/Services/ChallengeService.swift */; };
@@ -169,6 +171,7 @@
 		M3A4L5P6A7Y8L9O0A1D2B3D4 /* Core/Models/MealPayload.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Models/MealPayload.swift; sourceTree = "<group>"; };
 		EA463CE673FA4C42BF5504DA /* App/RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/RootView.swift; sourceTree = "<group>"; };
 		F2D69C117BD3481DAF87362A /* Features/Dashboard/MacroRingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/Dashboard/MacroRingsView.swift; sourceTree = "<group>"; };
+		A7E1B0070000000000000101 /* Features/Dashboard/TodayHeroCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/Dashboard/TodayHeroCard.swift; sourceTree = "<group>"; };
 		F3889F26F3994084ACCE1424 /* FunFitnessTrainer.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FunFitnessTrainer.entitlements; sourceTree = "<group>"; };
 		FA2BEC1FC84F4A8E803B0761 /* Features/Dashboard/DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/Dashboard/DashboardView.swift; sourceTree = "<group>"; };
 		V0C1E2S3E4R5V6I7C8E9A0B2 /* Core/Services/VoiceCoachService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Services/VoiceCoachService.swift; sourceTree = "<group>"; };
@@ -188,6 +191,7 @@
 		A7E1B0050000000000000001 /* Core/Services/LarryReactionComposer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Services/LarryReactionComposer.swift; sourceTree = "<group>"; };
 		A7E1B0060000000000000001 /* Features/Coach/LarryReactionCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/Coach/LarryReactionCard.swift; sourceTree = "<group>"; };
 		A7E1B0070000000000000001 /* LarryReactionEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LarryReactionEngineTests.swift; sourceTree = "<group>"; };
+		A7E1B0070000000000000201 /* TodayHeroCardTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayHeroCardTests.swift; sourceTree = "<group>"; };
 		F1C4A11E0000000000000001 /* Core/Models/FriendChallenge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Models/FriendChallenge.swift; sourceTree = "<group>"; };
 		F1C4A11E0000000000000003 /* Core/Services/ProductAnalytics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Services/ProductAnalytics.swift; sourceTree = "<group>"; };
 		F1C4A11E0000000000000005 /* Core/Services/ChallengeService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Services/ChallengeService.swift; sourceTree = "<group>"; };
@@ -289,6 +293,7 @@
 				M0E1N2U3V4I5E6W7M8E9N0B1 /* Features/Menu/MenuView.swift */,
 				F1C4A11E0000000000000007 /* Features/Progress/ChallengeFriendView.swift */,
 				F2D69C117BD3481DAF87362A /* Features/Dashboard/MacroRingsView.swift */,
+				A7E1B0070000000000000101 /* Features/Dashboard/TodayHeroCard.swift */,
 				D4CFA00737C0413EB5396B08 /* Features/FoodLog/FoodLogView.swift */,
 				5FFF2C2D49E74D5BA1D4E02F /* Features/FoodLog/CameraCaptureView.swift */,
 				S0C1A2N3C4A5M6E7R8A9O0B1 /* Features/FoodLog/ScanCameraChrome.swift */,
@@ -331,6 +336,7 @@
 				C4L0R1E2A3C4C5U6R7A8C9Y1 /* CalorieAccuracyTests.swift */,
 				B4R4N4D3D5F0O0D4L0O0K1 /* BrandedFoodLookupTests.swift */,
 				A7E1B0070000000000000001 /* LarryReactionEngineTests.swift */,
+				A7E1B0070000000000000201 /* TodayHeroCardTests.swift */,
 				L4R5Y6V0I1C3E4G0A1L2T2 /* LarryVoiceGoalTests.swift */,
 				E0A1L0G2E3V4A5L6T7E8S9T2 /* LoggingAccuracyEvalTests.swift */,
 				E0A1L0G2E3V4F5I6X7T8U9R2 /* Fixtures/logging-eval.json */,
@@ -532,6 +538,7 @@
 				P1H2O3N4E5S6I7G8N9A0B1D2 /* Features/Onboarding/PhoneSignInSheet.swift in Sources */,
 				3335298C4D3241639433212E /* Features/Dashboard/DashboardView.swift in Sources */,
 				B034E1B63209478380FB77BF /* Features/Dashboard/MacroRingsView.swift in Sources */,
+				A7E1B0070000000000000102 /* Features/Dashboard/TodayHeroCard.swift in Sources */,
 				6D9EE987D87E4AE19615E483 /* Features/FoodLog/FoodLogView.swift in Sources */,
 				F3F41B6D1B744F5999101834 /* Features/FoodLog/CameraCaptureView.swift in Sources */,
 				S0C1A2N3C4A5M6E7R8A9O0A1 /* Features/FoodLog/ScanCameraChrome.swift in Sources */,
@@ -565,6 +572,7 @@
 				C4L0R1E2A3C4C5U6R7A8C9Y2 /* CalorieAccuracyTests.swift in Sources */,
 				B4R4N4D3D5F0O0D4L0O0K2 /* BrandedFoodLookupTests.swift in Sources */,
 				A7E1B0070000000000000002 /* LarryReactionEngineTests.swift in Sources */,
+				A7E1B0070000000000000202 /* TodayHeroCardTests.swift in Sources */,
 				L4R5Y6V0I1C3E4G0A1L2T1 /* LarryVoiceGoalTests.swift in Sources */,
 				E0A1L0G2E3V4A5L6T7E8S9T1 /* LoggingAccuracyEvalTests.swift in Sources */,
 				F1C4A11E000000000000000A /* FriendChallengeTests.swift in Sources */,

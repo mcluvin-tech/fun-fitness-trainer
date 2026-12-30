@@ -87,6 +87,23 @@ struct FunFitnessTrainerApp: App {
         ctx.insert(Meal(name: "Greek Yogurt Bowl", calories: 340, proteinG: 28, carbsG: 36, fatG: 8, loggedAt: yesterday, isEstimate: false))
         ctx.insert(Meal(name: "Turkey Sandwich", calories: 480, proteinG: 34, carbsG: 44, fatG: 16, loggedAt: yesterday, isEstimate: false))
         ctx.insert(Meal(name: "2 Eggs", calories: 144, proteinG: 12, carbsG: 1, fatG: 10, loggedAt: Date(), isEstimate: false))
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        if args.contains("-UITesting") && (args.contains("-UITestingTodayDesign") || args.contains("-UITestingTodayOver")) {
+            settings.weightKg = GoalWeightMath.kilograms(fromLb: 180)
+            settings.startingWeightKg = settings.weightKg
+            settings.goalWeightKg = args.contains("-UITestingTodayNoGoal") ? nil : GoalWeightMath.kilograms(fromLb: 170)
+            if args.contains("-UITestingTodayOver") {
+                ctx.insert(Meal(name: "Large Dinner", calories: 2976, proteinG: 178, carbsG: 260, fatG: 98, loggedAt: Date(), isEstimate: false, nutritionSource: MacroTrackingEngine.NutritionSource.userProvided.rawValue))
+            } else {
+                for meal in (try? ctx.fetch(FetchDescriptor<Meal>())) ?? [] where Calendar.current.isDateInToday(meal.loggedAt) {
+                    ctx.delete(meal)
+                }
+                ctx.insert(Meal(name: "Crunchy Roasted Edamame", calories: 120, proteinG: 14, carbsG: 8, fatG: 5, loggedAt: Date(), isEstimate: false, nutritionSource: MacroTrackingEngine.NutritionSource.userProvided.rawValue))
+            }
+            UserDefaults.standard.set(GoalPopupGate.dayKey(Date()), forKey: "goalPopupLastShownDay")
+        }
+        #endif
         try? ctx.save()
             }
     }

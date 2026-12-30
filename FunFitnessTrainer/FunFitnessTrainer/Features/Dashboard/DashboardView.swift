@@ -101,13 +101,7 @@ struct DashboardView: View {
 
                     ScrollView {
                         VStack(spacing: 18) {
-                            if let settings = settingsList.first {
-                                GoalWeightCard(snapshot: settings.goalSnapshot) {
-                                    showGoalSheet = true
-                                }
-                            }
-                            dailyStatusStory
-                            macroSection
+                            todayHeroCard
                             logSection
                             larryCoachStrip
                                 .padding(.bottom, 24)
@@ -386,76 +380,40 @@ struct DashboardView: View {
         .padding(.bottom, 4)
     }
 
-    // MARK: - Daily status story
+    // MARK: - Today hero
 
-    @ViewBuilder
-    private var dailyStatusStory: some View {
-        if let goal = displayGoal, let rem = remaining {
-            let eaten = MacroTrackingEngine.displayCalories(consumed.calories)
-            let remainingCal = MacroTrackingEngine.displayCalories(max(rem.calories, 0))
-            let over = rem.calories < 0
-            let pace = DaySummaryService.dailyPaceLine(
+    private var todayHeroCard: some View {
+        let goal = displayGoal
+        let pace = goal.map {
+            DaySummaryService.dailyPaceLine(
                 consumed: consumed,
-                goal: goal,
+                goal: $0,
                 logIsEmpty: todayLogItems.isEmpty
             )
-
-            VStack(alignment: .leading, spacing: 8) {
-                Button(action: openCalorieExplanation) {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text("\(eaten)")
-                            .font(BrandTheme.typeHero)
-                            .foregroundStyle(BrandTheme.homePrimaryText)
-                            .contentTransition(.numericText())
-                            .animation(.spring(response: 0.5, dampingFraction: 0.85), value: eaten)
-                        Text("cal eaten")
-                            .font(.title3.weight(.medium))
-                            .foregroundStyle(BrandTheme.homeSecondaryText)
-                        Spacer(minLength: 8)
-                        Text(over
-                              ? "\(MacroTrackingEngine.displayCalories(-rem.calories)) over"
-                              : "\(remainingCal.formatted()) remaining")
-                            .font(.subheadline.weight(.semibold).monospacedDigit())
-                            .foregroundStyle(over ? BrandTheme.magenta : BrandTheme.homeSecondaryText)
-                    }
+        } ?? ""
+        return TodayHeroCard(
+            consumed: consumed,
+            goal: goal,
+            pace: pace,
+            settings: settingsList.first,
+            pulseKind: pulseKind,
+            onDiet: { showDietPicker = true },
+            onExplain: { kind in
+                if kind == .calories {
+                    openCalorieExplanation()
+                    return
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("\(eaten) calories eaten, \(over ? "\(MacroTrackingEngine.displayCalories(-rem.calories)) over" : "\(remainingCal) remaining"). \(pace)")
-                .accessibilityHint("Shows why this calorie goal is set, and lets you lower it slightly")
-
-                HStack(spacing: 8) {
-                    if let settings = settingsList.first {
-                        Button {
-                            showDietPicker = true
-                        } label: {
-                            Label(
-                                settings.hasChosenDiet ? settings.dietStyle.displayName : "Choose a diet",
-                                systemImage: settings.dietStyle.symbolName
-                            )
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(BrandTheme.teal)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 5)
-                            .background(BrandTheme.teal.opacity(0.16), in: Capsule())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(settings.hasChosenDiet ? "Diet: \(settings.dietStyle.displayName)" : "Choose a diet")
-                    }
-
-                    Button(action: openCalorieExplanation) {
-                        Text("Why \(Int(goal.calories.rounded())) cal")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(BrandTheme.magenta)
-                    }
-                    .buttonStyle(.plain)
-                }
-
-                Text(pace)
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(BrandTheme.teal.opacity(0.95))
-            }
-            .padding(.horizontal, 4)
-        }
+                guard let settings = settingsList.first, let goal else { return }
+                macroExplanation = GoalCalculator.explanation(
+                    for: kind,
+                    settings: settings,
+                    exerciseCalorieBonus: exerciseBurned,
+                    displayedGoal: goal
+                )
+            },
+            onFocusChange: { focusedMacroKind = $0 },
+            onGoal: { showGoalSheet = true }
+        )
     }
 
     // MARK: - Macros
@@ -468,34 +426,6 @@ struct DashboardView: View {
             exerciseCalorieBonus: exerciseBurned,
             displayedGoal: displayGoal
         )
-    }
-
-    @ViewBuilder
-    private var macroSection: some View {
-        if let goal = displayGoal {
-            MacroRingsView(
-                consumed: consumed,
-                goal: goal,
-                onExplainGoal: { kind in
-                    guard let settings = settingsList.first else { return }
-                    macroExplanation = GoalCalculator.explanation(
-                        for: kind,
-                        settings: settings,
-                        exerciseCalorieBonus: exerciseBurned,
-                        displayedGoal: goal
-                    )
-                },
-                interactiveFocus: true,
-                onFocusChange: { focusedMacroKind = $0 },
-                pulseKind: pulseKind
-            )
-        } else {
-            Text("Finish onboarding to set your macro targets.")
-                .font(.subheadline)
-                .foregroundStyle(BrandTheme.homeSecondaryText)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 24)
-        }
     }
 
     // MARK: - Today's log

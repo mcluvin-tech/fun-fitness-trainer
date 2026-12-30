@@ -5,43 +5,42 @@ struct GoalWeightCard: View {
     var snapshot: GoalWeightSnapshot
     var onTap: () -> Void
 
+    private let muted = Color(red: 185 / 255, green: 175 / 255, blue: 200 / 255)
+    private let pink = Color(red: 1, green: 20 / 255, blue: 147 / 255)
+
     var body: some View {
         Button(action: onTap) {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 10) {
-                    LarryAvatarView(portrait: .happy, size: 36)
+                    LarryAvatarView(portrait: .happy, size: 34)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("GOAL WEIGHT")
-                            .font(.caption2.weight(.heavy))
-                            .foregroundStyle(BrandTheme.teal)
+                            .font(.system(size: 11.5, weight: .black))
+                            .tracking(0.9)
+                            .foregroundStyle(Color(red: 0, green: 229 / 255, blue: 1))
                         Text(tagline)
-                            .font(.caption.weight(.semibold))
+                            .font(.system(size: 14.5, weight: .bold))
                             .foregroundStyle(BrandTheme.homePrimaryText)
                             .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 0)
                 }
-                HStack(alignment: .firstTextBaseline) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("\(snapshot.displayCurrent)")
-                            .font(.system(size: 34, weight: .heavy, design: .rounded))
-                            .foregroundStyle(BrandTheme.homePrimaryText)
-                        Text("NOW \(snapshot.unitLabel)")
-                            .font(.caption2.weight(.bold))
-                            .foregroundStyle(BrandTheme.homeTertiaryText)
-                    }
-                    Spacer()
-                    VStack(alignment: .trailing, spacing: 2) {
-                        Text("\(snapshot.displayToGo) \(snapshot.unitLabel) to go")
-                            .font(.subheadline.weight(.heavy))
-                            .foregroundStyle(BrandTheme.magenta)
-                        Text("\(snapshot.displayGoal) \(snapshot.unitLabel) GOAL")
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(BrandTheme.teal)
-                    }
+                HStack(alignment: .center, spacing: 8) {
+                    weightStat(snapshot.displayCurrent, label: "NOW", color: .white, alignment: .leading)
+                    Spacer(minLength: 0)
+                    Text("\(snapshot.displayToGo) \(snapshot.unitLabel) to go")
+                        .font(.system(size: 14, weight: .black))
+                        .foregroundStyle(Color(red: 1, green: 80 / 255, blue: 176 / 255))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .background(pink.opacity(0.15), in: Capsule())
+                        .overlay(Capsule().strokeBorder(pink.opacity(0.35), lineWidth: 1))
+                    Spacer(minLength: 0)
+                    weightStat(snapshot.displayGoal, label: "GOAL", color: Color(red: 0, green: 229 / 255, blue: 1), alignment: .trailing)
                 }
-                ProgressView(value: snapshot.progress)
-                    .tint(BrandTheme.teal)
                 if let date = snapshot.targetDate {
                     Text(GoalWeightMath.countdown(
                         eventName: snapshot.eventName,
@@ -51,10 +50,34 @@ struct GoalWeightCard: View {
                     .foregroundStyle(BrandTheme.homeSecondaryText)
                 }
             }
-            .padding(14)
-            .background(BrandTheme.homeCardSolid, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .padding(.horizontal, 18)
+            .padding(.vertical, 14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(red: 14 / 255, green: 7 / 255, blue: 25 / 255).opacity(0.42))
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("todayGoalWeight")
+    }
+
+    private func weightStat(_ value: Int, label: String, color: Color, alignment: HorizontalAlignment) -> some View {
+        VStack(alignment: alignment, spacing: 3) {
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text("\(value)")
+                    .font(.system(size: 27, weight: .black))
+                    .tracking(-0.5)
+                    .foregroundStyle(color)
+                Text(snapshot.unitLabel)
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(muted)
+            }
+            Text(label)
+                .font(.system(size: 11, weight: .heavy))
+                .tracking(0.5)
+                .foregroundStyle(muted)
+        }
+        .fixedSize(horizontal: true, vertical: false)
+        .accessibilityElement(children: .combine)
     }
 
     private var tagline: String {

@@ -99,3 +99,44 @@ final class GoalPopupGateTests: XCTestCase {
         XCTAssertEqual(GoalWeightSetupMath.pacePerWeek(current: 198, goal: 180, days: 0), 0, accuracy: 0.001)
     }
 }
+
+final class LarryHangRegressionTests: XCTestCase {
+    func testVoiceHandoffIsAcceptedWhileThinking() {
+        XCTAssertTrue(
+            LarrySendGate.canAccept(
+                text: "what else should I eat for breakfast today",
+                isLoading: false,
+                isThinking: true,
+                continuingVoiceTurn: true
+            )
+        )
+    }
+
+    func testTypedSendStaysBlockedWhileThinking() {
+        XCTAssertFalse(
+            LarrySendGate.canAccept(
+                text: "what else should I eat for breakfast today",
+                isLoading: false,
+                isThinking: true,
+                continuingVoiceTurn: false
+            )
+        )
+    }
+
+    func testBreakfastSuggestionQuestionIsAnOpenMealAsk() {
+        XCTAssertTrue(TrainerService.isOpenMealAsk("what else should I eat for breakfast today"))
+        let pack = TrainerService.mealSuggestionPack(
+            remaining: MacroTotals(calories: 1800, proteinG: 140, carbsG: 160, fatG: 50),
+            goal: MacroGoalPayload(calories: 2200, proteinG: 160, carbsG: 200, fatG: 70),
+            utterance: "what else should I eat for breakfast today"
+        )
+        XCTAssertFalse(pack.spoken.isEmpty)
+        XCTAssertFalse(pack.plates.isEmpty)
+    }
+
+    func testThinkingFallbackCopyHasNoEmDashAndOffersRetry() {
+        XCTAssertFalse(LarryThinkingFallback.line.contains("\u{2014}"))
+        XCTAssertTrue(LarryThinkingFallback.line.localizedCaseInsensitiveContains("retry"))
+        XCTAssertEqual(LarryThinkingFallback.timeoutSeconds, 24)
+    }
+}

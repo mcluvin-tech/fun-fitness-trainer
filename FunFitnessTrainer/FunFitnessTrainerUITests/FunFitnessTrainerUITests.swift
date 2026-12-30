@@ -239,3 +239,35 @@ final class FunFitnessTrainerUITests: XCTestCase {
         }
     }
 }
+
+final class LarrySuggestionUITests: XCTestCase {
+    func testTypedBreakfastSuggestionDoesNotStayOnThinking() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITesting", "-UITestingSeeded"]
+        app.launch()
+        let larryTab = app.buttons["Larry"]
+        XCTAssertTrue(larryTab.waitForExistence(timeout: 8))
+        larryTab.tap()
+        let kbBtn = app.buttons["Type a message"]
+        XCTAssertTrue(kbBtn.waitForExistence(timeout: 6))
+        kbBtn.tap()
+        let field = app.textViews["larryMessageField"].exists ? app.textViews["larryMessageField"] : app.textFields["larryMessageField"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("what else should I eat for breakfast today")
+        let sendBtn = app.buttons["larrySendButton"]
+        XCTAssertTrue(sendBtn.waitForExistence(timeout: 3))
+        sendBtn.tap()
+        XCTAssertTrue(app.staticTexts["You: what else should I eat for breakfast today"].waitForExistence(timeout: 6))
+        let thinking = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "Give me a second")).firstMatch
+        let plate = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "Log this")).firstMatch
+        let deadline = Date().addingTimeInterval(12)
+        while Date() < deadline && !plate.exists {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.4))
+        }
+        let texts = app.staticTexts.allElementsBoundByIndex.prefix(30).map(\.label)
+        print("SUGGESTION_TEXTS: \(texts)")
+        XCTAssertTrue(plate.exists, "Breakfast suggestions should appear. Visible: \(texts)")
+        XCTAssertFalse(thinking.exists, "Thinking bubble should be gone. Visible: \(texts)")
+    }
+}

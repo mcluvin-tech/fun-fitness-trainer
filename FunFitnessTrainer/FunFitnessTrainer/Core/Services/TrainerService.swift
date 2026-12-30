@@ -328,7 +328,7 @@ enum TrainerService {
             "context": context,
         ]
 
-        let data = try await SupabaseService.shared.invokeFunction(name: "trainer-chat", body: body, retries: 1)
+        let data = try await SupabaseService.shared.invokeFunction(name: "trainer-chat", body: body, timeout: 22, retries: 0)
         var response = try parseChatResponse(data)
         if response.clear_todays_log == true {
             return TrainerChatResponse(
@@ -1430,4 +1430,27 @@ enum TrainerService {
         }
         return "Fine. You're logging. Don't get comfortable. Macros don't lie."
     }
+}
+
+/// Decides whether Larry should accept a new user message.
+/// Voice input switches the screen to thinking before the transcript is handed off,
+/// so that handoff must still be accepted. A second typed send while thinking stays blocked.
+enum LarrySendGate {
+    static func canAccept(
+        text: String,
+        isLoading: Bool,
+        isThinking: Bool,
+        continuingVoiceTurn: Bool
+    ) -> Bool {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return false }
+        if isLoading { return false }
+        if isThinking && !continuingVoiceTurn { return false }
+        return true
+    }
+}
+
+enum LarryThinkingFallback {
+    static let line = "I lost the thread for a second. Tap Retry and ask me again."
+    static let timeoutSeconds: TimeInterval = 24
 }

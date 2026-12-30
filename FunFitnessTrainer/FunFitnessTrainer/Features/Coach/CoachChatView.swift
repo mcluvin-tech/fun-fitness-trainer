@@ -381,6 +381,13 @@ struct CoachChatView: View {
             }
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
+            .mask(
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 14)
+                    Color.black
+                }
+            )
             .onAppear {
                 proxy.scrollTo("threadBottom", anchor: .bottom)
             }

@@ -322,7 +322,7 @@ struct OnboardingView: View {
                     .foregroundStyle(BrandTheme.homeSecondaryText)
 
                 if inferredGoalType == .maintain {
-                    Text("Maintaining — calories stay at maintenance.")
+                    Text("Maintaining. Calories stay at maintenance.")
                         .font(.subheadline)
                         .foregroundStyle(BrandTheme.homeSecondaryText)
                 } else {
@@ -453,7 +453,7 @@ struct OnboardingView: View {
             }
 
             if inferredGoalType == .maintain {
-                Text("Current and goal weight are close — we'll use maintenance calories.")
+                Text("Current and goal weight are close, so we'll use maintenance calories.")
                     .font(OnboardingType.font(13, weight: .regular, relativeTo: .footnote))
                     .foregroundStyle(BrandTheme.homeSecondaryText)
                     .fixedSize(horizontal: false, vertical: true)

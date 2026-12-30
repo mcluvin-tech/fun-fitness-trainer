@@ -477,7 +477,7 @@ struct MenuView: View {
 
     private var progressSubtitle: String {
         if !progressPhotos.hasBaseline {
-            return "Optional day-one photo — skip anytime"
+            return "Optional day-one photo. Skip anytime."
         }
         if !progressPhotos.hasPhotoThisWeek() {
             return "No photo this week yet"
@@ -509,7 +509,7 @@ struct ProgressPhotosView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    Text("Optional. Day one lives on this phone so you can see the work — skip it if you want.")
+                    Text("Optional. Day one lives on this phone so you can see the work. Skip it if you want.")
                         .font(.subheadline)
                         .foregroundStyle(BrandTheme.homeSecondaryText)
 

@@ -321,7 +321,7 @@ final class SupabaseService: ObservableObject {
         switch error.code {
         case NSURLErrorCannotFindHost, NSURLErrorDNSLookupFailed:
             return APIError.serverMessage(
-                "Can't find Supabase host \(hostLabel). Check SUPABASE_URL in Secrets.plist — the project may be deleted or the URL mistyped."
+                "Can't find Supabase host \(hostLabel). Check SUPABASE_URL in Secrets.plist. The project may be deleted or the URL mistyped."
             )
         case NSURLErrorNetworkConnectionLost, NSURLErrorCannotConnectToHost, NSURLErrorTimedOut, NSURLErrorNotConnectedToInternet:
             return APIError.serverMessage(

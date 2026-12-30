@@ -40,6 +40,17 @@
                ReferencedContainer = "container:FunFitnessTrainer.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "U1I2T3E4S5T6T7A8R9G0E1T1"
+               BuildableName = "FunFitnessTrainerUITests.xctest"
+               BlueprintName = "FunFitnessTrainerUITests"
+               ReferencedContainer = "container:FunFitnessTrainer.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

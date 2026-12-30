@@ -9,6 +9,9 @@ struct FunFitnessTrainerApp: App {
 
     init() {
         UNUserNotificationCenter.current().delegate = LarryNotificationDelegate.shared
+        if ProcessInfo.processInfo.arguments.contains("-UITestingSeeded") {
+            Self.seedUITestDataIfNeeded()
+        }
     }
 
     var body: some Scene {
@@ -26,11 +29,18 @@ struct FunFitnessTrainerApp: App {
                     }
                 }
                 .task {
+                    let args = ProcessInfo.processInfo.arguments
+                    if args.contains("-UITesting") {
+                        if args.contains("-UITestingSeeded") {
+                            Self.seedUITestDataIfNeeded()
+                        }
+                        return
+                    }
                     if appState.hasCompletedOnboarding {
                         TrackingCycleService.ensureStarted()
                         await LarryFridayReminder.requestPermissionIfNeeded()
                         #if DEBUG
-                        if ProcessInfo.processInfo.arguments.contains("-larryFridayPreview") {
+                        if args.contains("-larryFridayPreview") {
                             LarryFridayReminder.schedulePreview(in: 10)
                         }
                         #endif
@@ -38,7 +48,7 @@ struct FunFitnessTrainerApp: App {
                     await HealthKitService.shared.bootstrapIfConnected()
                 }
                 .onChange(of: appState.hasCompletedOnboarding) { _, done in
-                    guard done else { return }
+                    guard done, !ProcessInfo.processInfo.arguments.contains("-UITesting") else { return }
                     Task { await LarryFridayReminder.requestPermissionIfNeeded() }
                 }
                 .onChange(of: scenePhase) { _, phase in
@@ -50,6 +60,35 @@ struct FunFitnessTrainerApp: App {
                     }
                 }
         }
+    }
+
+    private static func seedUITestDataIfNeeded() {
+        MainActor.assumeIsolated {
+        let ctx = PersistenceController.shared.container.mainContext
+        let existingSettings = (try? ctx.fetch(FetchDescriptor<UserSettings>())) ?? []
+        guard existingSettings.isEmpty else { return }
+        let settings = UserSettings(
+            sex: .male,
+            age: 30,
+            heightCm: 180,
+            weightKg: 82,
+            goalWeightKg: 77,
+            weeklyLbChangeTarget: -1.0,
+            usesImperialUnits: true,
+            activity: .moderate,
+            goalType: .lose,
+            dietStyle: .balanced
+        )
+        ctx.insert(settings)
+        let goal = DailyGoal(date: Date(), calories: 2200, proteinG: 180, carbsG: 210, fatG: 65)
+        ctx.insert(goal)
+        let cal = Calendar.current
+        let yesterday = cal.date(byAdding: .day, value: -1, to: Date()) ?? Date()
+        ctx.insert(Meal(name: "Greek Yogurt Bowl", calories: 340, proteinG: 28, carbsG: 36, fatG: 8, loggedAt: yesterday, isEstimate: false))
+        ctx.insert(Meal(name: "Turkey Sandwich", calories: 480, proteinG: 34, carbsG: 44, fatG: 16, loggedAt: yesterday, isEstimate: false))
+        ctx.insert(Meal(name: "2 Eggs", calories: 144, proteinG: 12, carbsG: 1, fatG: 10, loggedAt: Date(), isEstimate: false))
+        try? ctx.save()
+            }
     }
 }
 
@@ -108,8 +147,11 @@ final class AppState: ObservableObject {
     }
 
     init() {
-        if ProcessInfo.processInfo.arguments.contains("-resetOnboarding") {
+        let args = ProcessInfo.processInfo.arguments
+        if args.contains("-resetOnboarding") || args.contains("-UITestingOnboarding") {
             UserDefaults.standard.set(false, forKey: "hasCompletedOnboarding")
+        } else if args.contains("-UITestingSeeded") {
+            UserDefaults.standard.set(true, forKey: "hasCompletedOnboarding")
         }
         hasCompletedOnboarding = UserDefaults.standard.bool(forKey: "hasCompletedOnboarding")
         pendingChallengeToken = UserDefaults.standard.string(forKey: Self.pendingChallengeTokenKey)

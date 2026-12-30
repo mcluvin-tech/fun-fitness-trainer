@@ -96,6 +96,7 @@
 		F1C4A11E0000000000000006 /* Core/Services/ChallengeService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C4A11E0000000000000005 /* Core/Services/ChallengeService.swift */; };
 		F1C4A11E0000000000000008 /* Features/Progress/ChallengeFriendView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C4A11E0000000000000007 /* Features/Progress/ChallengeFriendView.swift */; };
 		F1C4A11E000000000000000A /* FriendChallengeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C4A11E0000000000000009 /* FriendChallengeTests.swift */; };
+		U1I2T3E4S5T6F7I8L9E0B1A1 /* FunFitnessTrainerUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = U1I2T3E4S5T6F7I8L9E0R1A1 /* FunFitnessTrainerUITests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -193,6 +194,8 @@
 		F1C4A11E0000000000000007 /* Features/Progress/ChallengeFriendView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/Progress/ChallengeFriendView.swift; sourceTree = "<group>"; };
 		F1C4A11E0000000000000009 /* FriendChallengeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendChallengeTests.swift; sourceTree = "<group>"; };
 		T0E1S2T3B4U5N6D7L8E9F0C1 /* FunFitnessTrainerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FunFitnessTrainerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		U1I2T3E4S5T6F7I8L9E0R1A1 /* FunFitnessTrainerUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FunFitnessTrainerUITests.swift; sourceTree = "<group>"; };
+		U1I2T3E4S5T6P7R8O9D0U1C1 /* FunFitnessTrainerUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FunFitnessTrainerUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -204,6 +207,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		T0E1S2T3B4U5N6D7L8E9F0F1 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		U1I2T3E4S5T6F7R8A9M0E1W1 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -309,6 +319,7 @@
 			children = (
 				6B9C0E8B1B78448D8854C63D /* FunFitnessTrainer */,
 				T0E1S2T3B4U5N6D7L8E9F0K1 /* FunFitnessTrainerTests */,
+				U1I2T3E4S5T6G7R8O9U0P1A1 /* FunFitnessTrainerUITests */,
 				E9EBE7C3B5854F1582AFEDBE /* Products */,
 			);
 			sourceTree = "<group>";
@@ -333,8 +344,17 @@
 			children = (
 				6457A11AD64D4422BD0954F0 /* FunFitnessTrainer.app */,
 				T0E1S2T3B4U5N6D7L8E9F0C1 /* FunFitnessTrainerTests.xctest */,
+				U1I2T3E4S5T6P7R8O9D0U1C1 /* FunFitnessTrainerUITests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		U1I2T3E4S5T6G7R8O9U0P1A1 /* FunFitnessTrainerUITests */ = {
+			isa = PBXGroup;
+			children = (
+				U1I2T3E4S5T6F7I8L9E0R1A1 /* FunFitnessTrainerUITests.swift */,
+			);
+			path = FunFitnessTrainerUITests;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -375,6 +395,24 @@
 			productReference = T0E1S2T3B4U5N6D7L8E9F0C1 /* FunFitnessTrainerTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		U1I2T3E4S5T6T7A8R9G0E1T1 /* FunFitnessTrainerUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = U1I2T3E4S5T6C7F8G9L0I1S1 /* Build configuration list for PBXNativeTarget "FunFitnessTrainerUITests" */;
+			buildPhases = (
+				U1I2T3E4S5T6S7O8U9R0C1E1 /* Sources */,
+				U1I2T3E4S5T6F7R8A9M0E1W1 /* Frameworks */,
+				U1I2T3E4S5T6R7E8S9O0U1R1 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				U1I2T3E4S5T6D7E8P9E0N1D1 /* PBXTargetDependency */,
+			);
+			name = FunFitnessTrainerUITests;
+			productName = FunFitnessTrainerUITests;
+			productReference = U1I2T3E4S5T6P7R8O9D0U1C1 /* FunFitnessTrainerUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -400,6 +438,7 @@
 			targets = (
 				BD4AFEE8B3F049D5AD2D6FF4 /* FunFitnessTrainer */,
 				T0E1S2T3B4U5N6D7L8E9F0D1 /* FunFitnessTrainerTests */,
+				U1I2T3E4S5T6T7A8R9G0E1T1 /* FunFitnessTrainerUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -420,6 +459,13 @@
 			buildActionMask = 2147483647;
 			files = (
 				E0A1L0G2E3V4F5I6X7T8U9R1 /* Fixtures/logging-eval.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		U1I2T3E4S5T6R7E8S9O0U1R1 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -525,6 +571,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		U1I2T3E4S5T6S7O8U9R0C1E1 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				U1I2T3E4S5T6F7I8L9E0B1A1 /* FunFitnessTrainerUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -533,10 +587,22 @@
 			target = BD4AFEE8B3F049D5AD2D6FF4 /* FunFitnessTrainer */;
 			targetProxy = T0E1S2T3B4U5N6D7L8E9F0L1 /* PBXContainerItemProxy */;
 		};
+		U1I2T3E4S5T6D7E8P9E0N1D1 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = BD4AFEE8B3F049D5AD2D6FF4 /* FunFitnessTrainer */;
+			targetProxy = U1I2T3E4S5T6P7R8O9X0Y1A1 /* PBXContainerItemProxy */;
+		};
 /* End PBXTargetDependency section */
 
 /* Begin PBXContainerItemProxy section */
 		T0E1S2T3B4U5N6D7L8E9F0L1 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2371D76E241840E6A35D115C /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = BD4AFEE8B3F049D5AD2D6FF4;
+			remoteInfo = FunFitnessTrainer;
+		};
+		U1I2T3E4S5T6P7R8O9X0Y1A1 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 2371D76E241840E6A35D115C /* Project object */;
 			proxyType = 1;
@@ -663,6 +729,44 @@
 			};
 			name = Release;
 		};
+		U1I2T3E4S5T6C7F8G9D0E1B1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 3WNFLLTU4W;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.lukeeidsvold.funfitnesstrainer.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = FunFitnessTrainer;
+			};
+			name = Debug;
+		};
+		U1I2T3E4S5T6C7F8G9R0E1L1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 3WNFLLTU4W;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.lukeeidsvold.funfitnesstrainer.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = FunFitnessTrainer;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -689,6 +793,15 @@
 			buildConfigurations = (
 				T0E1S2T3B4U5N6D7L8E9F0H1 /* Debug */,
 				T0E1S2T3B4U5N6D7L8E9F0I1 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		U1I2T3E4S5T6C7F8G9L0I1S1 /* Build configuration list for PBXNativeTarget "FunFitnessTrainerUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				U1I2T3E4S5T6C7F8G9D0E1B1 /* Debug */,
+				U1I2T3E4S5T6C7F8G9R0E1L1 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

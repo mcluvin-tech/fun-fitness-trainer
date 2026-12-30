@@ -1,0 +1,238 @@
+import XCTest
+
+final class FunFitnessTrainerUITests: XCTestCase {
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+    }
+
+    private func launchSeeded() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITesting", "-UITestingSeeded"]
+        app.launch()
+        return app
+    }
+
+    private func launchOnboarding() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITesting", "-UITestingOnboarding"]
+        app.launch()
+        return app
+    }
+
+    // 1. Full 6-step Onboarding journey
+    func test01_FullOnboardingFlow() throws {
+        let app = launchOnboarding()
+        XCTAssertTrue(app.buttons.firstMatch.waitForExistence(timeout: 8))
+
+        for _ in 0..<8 {
+            if app.buttons["Today"].exists && app.buttons["Progress"].exists {
+                break
+            }
+            let nextCandidates = ["Get Started", "Continue", "Next", "Skip for now", "Start training", "Finish", "Done"]
+            var tapped = false
+            for label in nextCandidates {
+                let btn = app.buttons[label]
+                if btn.exists && btn.isHittable {
+                    btn.tap()
+                    tapped = true
+                    break
+                }
+            }
+            if !tapped {
+                let buttons = app.buttons.allElementsBoundByIndex.filter { $0.isHittable && $0.label != "Back" }
+                if let last = buttons.last {
+                    last.tap()
+                }
+            }
+            usleep(400_000)
+        }
+
+        let arrived = app.buttons["Today"].waitForExistence(timeout: 6)
+            || app.buttons["Talk to Larry"].waitForExistence(timeout: 6)
+        XCTAssertTrue(arrived, "Expected to finish onboarding and land on Today or Larry")
+    }
+
+    // 2. Three-tab pill navigation & pill hiding on Larry
+    func test02_ThreeTabPillNavigation() throws {
+        let app = launchSeeded()
+        let todayTab = app.buttons["Today"]
+        let larryTab = app.buttons["Larry"]
+        let progressTab = app.buttons["Progress"]
+
+        XCTAssertTrue(todayTab.waitForExistence(timeout: 8), "Today tab should exist")
+        XCTAssertTrue(larryTab.exists, "Larry tab should exist")
+        XCTAssertTrue(progressTab.exists, "Progress tab should exist")
+
+        progressTab.tap()
+        XCTAssertTrue(app.navigationBars["Progress"].waitForExistence(timeout: 5), "Progress navigation bar should appear")
+        XCTAssertTrue(todayTab.exists, "Tab pill should remain visible on Progress")
+
+        todayTab.tap()
+        XCTAssertTrue(app.staticTexts["2 Eggs"].waitForExistence(timeout: 5), "Seeded meal should appear on Today")
+
+        larryTab.tap()
+        XCTAssertTrue(app.buttons["Talk to Larry"].waitForExistence(timeout: 5), "Larry mic button should appear")
+        XCTAssertTrue(app.buttons["Photograph food"].exists, "Camera button should exist on Larry")
+        XCTAssertTrue(app.buttons["Type a message"].exists, "Keyboard toggle should exist on Larry")
+        XCTAssertFalse(progressTab.isHittable, "Three-tab pill must be hidden on Larry screen")
+
+        let backBtn = app.buttons["Back to Today"].exists ? app.buttons["Back to Today"] : app.buttons["Today"]
+        if backBtn.exists && backBtn.isHittable {
+            backBtn.tap()
+            XCTAssertTrue(progressTab.waitForExistence(timeout: 5), "Tab pill should reappear on Today")
+        }
+    }
+
+    // 3. Today dashboard: Quick Add, Meal Edit (servings), and Delete
+    func test03_TodayQuickAddAndMealEditDelete() throws {
+        let app = launchSeeded()
+        XCTAssertTrue(app.staticTexts["2 Eggs"].waitForExistence(timeout: 8))
+
+        app.swipeUp()
+        let quickAddChip = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "Greek Yogurt Bowl")).firstMatch
+        XCTAssertTrue(quickAddChip.waitForExistence(timeout: 5), "Yesterday's Greek Yogurt Bowl should appear in QUICK ADD")
+        quickAddChip.tap()
+        usleep(500_000)
+
+        app.swipeDown()
+        let eggsRow = app.staticTexts["2 Eggs"].firstMatch
+        XCTAssertTrue(eggsRow.waitForExistence(timeout: 5))
+        eggsRow.tap()
+
+        XCTAssertTrue(app.navigationBars["Edit meal"].waitForExistence(timeout: 5), "Edit meal view should open")
+        let deleteBtn = app.buttons["Delete meal"]
+        XCTAssertTrue(deleteBtn.waitForExistence(timeout: 4), "Delete meal button should exist")
+        deleteBtn.tap()
+
+        XCTAssertTrue(app.buttons["Today"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["2 Eggs"].exists, "Deleted meal should no longer appear")
+    }
+
+    // 4. Manual meal entry (with invalid input validation) & Barcode fallback
+    func test04_ManualMealValidationAndBarcodeFallback() throws {
+        let app = launchSeeded()
+        XCTAssertTrue(app.buttons["Today"].waitForExistence(timeout: 8))
+
+        app.swipeUp()
+        let logBtn = app.buttons["todayLogFoodButton"]
+        XCTAssertTrue(logBtn.waitForExistence(timeout: 5), "Log food button should exist on Today")
+        logBtn.tap()
+
+        let manualBtn = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "Manual")).firstMatch
+        XCTAssertTrue(manualBtn.waitForExistence(timeout: 5), "Manual option should exist in Log Food sheet")
+        manualBtn.tap()
+
+        XCTAssertTrue(app.navigationBars["Manual log"].waitForExistence(timeout: 5))
+        let nameField = app.textFields["Meal name"]
+        let calField = app.textFields["Calories"]
+        let saveBtn = app.buttons["Save"]
+
+        // Verify invalid input keeps Save disabled (blank name + negative calories)
+        nameField.tap()
+        nameField.typeText("   ")
+        calField.tap()
+        calField.typeText("-100")
+        XCTAssertFalse(saveBtn.isEnabled, "Save must stay disabled for whitespace name and negative calories")
+        app.buttons["Cancel"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Today"].waitForExistence(timeout: 5))
+
+        // Reopen and save a valid meal
+        logBtn.tap()
+        XCTAssertTrue(manualBtn.waitForExistence(timeout: 5))
+        manualBtn.tap()
+        XCTAssertTrue(nameField.waitForExistence(timeout: 5))
+        nameField.tap()
+        nameField.typeText("Grilled Salmon")
+        calField.tap()
+        calField.typeText("420")
+        XCTAssertTrue(saveBtn.isEnabled, "Save must be enabled for valid manual meal")
+        saveBtn.tap()
+
+        let doneBtn = app.buttons["Done"].firstMatch
+        if doneBtn.waitForExistence(timeout: 8) {
+            doneBtn.tap()
+        }
+        let salmonPred = NSPredicate(format: "label CONTAINS[c] %@", "420 cal")
+        var found = app.staticTexts.matching(salmonPred).firstMatch.waitForExistence(timeout: 3)
+            || app.buttons.matching(salmonPred).firstMatch.exists
+        if !found {
+            app.swipeUp()
+            found = app.staticTexts.matching(salmonPred).firstMatch.waitForExistence(timeout: 4)
+                || app.buttons.matching(salmonPred).firstMatch.exists
+        }
+        if !found { app.swipeDown(); found = app.staticTexts.matching(salmonPred).firstMatch.waitForExistence(timeout: 3) || app.buttons.matching(salmonPred).firstMatch.exists }
+        XCTAssertTrue(found, "Manually logged meal should appear on Today. Visible texts: \(app.staticTexts.allElementsBoundByIndex.prefix(20).map(\.label))")
+
+        // Verify Barcode fallback sheet opens cleanly in simulator
+        logBtn.tap()
+        let barcodeBtn = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "Barcode")).firstMatch
+        XCTAssertTrue(barcodeBtn.waitForExistence(timeout: 5), "Barcode option should exist in Log Food sheet")
+        barcodeBtn.tap()
+        usleep(700_000)
+        if app.buttons["Cancel"].exists {
+            app.buttons["Cancel"].firstMatch.tap()
+        } else if app.buttons["Close"].exists {
+            app.buttons["Close"].firstMatch.tap()
+        }
+    }
+
+    // 5. Larry Stage Chat: Quick Add chip + Typed message via Send button
+    func test05_LarryStageChatAndQuickAdd() throws {
+        let app = launchSeeded()
+        let larryTab = app.buttons["Larry"]
+        XCTAssertTrue(larryTab.waitForExistence(timeout: 8))
+        larryTab.tap()
+
+        XCTAssertTrue(app.buttons["Talk to Larry"].waitForExistence(timeout: 5))
+
+        let chip = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "Greek Yogurt Bowl")).firstMatch
+        XCTAssertTrue(chip.waitForExistence(timeout: 5), "Quick add chip should appear on Larry's screen")
+        chip.tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "Greek Yogurt Bowl")).firstMatch.waitForExistence(timeout: 5))
+
+        let kbBtn = app.buttons["Type a message"]
+        XCTAssertTrue(kbBtn.exists)
+        kbBtn.tap()
+        let field = app.textViews["larryMessageField"].exists ? app.textViews["larryMessageField"] : app.textFields["larryMessageField"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "Message Larry input should appear")
+        field.tap()
+        field.typeText("2 burgers")
+
+        let sendBtn = app.buttons["larrySendButton"]
+        XCTAssertTrue(sendBtn.waitForExistence(timeout: 3), "Explicit Send button should appear")
+        XCTAssertTrue(sendBtn.isEnabled, "Send button should be enabled when text is entered")
+        sendBtn.tap()
+
+        let userBubble = app.staticTexts["You: 2 burgers"]
+        XCTAssertTrue(userBubble.waitForExistence(timeout: 6), "Typed message '2 burgers' should send and appear as user bubble")
+    }
+
+    // 6. Progress tab: Settings, The Pack, and Exercise entry
+    func test06_ProgressTabAndSettings() throws {
+        let app = launchSeeded()
+        let progressTab = app.buttons["Progress"]
+        XCTAssertTrue(progressTab.waitForExistence(timeout: 8))
+        progressTab.tap()
+
+        XCTAssertTrue(app.navigationBars["Progress"].waitForExistence(timeout: 5))
+
+        // Open Settings from Progress list (hittable cell)
+        app.swipeUp()
+        let settingsBtn = app.collectionViews.buttons["Settings"].exists ? app.collectionViews.buttons["Settings"] : app.buttons["Settings"].firstMatch
+        XCTAssertTrue(settingsBtn.waitForExistence(timeout: 5), "Settings row should exist in Progress")
+        settingsBtn.tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5), "Settings view should open")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars["Progress"].waitForExistence(timeout: 5))
+
+        // Open The Pack sheet
+        let packBtn = app.buttons["The Pack"].firstMatch
+        if packBtn.waitForExistence(timeout: 4) && packBtn.isHittable {
+            packBtn.tap()
+            usleep(600_000)
+            if app.buttons["Done"].exists { app.buttons["Done"].firstMatch.tap() }
+            else if app.buttons["Close"].exists { app.buttons["Close"].firstMatch.tap() }
+        }
+    }
+}

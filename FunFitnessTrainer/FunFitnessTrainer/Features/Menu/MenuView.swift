@@ -216,7 +216,7 @@ struct MenuView: View {
 
     private func refreshChallengeCard() async {
         guard title == "Progress" else { return }
-        guard SupabaseService.shared.isSignedIn, AppConfig.hasBackend else {
+        guard SupabaseService.shared.currentUserToken() != nil, AppConfig.hasBackend else {
             cardChallenge = nil
             return
         }

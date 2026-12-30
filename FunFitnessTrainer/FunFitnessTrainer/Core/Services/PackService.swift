@@ -10,18 +10,22 @@ final class PackService {
     private init() {}
 
     func ensurePackCode() async throws -> String? {
-        guard supabase.isSignedIn, AppConfig.hasBackend else { return nil }
-        return try await callRPCString(function: "ensure_my_pack", body: [:])
+        guard supabase.currentUserToken() != nil, AppConfig.hasBackend else { return nil }
+        let code = try await callRPCString(function: "ensure_my_pack", body: [:])
+        return code.isEmpty ? nil : code
     }
 
     func joinPack(code: String) async throws -> String {
         let trimmed = code.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
         guard !trimmed.isEmpty else { throw APIError.serverMessage("Enter a pack code.") }
+        guard supabase.currentUserToken() != nil else {
+            throw APIError.serverMessage(Self.signInMessage)
+        }
         return try await callRPCString(function: "join_pack", body: ["invite": trimmed])
     }
 
     func shareMeal(name: String, calories: Double, proteinG: Double, loggedAt: Date) async {
-        guard supabase.isSignedIn, AppConfig.hasBackend, let userId = supabase.userId else { return }
+        guard let token = supabase.currentUserToken(), AppConfig.hasBackend, let userId = supabase.userId else { return }
         guard let base = AppConfig.supabaseURL else { return }
 
         let url = base.appendingPathComponent("rest/v1/pack_meal_posts")
@@ -30,7 +34,7 @@ final class PackService {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("return=minimal", forHTTPHeaderField: "Prefer")
         if let anon = AppConfig.supabaseAnonKey { request.setValue(anon, forHTTPHeaderField: "apikey") }
-        if let token = supabase.accessToken { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
 
         let body: [String: Any] = [
             "user_id": userId,
@@ -40,11 +44,12 @@ final class PackService {
             "logged_at": ISO8601DateFormatter().string(from: loggedAt),
         ]
         request.httpBody = try? JSONSerialization.data(withJSONObject: body)
-        _ = try? await URLSession.shared.data(for: request)
+        guard let (_, response) = try? await supabase.urlSession.data(for: request) else { return }
+        supabase.handleUnauthorized(response, request: request)
     }
 
     func fetchPackFeed() async throws -> [PackFeedEntry] {
-        guard supabase.isSignedIn, AppConfig.hasBackend else { return [] }
+        guard let token = supabase.currentUserToken(), AppConfig.hasBackend else { return [] }
 
         guard let base = AppConfig.supabaseURL else { throw APIError.missingConfiguration }
         let start = PackInterestingPostBuilder.startOfWeek()
@@ -63,9 +68,10 @@ final class PackService {
 
         var request = URLRequest(url: components.url!)
         if let anon = AppConfig.supabaseAnonKey { request.setValue(anon, forHTTPHeaderField: "apikey") }
-        if let token = supabase.accessToken { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
 
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await supabase.urlSession.data(for: request)
+        supabase.handleUnauthorized(response, request: request)
         guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
             return []
         }
@@ -86,18 +92,27 @@ final class PackService {
         }
     }
 
+    private static let signInMessage = "Sign in under Settings to get your code and see real pack meals."
+
     private func callRPCString(function: String, body: [String: Any]) async throws -> String {
+        guard let token = supabase.currentUserToken() else {
+            throw APIError.serverMessage(Self.signInMessage)
+        }
         guard let base = AppConfig.supabaseURL else { throw APIError.missingConfiguration }
         let url = base.appendingPathComponent("rest/v1/rpc/\(function)")
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         if let anon = AppConfig.supabaseAnonKey { request.setValue(anon, forHTTPHeaderField: "apikey") }
-        if let token = supabase.accessToken { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
 
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await supabase.urlSession.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw APIError.invalidResponse }
+        if supabase.handleUnauthorized(response, request: request) {
+            if function == "ensure_my_pack" { return "" }
+            throw APIError.serverMessage(Self.signInMessage)
+        }
         guard (200...299).contains(http.statusCode) else {
             let msg = String(data: data, encoding: .utf8) ?? "Pack request failed"
             throw APIError.serverMessage(msg)

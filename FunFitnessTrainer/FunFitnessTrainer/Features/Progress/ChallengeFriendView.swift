@@ -149,7 +149,7 @@ struct ChallengeFriendView: View {
     }
 
     private func loadExistingInvite() async {
-        guard supabase.isSignedIn, AppConfig.hasBackend else { return }
+        guard supabase.currentUserToken() != nil, AppConfig.hasBackend else { return }
         guard let mine = try? await ChallengeService.shared.fetchMyChallenges() else { return }
         invite = mine.first {
             $0.isInviter && FriendChallengeRules.isCurrent($0) && $0.status == .pending
@@ -469,7 +469,10 @@ struct ChallengeAcceptView: View {
                 forcedState = .cancelled
             case .invalidInvite:
                 forcedState = .invalid
-            case .notSignedIn, .missingBackend, .unavailable:
+            case .notSignedIn:
+                supabase.discardExpiredSession()
+                phase = .ready
+            case .missingBackend, .unavailable:
                 phase = .failed
             }
             if let forcedState {

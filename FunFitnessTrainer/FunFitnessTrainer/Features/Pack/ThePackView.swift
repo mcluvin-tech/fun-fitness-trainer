@@ -152,8 +152,10 @@ struct ThePackView: View {
         isLoading = true
         defer { isLoading = false }
 
-        if supabase.isSignedIn, AppConfig.hasBackend {
+        if supabase.currentUserToken() != nil, AppConfig.hasBackend {
             packCode = try? await PackService.shared.ensurePackCode()
+        } else {
+            packCode = nil
         }
 
         feed = await PackFeedService.loadFeedRemoteFirst(yourMealsThisWeek: yourMealsThisWeek)

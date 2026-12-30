@@ -1,5 +1,6 @@
 import Foundation
 import AuthenticationServices
+import UIKit
 
 struct SupabaseSession: Codable {
     let access_token: String
@@ -12,6 +13,41 @@ struct SupabaseUser: Codable {
     let email: String?
 }
 
+/// Local check only. The backend still verifies every user token.
+enum SupabaseSessionCheck {
+    private static func claims(_ token: String) -> [String: Any]? {
+        let parts = token.split(separator: ".", omittingEmptySubsequences: false)
+        guard parts.count == 3, parts.allSatisfy({ !$0.isEmpty }) else { return nil }
+        var encoded = String(parts[1])
+            .replacingOccurrences(of: "-", with: "+")
+            .replacingOccurrences(of: "_", with: "/")
+        encoded += String(repeating: "=", count: (4 - encoded.count % 4) % 4)
+        guard let data = Data(base64Encoded: encoded) else { return nil }
+        return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+    }
+
+    static func expiration(of token: String) -> Date? {
+        guard let exp = claims(token)?["exp"] as? NSNumber else { return nil }
+        let value = exp.doubleValue
+        guard value.isFinite else { return nil }
+        return Date(timeIntervalSince1970: value)
+    }
+
+    static func isActive(_ token: String?, now: Date = Date()) -> Bool {
+        guard let token, let claims = claims(token),
+              claims["role"] as? String == "authenticated",
+              let subject = claims["sub"] as? String, !subject.isEmpty,
+              let expires = expiration(of: token) else { return false }
+        return expires > now
+    }
+
+    static func authorization(userToken: String?, publicKey: String?) -> String? {
+        if isActive(userToken), let userToken { return "Bearer \(userToken)" }
+        if let publicKey { return "Bearer \(publicKey)" }
+        return nil
+    }
+}
+
 @MainActor
 final class SupabaseService: ObservableObject {
     static let shared = SupabaseService()
@@ -20,29 +56,121 @@ final class SupabaseService: ObservableObject {
     @Published var userId: String?
     @Published var isSignedIn = false
 
+    /// Overridden by unit tests to capture requests.
+    var urlSession: URLSession = .shared
+
     private let sessionKey = "supabaseAccessToken"
     private let userIdKey = "supabaseUserId"
+    private var expirationTask: Task<Void, Never>?
+    private var activeObserver: NSObjectProtocol?
 
     init() {
-        accessToken = UserDefaults.standard.string(forKey: sessionKey)
-        userId = UserDefaults.standard.string(forKey: userIdKey)
-        isSignedIn = accessToken != nil
+        let stored = UserDefaults.standard.string(forKey: sessionKey)
+        if SupabaseSessionCheck.isActive(stored) {
+            accessToken = stored
+            userId = UserDefaults.standard.string(forKey: userIdKey)
+            isSignedIn = true
+            scheduleExpiration()
+        } else {
+            accessToken = nil
+            userId = nil
+            isSignedIn = false
+            removeStoredSession()
+        }
+        activeObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.discardExpiredSession()
+            }
+        }
+    }
+
+    deinit {
+        expirationTask?.cancel()
+        if let activeObserver { NotificationCenter.default.removeObserver(activeObserver) }
     }
 
     func clearSession() {
+        expirationTask?.cancel()
+        expirationTask = nil
         accessToken = nil
         userId = nil
         isSignedIn = false
+        removeStoredSession()
+    }
+
+    private func removeStoredSession() {
         UserDefaults.standard.removeObject(forKey: sessionKey)
         UserDefaults.standard.removeObject(forKey: userIdKey)
+        UserDefaults.standard.removeObject(forKey: "supabaseRefreshToken")
     }
 
     func saveSession(token: String, userId: String?) {
+        UserDefaults.standard.removeObject(forKey: "supabaseRefreshToken")
         accessToken = token
         self.userId = userId
-        isSignedIn = true
+        isSignedIn = SupabaseSessionCheck.isActive(token)
+        guard isSignedIn else {
+            clearSession()
+            return
+        }
         UserDefaults.standard.set(token, forKey: sessionKey)
-        if let userId { UserDefaults.standard.set(userId, forKey: userIdKey) }
+        if let userId {
+            UserDefaults.standard.set(userId, forKey: userIdKey)
+        } else {
+            UserDefaults.standard.removeObject(forKey: userIdKey)
+        }
+        scheduleExpiration()
+    }
+
+    /// The app has no refresh flow. An expired session is the same as using the app logged out.
+    func discardExpiredSession() {
+        guard accessToken != nil || isSignedIn else { return }
+        if !SupabaseSessionCheck.isActive(accessToken) {
+            clearSession()
+        }
+    }
+
+    func currentUserToken() -> String? {
+        discardExpiredSession()
+        guard isSignedIn, let accessToken else { return nil }
+        return accessToken
+    }
+
+    /// Clears only the session that sent this request, so a late response cannot sign out a newer one.
+    @discardableResult
+    func handleUnauthorized(_ response: URLResponse, request: URLRequest) -> Bool {
+        guard let http = response as? HTTPURLResponse, http.statusCode == 401 else { return false }
+        if let token = accessToken,
+           request.value(forHTTPHeaderField: "Authorization") == "Bearer \(token)" {
+            clearSession()
+        }
+        return true
+    }
+
+    private func scheduleExpiration() {
+        expirationTask?.cancel()
+        expirationTask = nil
+        guard let token = accessToken,
+              let expires = SupabaseSessionCheck.expiration(of: token) else { return }
+        expirationTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                let remaining = expires.timeIntervalSinceNow
+                if remaining <= 0 {
+                    guard let self, self.accessToken == token else { return }
+                    self.discardExpiredSession()
+                    return
+                }
+                do {
+                    try await Task.sleep(nanoseconds: UInt64(min(remaining, 3600) * 1_000_000_000) + 1)
+                } catch {
+                    return
+                }
+            }
+        }
     }
 
     func oauthAuthorizeURL(provider: String) -> URL? {
@@ -133,14 +261,16 @@ final class SupabaseService: ObservableObject {
     }
 
     func refreshCurrentUserId() async throws {
-        guard let token = accessToken,
+        guard let token = currentUserToken(),
               let base = AppConfig.supabaseURL else { return }
         var request = URLRequest(url: base.appendingPathComponent("auth/v1/user"))
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         if let anon = AppConfig.supabaseAnonKey {
             request.setValue(anon, forHTTPHeaderField: "apikey")
         }
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await urlSession.data(for: request)
+        if handleUnauthorized(response, request: request) { return }
+        guard accessToken == token else { return }
         guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
             return
         }
@@ -421,14 +551,22 @@ final class SupabaseService: ObservableObject {
         if let anon = AppConfig.supabaseAnonKey {
             request.setValue(anon, forHTTPHeaderField: "apikey")
         }
-        if let token = accessToken {
-            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        } else if let anon = AppConfig.supabaseAnonKey {
-            request.setValue("Bearer \(anon)", forHTTPHeaderField: "Authorization")
+        let userToken = currentUserToken()
+        if let authorization = SupabaseSessionCheck.authorization(userToken: userToken, publicKey: AppConfig.supabaseAnonKey) {
+            request.setValue(authorization, forHTTPHeaderField: "Authorization")
         }
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
 
-        let (data, response) = try await URLSession.shared.data(for: request)
+        var (data, response) = try await urlSession.data(for: request)
+        // Larry and food estimates also work logged out. If the server revoked this
+        // session, continue as a guest with the public key.
+        if userToken != nil,
+           handleUnauthorized(response, request: request),
+           currentUserToken() == nil,
+           let anon = AppConfig.supabaseAnonKey {
+            request.setValue("Bearer \(anon)", forHTTPHeaderField: "Authorization")
+            (data, response) = try await urlSession.data(for: request)
+        }
         guard let http = response as? HTTPURLResponse else { throw APIError.invalidResponse }
         guard (200...299).contains(http.statusCode) else {
             let message = String(data: data, encoding: .utf8) ?? "Error"
@@ -448,7 +586,7 @@ final class SupabaseService: ObservableObject {
     }
 
     func syncTrainerVoice(_ voice: String) async throws {
-        guard let userId, isSignedIn else { return }
+        guard currentUserToken() != nil, let userId else { return }
         guard let base = AppConfig.supabaseURL else { throw APIError.missingConfiguration }
         let url = base.appendingPathComponent("rest/v1/profiles")
         var request = URLRequest(url: url.appending(queryItems: [
@@ -463,14 +601,15 @@ final class SupabaseService: ObservableObject {
             "trainer_voice": voice,
             "updated_at": ISO8601DateFormatter().string(from: Date()),
         ])
-        let (_, response) = try await URLSession.shared.data(for: request)
+        let (_, response) = try await urlSession.data(for: request)
+        if handleUnauthorized(response, request: request) { return }
         guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
             throw APIError.httpError((response as? HTTPURLResponse)?.statusCode ?? 0)
         }
     }
 
     func fetchTrainerVoice() async throws -> String? {
-        guard let userId, isSignedIn else { return nil }
+        guard currentUserToken() != nil, let userId else { return nil }
         guard let base = AppConfig.supabaseURL else { throw APIError.missingConfiguration }
         let url = base.appendingPathComponent("rest/v1/profiles").appending(queryItems: [
             URLQueryItem(name: "id", value: "eq.\(userId)"),
@@ -479,7 +618,11 @@ final class SupabaseService: ObservableObject {
         var request = URLRequest(url: url)
         if let anon = AppConfig.supabaseAnonKey { request.setValue(anon, forHTTPHeaderField: "apikey") }
         if let token = accessToken { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
-        let (data, _) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await urlSession.data(for: request)
+        if handleUnauthorized(response, request: request) { return nil }
+        guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
+            throw APIError.httpError((response as? HTTPURLResponse)?.statusCode ?? 0)
+        }
         struct Row: Decodable { let trainer_voice: String? }
         let rows = try JSONDecoder().decode([Row].self, from: data)
         return rows.first?.trainer_voice

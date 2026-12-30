@@ -126,7 +126,7 @@ final class NotificationService: ObservableObject {
     }
 
     private func refreshedRivalName() async -> String? {
-        guard SupabaseService.shared.isSignedIn, AppConfig.hasBackend else {
+        guard SupabaseService.shared.currentUserToken() != nil, AppConfig.hasBackend else {
             return HealthActivityPreferences.mealReminderRivalName
         }
         guard let challenges = try? await ChallengeService.shared.fetchMyChallenges() else {

@@ -27,7 +27,7 @@ enum PackFeedService {
 
     /// Signed-in pack feed from Supabase; falls back to demo if empty or error.
     static func loadFeedRemoteFirst(yourMealsThisWeek: [Meal]) async -> [PackFeedEntry] {
-        let signedIn = await MainActor.run { SupabaseService.shared.isSignedIn }
+        let signedIn = await MainActor.run { SupabaseService.shared.currentUserToken() != nil }
         guard signedIn, AppConfig.hasBackend else {
             return loadFeed(yourMealsThisWeek: yourMealsThisWeek)
         }

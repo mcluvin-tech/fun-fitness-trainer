@@ -43,7 +43,7 @@ final class ChallengeService {
 
     func createChallenge() async throws -> CreatedFriendChallenge {
         guard AppConfig.hasBackend else { throw ChallengeFailure.missingBackend }
-        guard supabase.isSignedIn else { throw ChallengeFailure.notSignedIn }
+        guard supabase.currentUserToken() != nil else { throw ChallengeFailure.notSignedIn }
 
         let object: ChallengeRPCObject = try await rpc(function: "create_friend_challenge", body: [:])
         guard let challenge = object.asChallenge() else { throw ChallengeFailure.unavailable }
@@ -84,7 +84,7 @@ final class ChallengeService {
 
     func acceptChallenge(inviteToken: String) async throws -> FriendChallenge {
         guard AppConfig.hasBackend else { throw ChallengeFailure.missingBackend }
-        guard supabase.isSignedIn else { throw ChallengeFailure.notSignedIn }
+        guard supabase.currentUserToken() != nil else { throw ChallengeFailure.notSignedIn }
         let token = ChallengeLink.normalizeToken(inviteToken)
         guard ChallengeLink.isValidToken(token) else { throw ChallengeFailure.invalidInvite }
 
@@ -103,8 +103,13 @@ final class ChallengeService {
     }
 
     func fetchMyChallenges() async throws -> [FriendChallenge] {
-        guard AppConfig.hasBackend, supabase.isSignedIn else { return [] }
-        let rows: [ChallengeRPCObject] = try await rpc(function: "list_my_friend_challenges", body: [:])
+        guard AppConfig.hasBackend, supabase.currentUserToken() != nil else { return [] }
+        let rows: [ChallengeRPCObject]
+        do {
+            rows = try await rpc(function: "list_my_friend_challenges", body: [:])
+        } catch ChallengeFailure.notSignedIn {
+            return []
+        }
         return rows.compactMap { object in
             guard let challenge = object.asChallenge() else { return nil }
             if challenge.justExpired {
@@ -119,6 +124,11 @@ final class ChallengeService {
 
     private func rpc<T: Decodable>(function: String, body: [String: Any]) async throws -> T {
         guard let base = AppConfig.supabaseURL else { throw ChallengeFailure.missingBackend }
+        let userToken = supabase.currentUserToken()
+        // Invite previews are public. Every other challenge RPC requires sign-in.
+        if function != "get_friend_challenge", userToken == nil {
+            throw ChallengeFailure.notSignedIn
+        }
         let url = base.appendingPathComponent("rest/v1/rpc/\(function)")
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
@@ -127,17 +137,23 @@ final class ChallengeService {
         if let anon = AppConfig.supabaseAnonKey {
             request.setValue(anon, forHTTPHeaderField: "apikey")
         }
-        if let token = supabase.accessToken {
-            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        } else if let anon = AppConfig.supabaseAnonKey {
-            request.setValue("Bearer \(anon)", forHTTPHeaderField: "Authorization")
+        if let authorization = SupabaseSessionCheck.authorization(userToken: userToken, publicKey: AppConfig.supabaseAnonKey) {
+            request.setValue(authorization, forHTTPHeaderField: "Authorization")
         }
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
 
-        let data: Data
-        let response: URLResponse
+        var data: Data
+        var response: URLResponse
         do {
-            (data, response) = try await URLSession.shared.data(for: request)
+            (data, response) = try await supabase.urlSession.data(for: request)
+            if userToken != nil,
+               supabase.handleUnauthorized(response, request: request),
+               function == "get_friend_challenge",
+               supabase.currentUserToken() == nil,
+               let anon = AppConfig.supabaseAnonKey {
+                request.setValue("Bearer \(anon)", forHTTPHeaderField: "Authorization")
+                (data, response) = try await supabase.urlSession.data(for: request)
+            }
         } catch {
             throw ChallengeFailure.unavailable
         }

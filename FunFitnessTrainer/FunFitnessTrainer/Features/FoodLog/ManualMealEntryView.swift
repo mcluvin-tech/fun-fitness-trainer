@@ -63,7 +63,7 @@ struct ManualMealEntryView: View {
               let cb = parsedOptionalMacro(carbs),
               let f = parsedOptionalMacro(fat) else { return }
         let payload = MealPayload(
-            name: FoodItemNaming.canonicalName(for: trimmedName),
+            name: FoodItemNaming.stripDashes(trimmedName),
             calories: c,
             proteinG: p,
             carbsG: cb,
@@ -149,10 +149,13 @@ struct MealEditView: View {
     }
 
     private func normalizeStoredName() {
-        let cleaned = FoodItemNaming.canonicalName(for: meal.name)
+        let trimmed = meal.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        let cleaned = FoodItemNaming.stripDashes(trimmed)
         if cleaned != meal.name {
             meal.name = cleaned
         }
+        meal.nutritionSource = MacroTrackingEngine.NutritionSource.userProvided.rawValue
     }
 
     private func applyServingChange(to newValue: Double) {

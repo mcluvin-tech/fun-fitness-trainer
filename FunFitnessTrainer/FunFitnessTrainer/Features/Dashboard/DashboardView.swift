@@ -916,7 +916,8 @@ struct DashboardView: View {
     private func normalizeTodayMeals() {
         var changed = false
         for meal in todayMeals {
-            let cleaned = FoodItemNaming.canonicalName(for: meal.name)
+            let isUserProvided = meal.nutritionSource == MacroTrackingEngine.NutritionSource.userProvided.rawValue
+            let cleaned = isUserProvided ? FoodItemNaming.stripDashes(meal.name) : FoodItemNaming.canonicalName(for: meal.name)
             if cleaned != meal.name {
                 meal.name = cleaned
                 changed = true
@@ -1141,7 +1142,7 @@ struct MealRowView: View {
     var onReviewEstimate: (() -> Void)? = nil
 
     private var displayName: String {
-        FoodItemNaming.displayTitle(for: meal.name)
+        meal.nutritionSource == MacroTrackingEngine.NutritionSource.userProvided.rawValue ? FoodItemNaming.stripDashes(meal.name) : FoodItemNaming.displayTitle(for: meal.name)
     }
 
     private var displayMacros: MacroTotals {

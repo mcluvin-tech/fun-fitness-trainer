@@ -364,7 +364,7 @@ enum MealLogging {
         var inserted: [Meal] = []
         var shared: [(name: String, calories: Double, proteinG: Double, loggedAt: Date)] = []
         for entry in reconciled.entriesForLogging() {
-            let name = FoodItemNaming.canonicalName(for: entry.name)
+            let name = entry.source == .userProvided ? FoodItemNaming.stripDashes(entry.name.trimmingCharacters(in: .whitespacesAndNewlines)) : FoodItemNaming.canonicalName(for: entry.name)
             let meal = Meal(
                 name: name,
                 calories: entry.calories,

@@ -146,6 +146,9 @@ final class FunFitnessTrainerUITests: XCTestCase {
         nameField.typeText("Grilled Salmon")
         calField.tap()
         calField.typeText("420")
+        let proteinField = app.textFields["Protein (g)"]
+        proteinField.tap()
+        proteinField.typeText("38")
         XCTAssertTrue(saveBtn.isEnabled, "Save must be enabled for valid manual meal")
         saveBtn.tap()
 
@@ -153,7 +156,7 @@ final class FunFitnessTrainerUITests: XCTestCase {
         if doneBtn.waitForExistence(timeout: 8) {
             doneBtn.tap()
         }
-        let salmonPred = NSPredicate(format: "label CONTAINS[c] %@", "420 cal")
+        let salmonPred = NSPredicate(format: "label CONTAINS[c] %@", "Grilled Salmon")
         var found = app.staticTexts.matching(salmonPred).firstMatch.waitForExistence(timeout: 3)
             || app.buttons.matching(salmonPred).firstMatch.exists
         if !found {

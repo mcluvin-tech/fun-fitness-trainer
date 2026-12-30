@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { corsHeaders, jsonResponse } from "../_shared/cors.ts";
+import { authorize, readJsonObject, requirePost } from "../_shared/requestGuard.ts";
 import { chatCompletion, OPENAI_CHAT_MODEL } from "../_shared/openai.ts";
 import { extractStructuredBlock } from "../_shared/structuredReply.ts";
 
@@ -163,9 +164,26 @@ serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
+  const methodError = requirePost(req);
+  if (methodError) return methodError;
+  const authError = await authorize(req);
+  if (authError) return authError;
 
   try {
-    const { mode, messages, context } = await req.json();
+    const parsedBody = await readJsonObject(req);
+    if ("error" in parsedBody) return parsedBody.error;
+    const { mode, messages, context } = parsedBody.body as {
+      mode?: string;
+      messages?: { role: string; content: string }[];
+      context?: Record<string, any>;
+    };
+    // The morning ritual starts with no messages. Every other mode needs at least one.
+    if (mode !== "morning" && (!Array.isArray(messages) || messages.length === 0)) {
+      return jsonResponse({ error: "messages required" }, 400);
+    }
+    if (messages !== undefined && !Array.isArray(messages)) {
+      return jsonResponse({ error: "messages must be an array" }, 400);
+    }
     const trainerVoice = context?.trainer_voice ?? "";
     const phrases = (context?.phrases ?? []).slice(0, 15);
     const goal = context?.goal ?? {};
@@ -328,9 +346,6 @@ ${planExplanation || "not available"}`;
     });
   } catch (e) {
     console.error(e);
-    return jsonResponse(
-      { error: e instanceof Error ? e.message : "Unknown error" },
-      500,
-    );
+    return jsonResponse({ error: "Trainer chat failed" }, 502);
   }
 });

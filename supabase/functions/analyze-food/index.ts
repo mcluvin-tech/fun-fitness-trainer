@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { corsHeaders, jsonResponse } from "../_shared/cors.ts";
+import { authorize, isValidImageBase64, readJsonObject, requirePost } from "../_shared/requestGuard.ts";
 import { chatCompletion, OPENAI_CHAT_MODEL } from "../_shared/openai.ts";
 
 const PROMPT_VERSION = 10;
@@ -65,12 +66,26 @@ serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
+  const methodError = requirePost(req);
+  if (methodError) return methodError;
+  const authError = await authorize(req);
+  if (authError) return authError;
 
   try {
-    const { image_base64, user_hint, ocr_text } = await req.json();
+    const parsedBody = await readJsonObject(req);
+    if ("error" in parsedBody) return parsedBody.error;
+    const { image_base64, user_hint, ocr_text } = parsedBody.body as {
+      image_base64?: unknown;
+      user_hint?: unknown;
+      ocr_text?: unknown;
+    };
     if (!image_base64) {
       return jsonResponse({ error: "image_base64 required" }, 400);
     }
+    if (!isValidImageBase64(image_base64)) {
+      return jsonResponse({ error: "image_base64 must be a base64 encoded image" }, 400);
+    }
+    const imageBase64 = String(image_base64).trim();
 
     const hint = user_hint ? `\nUser hint: ${user_hint}` : "";
     const ocr = typeof ocr_text === "string" && ocr_text.trim()
@@ -90,9 +105,9 @@ serve(async (req) => {
             {
               type: "image_url",
               image_url: {
-                url: image_base64.startsWith("data:")
-                  ? image_base64
-                  : `data:image/jpeg;base64,${image_base64}`,
+                url: imageBase64.startsWith("data:")
+                  ? imageBase64
+                  : `data:image/jpeg;base64,${imageBase64}`,
                 detail: "high",
               },
             },
@@ -134,9 +149,6 @@ serve(async (req) => {
     return jsonResponse(parsed);
   } catch (e) {
     console.error(e);
-    return jsonResponse(
-      { error: e instanceof Error ? e.message : "Unknown error" },
-      500,
-    );
+    return jsonResponse({ error: "Photo analysis failed" }, 502);
   }
 });

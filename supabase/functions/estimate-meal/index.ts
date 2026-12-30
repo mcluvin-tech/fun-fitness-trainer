@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { chatRequestBody, OPENAI_CHAT_MODEL } from "../_shared/chatParams.ts";
 import { corsHeaders, jsonResponse } from "../_shared/cors.ts";
+import { authorize, readJsonObject, requirePost } from "../_shared/requestGuard.ts";
 
 const PROMPT_VERSION = 1;
 /** Same id as MealEstimateConfig.modelID and OPENAI_CHAT_MODEL. */
@@ -49,18 +50,25 @@ serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
+  const methodError = requirePost(req);
+  if (methodError) return methodError;
+  const authError = await authorize(req);
+  if (authError) return authError;
 
   try {
     const apiKey = Deno.env.get("OPENAI_API_KEY");
     if (!apiKey) {
       return jsonResponse({ error: "OPENAI_API_KEY is not configured" }, 500);
     }
-    const body = await req.json();
+    const parsedBody = await readJsonObject(req);
+    if ("error" in parsedBody) return parsedBody.error;
+    const body = parsedBody.body;
     const utterance = String(body.utterance ?? "").trim();
     if (!utterance) {
       return jsonResponse({ error: "utterance required" }, 400);
     }
-    const model = typeof body.model === "string" && body.model.trim() ? body.model.trim() : ESTIMATE_MODEL;
+    // The model is fixed on the server. A client-supplied body.model is ignored.
+    const model = ESTIMATE_MODEL;
     const hint = typeof body.brand_hint === "string" ? body.brand_hint.trim() : "";
     const system = hint ? `${SYSTEM}\n\nBrand hint:\n${hint}` : SYSTEM;
     const openAI = await fetch("https://api.openai.com/v1/chat/completions", {
@@ -86,8 +94,8 @@ serve(async (req) => {
       )),
     });
     if (!openAI.ok) {
-      const err = await openAI.text();
-      return jsonResponse({ error: `OpenAI error: ${openAI.status} ${err}` }, 502);
+      console.error("estimate-meal upstream error", openAI.status, await openAI.text());
+      return jsonResponse({ error: "Meal estimate failed" }, 502);
     }
     const data = await openAI.json();
     const content = data.choices?.[0]?.message?.content;
@@ -100,6 +108,6 @@ serve(async (req) => {
     return jsonResponse(estimate);
   } catch (e) {
     console.error(e);
-    return jsonResponse({ error: e instanceof Error ? e.message : "Unknown error" }, 500);
+    return jsonResponse({ error: "Meal estimate failed" }, 500);
   }
 });

@@ -274,7 +274,7 @@ struct MealPayload: Codable, Equatable, Sendable {
         }
 
         let loggedName = FoodItemNaming.stripDashes(
-            (barcode == nil) ? FoodItemNaming.canonicalName(for: name) : name
+            (barcode == nil && source != .userProvided) ? FoodItemNaming.canonicalName(for: name) : name
         )
         return [MealPayload(
             name: loggedName,

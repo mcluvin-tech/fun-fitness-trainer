@@ -289,7 +289,7 @@ enum FoodQuantity {
 
     /// A count only when the number starts the phrase ("3 eggs"), not a name like "21 Whole Grains".
     static func leadingNumber(in text: String) -> Double? {
-        let pattern = #"(?i)^\s*(?:about|around|approximately|roughly)?\s*(\d+(?:\.\d+)?)\b"#
+        let pattern = #"(?i)^\s*(?:(?:i\s+)?(?:had|ate|got|ordered)\s+)?(?:about|around|approximately|roughly)?\s*(\d+(?:\.\d+)?)(?:\s*[x×](?=\s|$)|\b)"#
         guard let regex = try? NSRegularExpression(pattern: pattern),
               let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..<text.endIndex, in: text)),
               let range = Range(match.range(at: 1), in: text) else { return nil }

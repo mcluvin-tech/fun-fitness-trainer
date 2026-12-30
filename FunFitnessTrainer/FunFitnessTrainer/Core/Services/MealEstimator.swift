@@ -92,6 +92,8 @@ enum MealEstimator {
             fatG: fat,
             items: items.map(\.name),
             lineItems: items,
+            quantity: items.count == 1 ? max(items[0].quantity ?? 1, 0.05) : 1,
+            unit: items.count == 1 ? (items[0].unit ?? "serving") : "serving",
             source: .genericEstimate,
             confidence: .high
         )

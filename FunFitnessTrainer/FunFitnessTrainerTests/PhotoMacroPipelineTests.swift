@@ -1042,4 +1042,28 @@ final class PhotoMacroPipelineTests: XCTestCase {
     private func fetchMeals(_ context: ModelContext) -> [Meal] {
         (try? context.fetch(FetchDescriptor<Meal>())) ?? []
     }
+
+    func testTwoBurgersAndMultiplierQuantitiesScaleOffline() {
+        let two = FoodAnalysisService.estimateOffline(from: "2 burgers")
+        XCTAssertEqual(two.quantity, 2, accuracy: 0.01)
+        XCTAssertEqual(two.calories, 1300, accuracy: 1)
+
+        let twoX = FoodAnalysisService.estimateOffline(from: "2x burgers")
+        XCTAssertEqual(twoX.quantity, 2, accuracy: 0.01)
+        XCTAssertEqual(twoX.calories, 1300, accuracy: 1)
+
+        let gotTwo = FoodAnalysisService.estimateOffline(from: "got 2 burgers")
+        XCTAssertEqual(gotTwo.quantity, 2, accuracy: 0.01)
+        XCTAssertEqual(gotTwo.calories, 1300, accuracy: 1)
+
+        let wordTwo = FoodAnalysisService.estimateOffline(from: "I had two burgers")
+        XCTAssertEqual(wordTwo.quantity, 2, accuracy: 0.01)
+        XCTAssertEqual(wordTwo.calories, 1300, accuracy: 1)
+    }
+
+    func testTimesCalorieMathHasNoRegression() {
+        XCTAssertEqual(MacroTrackingEngine.parseUserMacros(from: "3 times 80 cal").calories ?? 0, 240, accuracy: 0.1)
+        XCTAssertEqual(MacroTrackingEngine.parseUserMacros(from: "three times eighty calories").calories ?? 0, 240, accuracy: 0.1)
+        XCTAssertEqual(MacroTrackingEngine.parseUserMacros(from: "2 x 350 calories").calories ?? 0, 700, accuracy: 0.1)
+    }
 }

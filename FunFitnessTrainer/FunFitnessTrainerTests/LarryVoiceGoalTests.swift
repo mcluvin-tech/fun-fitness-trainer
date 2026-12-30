@@ -378,3 +378,355 @@ final class SignedOutBackendTests: XCTestCase {
         )
     }
 }
+
+
+private final class SessionRefreshURLProtocol: URLProtocol {
+    struct Event {
+        let path: String
+        let query: String?
+        let method: String?
+        let auth: String?
+        let body: Data
+    }
+
+    static let lock = NSLock()
+    static var events: [Event] = []
+    static var refreshStatus = 200
+    static var refreshOffline = false
+    static var oldTokens: Set<String> = []
+    static var rejectOldRequests = false
+    static var rejectAllRequests = false
+    static var newToken = ""
+
+    static func reset() {
+        lock.lock()
+        defer { lock.unlock() }
+        events = []
+        refreshStatus = 200
+        refreshOffline = false
+        oldTokens = []
+        rejectOldRequests = false
+        rejectAllRequests = false
+        newToken = ""
+    }
+
+    static var captured: [Event] {
+        lock.lock()
+        defer { lock.unlock() }
+        return events
+    }
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        var body = request.httpBody ?? Data()
+        if body.isEmpty, let stream = request.httpBodyStream {
+            stream.open()
+            defer { stream.close() }
+            var buffer = [UInt8](repeating: 0, count: 1024)
+            while stream.hasBytesAvailable {
+                let count = stream.read(&buffer, maxLength: buffer.count)
+                if count <= 0 { break }
+                body.append(buffer, count: count)
+            }
+        }
+        let url = request.url!
+        let auth = request.value(forHTTPHeaderField: "Authorization")
+        Self.lock.lock()
+        Self.events.append(Event(path: url.path, query: url.query, method: request.httpMethod, auth: auth, body: body))
+        let isRefresh = url.path.hasSuffix("/auth/v1/token")
+        var status = 200
+        var offline = false
+        var responseBody = Data("[]".utf8)
+        if isRefresh {
+            status = Self.refreshStatus
+            offline = Self.refreshOffline
+            if status == 200 {
+                responseBody = (try? JSONSerialization.data(withJSONObject: [
+                    "access_token": Self.newToken,
+                    "refresh_token": "rotated-refresh-token",
+                    "user": ["id": "00000000-0000-0000-0000-000000000001"],
+                ])) ?? Data()
+            } else if status == 400 {
+                responseBody = Data(#"{"code":400,"error_code":"refresh_token_not_found","msg":"Invalid Refresh Token: Refresh Token Not Found"}"#.utf8)
+            } else {
+                responseBody = Data(#"{"msg":"Service unavailable"}"#.utf8)
+            }
+        } else {
+            let bearer = auth.map { String($0.dropFirst("Bearer ".count)) } ?? ""
+            if Self.rejectAllRequests || (Self.rejectOldRequests && Self.oldTokens.contains(bearer)) {
+                status = 401
+                responseBody = Data(#"{"message":"JWT expired"}"#.utf8)
+            } else if url.path.hasSuffix("/ensure_my_pack") {
+                responseBody = Data(#""PACK123""#.utf8)
+            } else if url.path.contains("/functions/v1/") {
+                responseBody = Data("{}".utf8)
+            }
+        }
+        Self.lock.unlock()
+
+        let finish = {
+            if offline {
+                self.client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+                return
+            }
+            let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: ["Content-Type": "application/json"])!
+            self.client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            self.client?.urlProtocol(self, didLoad: responseBody)
+            self.client?.urlProtocolDidFinishLoading(self)
+        }
+        if isRefresh {
+            DispatchQueue.global().asyncAfter(deadline: .now() + 0.1, execute: finish)
+        } else {
+            finish()
+        }
+    }
+
+    override func stopLoading() {}
+}
+
+@MainActor
+final class SupabaseSessionRefreshTests: XCTestCase {
+    private let supabase = SupabaseService.shared
+    private let user = "00000000-0000-0000-0000-000000000001"
+    private let keys = ["supabaseAccessToken", "supabaseUserId", "supabaseRefreshToken"]
+    private var savedDefaults: [String: Any] = [:]
+    private var savedToken: String?
+    private var savedUser: String?
+    private var savedSignedIn = false
+    private var mockSession: URLSession!
+    private var restoredServices: [SupabaseService] = []
+
+    override func setUp() async throws {
+        try await super.setUp()
+        savedDefaults = [:]
+        for key in keys {
+            if let value = UserDefaults.standard.object(forKey: key) { savedDefaults[key] = value }
+        }
+        savedToken = supabase.accessToken
+        savedUser = supabase.userId
+        savedSignedIn = supabase.isSignedIn
+        supabase.clearSession()
+        SessionRefreshURLProtocol.reset()
+        SessionRefreshURLProtocol.newToken = try token(expiresIn: 7200, marker: "new")
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [SessionRefreshURLProtocol.self]
+        mockSession = URLSession(configuration: config)
+        supabase.urlSession = mockSession
+    }
+
+    override func tearDown() async throws {
+        restoredServices.forEach { $0.clearSession() }
+        restoredServices = []
+        supabase.clearSession()
+        supabase.accessToken = savedToken
+        supabase.userId = savedUser
+        supabase.isSignedIn = savedSignedIn
+        for (key, value) in savedDefaults { UserDefaults.standard.set(value, forKey: key) }
+        supabase.urlSession = .shared
+        mockSession.invalidateAndCancel()
+        mockSession = nil
+        SessionRefreshURLProtocol.reset()
+        try await super.tearDown()
+    }
+
+    private func token(expiresIn: TimeInterval, marker: String = "old") throws -> String {
+        let claims: [String: Any] = [
+            "sub": user,
+            "role": "authenticated",
+            "exp": Date().addingTimeInterval(expiresIn).timeIntervalSince1970,
+            "jti": marker,
+        ]
+        let payload = try JSONSerialization.data(withJSONObject: claims)
+            .base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-")
+            .replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "=", with: "")
+        return "eyJhbGciOiJIUzI1NiJ9.\(payload).test-signature"
+    }
+
+    @discardableResult
+    private func storeSession(expiresIn: TimeInterval) throws -> String {
+        let value = try token(expiresIn: expiresIn)
+        supabase.saveSession(token: try token(expiresIn: 3600), userId: user, refreshToken: "initial-refresh-token")
+        supabase.accessToken = value
+        UserDefaults.standard.set(value, forKey: "supabaseAccessToken")
+        SessionRefreshURLProtocol.oldTokens = [value]
+        return value
+    }
+
+    private var refreshes: [SessionRefreshURLProtocol.Event] {
+        SessionRefreshURLProtocol.captured.filter { $0.path.hasSuffix("/auth/v1/token") }
+    }
+
+    private func requests(_ suffix: String) -> [SessionRefreshURLProtocol.Event] {
+        SessionRefreshURLProtocol.captured.filter { $0.path.hasSuffix(suffix) }
+    }
+
+    func testNearExpiryRefreshPersistsRotatedTokens() async throws {
+        try XCTSkipUnless(AppConfig.hasBackend, "Backend is not configured")
+        try storeSession(expiresIn: 30)
+        _ = try await ChallengeService.shared.fetchMyChallenges()
+
+        XCTAssertEqual(refreshes.count, 1)
+        let refresh = try XCTUnwrap(refreshes.first)
+        XCTAssertEqual(refresh.method, "POST")
+        XCTAssertEqual(refresh.query, "grant_type=refresh_token")
+        let body = try XCTUnwrap(JSONSerialization.jsonObject(with: refresh.body) as? [String: String])
+        XCTAssertEqual(body["refresh_token"], "initial-refresh-token")
+
+        let fresh = SessionRefreshURLProtocol.newToken
+        XCTAssertTrue(supabase.isSignedIn)
+        XCTAssertEqual(supabase.accessToken, fresh)
+        XCTAssertEqual(UserDefaults.standard.string(forKey: "supabaseAccessToken"), fresh)
+        XCTAssertEqual(UserDefaults.standard.string(forKey: "supabaseRefreshToken"), "rotated-refresh-token")
+        XCTAssertEqual(requests("/list_my_friend_challenges").map(\.auth), ["Bearer \(fresh)"])
+    }
+
+    func testLaunchRenewsExpiredStoredSession() async throws {
+        try XCTSkipUnless(AppConfig.hasBackend, "Backend is not configured")
+        try storeSession(expiresIn: -60)
+        supabase.clearSession()
+        let expired = try token(expiresIn: -60)
+        UserDefaults.standard.set(expired, forKey: "supabaseAccessToken")
+        UserDefaults.standard.set(user, forKey: "supabaseUserId")
+        UserDefaults.standard.set("initial-refresh-token", forKey: "supabaseRefreshToken")
+
+        let restored = SupabaseService()
+        restored.urlSession = mockSession
+        restoredServices.append(restored)
+        XCTAssertTrue(restored.isSignedIn)
+        for _ in 0..<100 {
+            if restored.accessToken == SessionRefreshURLProtocol.newToken { break }
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+        XCTAssertEqual(refreshes.count, 1)
+        XCTAssertEqual(restored.accessToken, SessionRefreshURLProtocol.newToken)
+        XCTAssertEqual(UserDefaults.standard.string(forKey: "supabaseRefreshToken"), "rotated-refresh-token")
+    }
+
+    func testRejectedRefreshTokenSignsOut() async throws {
+        try XCTSkipUnless(AppConfig.hasBackend, "Backend is not configured")
+        try storeSession(expiresIn: -60)
+        SessionRefreshURLProtocol.refreshStatus = 400
+
+        let challenges = try await ChallengeService.shared.fetchMyChallenges()
+        XCTAssertTrue(challenges.isEmpty)
+        XCTAssertEqual(refreshes.count, 1)
+        XCTAssertTrue(requests("/list_my_friend_challenges").isEmpty)
+        XCTAssertFalse(supabase.isSignedIn)
+        for key in keys {
+            XCTAssertNil(UserDefaults.standard.object(forKey: key))
+        }
+    }
+
+    func testTransientRefreshFailuresKeepSession() async throws {
+        try XCTSkipUnless(AppConfig.hasBackend, "Backend is not configured")
+        let expired = try storeSession(expiresIn: -60)
+
+        SessionRefreshURLProtocol.refreshOffline = true
+        do {
+            _ = try await ChallengeService.shared.fetchMyChallenges()
+            XCTFail("Expected a temporary network error")
+        } catch {
+            XCTAssertEqual(error as? ChallengeFailure, .unavailable)
+        }
+        XCTAssertTrue(supabase.isSignedIn)
+        XCTAssertEqual(supabase.accessToken, expired)
+
+        SessionRefreshURLProtocol.refreshOffline = false
+        SessionRefreshURLProtocol.refreshStatus = 503
+        do {
+            _ = try await PackService.shared.ensurePackCode()
+            XCTFail("Expected a temporary server error")
+        } catch {
+            XCTAssertEqual(error.localizedDescription, SupabaseSessionError.refreshUnavailable.localizedDescription)
+        }
+        XCTAssertTrue(supabase.isSignedIn)
+        XCTAssertEqual(UserDefaults.standard.string(forKey: "supabaseRefreshToken"), "initial-refresh-token")
+
+        SessionRefreshURLProtocol.refreshStatus = 200
+        _ = try await ChallengeService.shared.fetchMyChallenges()
+        XCTAssertEqual(supabase.accessToken, SessionRefreshURLProtocol.newToken)
+        XCTAssertEqual(refreshes.count, 3)
+    }
+
+    func testConcurrentRequestsShareOneRefresh() async throws {
+        try XCTSkipUnless(AppConfig.hasBackend, "Backend is not configured")
+        try storeSession(expiresIn: -60)
+
+        async let challenges = ChallengeService.shared.fetchMyChallenges()
+        async let pack = PackService.shared.ensurePackCode()
+        async let feed = PackService.shared.fetchPackFeed()
+        _ = try await (challenges, pack, feed)
+
+        XCTAssertEqual(refreshes.count, 1)
+        let fresh = SessionRefreshURLProtocol.newToken
+        let dataRequests = SessionRefreshURLProtocol.captured.filter { !$0.path.hasSuffix("/auth/v1/token") }
+        XCTAssertEqual(dataRequests.count, 3)
+        XCTAssertTrue(dataRequests.allSatisfy { $0.auth == "Bearer \(fresh)" })
+
+        // Concurrent 401 responses for the same active token also share one refresh.
+        try storeSession(expiresIn: 3600)
+        SessionRefreshURLProtocol.lock.withLock {
+            SessionRefreshURLProtocol.events = []
+            SessionRefreshURLProtocol.rejectOldRequests = true
+        }
+        async let secondChallenges = ChallengeService.shared.fetchMyChallenges()
+        async let secondPack = PackService.shared.ensurePackCode()
+        _ = try await (secondChallenges, secondPack)
+        XCTAssertEqual(refreshes.count, 1)
+    }
+
+    func testUnauthorizedResponseRefreshesAndRetriesOnce() async throws {
+        try XCTSkipUnless(AppConfig.hasBackend, "Backend is not configured")
+        let old = try storeSession(expiresIn: 3600)
+        SessionRefreshURLProtocol.rejectOldRequests = true
+
+        _ = try await ChallengeService.shared.fetchMyChallenges()
+        XCTAssertEqual(refreshes.count, 1)
+        XCTAssertEqual(requests("/list_my_friend_challenges").map(\.auth), [
+            "Bearer \(old)", "Bearer \(SessionRefreshURLProtocol.newToken)",
+        ])
+
+        try storeSession(expiresIn: 3600)
+        SessionRefreshURLProtocol.lock.withLock {
+            SessionRefreshURLProtocol.events = []
+            SessionRefreshURLProtocol.rejectAllRequests = true
+        }
+        do {
+            _ = try await ChallengeService.shared.fetchMyChallenges()
+            XCTFail("Expected the second 401 to fail")
+        } catch {
+            XCTAssertEqual(error as? ChallengeFailure, .unavailable)
+        }
+        XCTAssertEqual(refreshes.count, 1)
+        XCTAssertEqual(requests("/list_my_friend_challenges").count, 2)
+        XCTAssertTrue(supabase.isSignedIn)
+
+        // Public Larry requests also retry only once.
+        try storeSession(expiresIn: 3600)
+        SessionRefreshURLProtocol.lock.withLock { SessionRefreshURLProtocol.events = [] }
+        _ = try? await supabase.invokeFunction(name: "trainer-chat", body: [:])
+        XCTAssertEqual(refreshes.count, 1)
+        XCTAssertEqual(requests("/functions/v1/trainer-chat").count, 2)
+    }
+
+    func testSignOutDuringRefreshDoesNotRestoreSession() async throws {
+        try XCTSkipUnless(AppConfig.hasBackend, "Backend is not configured")
+        try storeSession(expiresIn: -60)
+        let pending = Task { @MainActor in await supabase.ensureValidSession() }
+        for _ in 0..<100 {
+            if !refreshes.isEmpty { break }
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        XCTAssertEqual(refreshes.count, 1)
+        supabase.clearSession()
+        _ = await pending.value
+
+        XCTAssertFalse(supabase.isSignedIn)
+        XCTAssertNil(supabase.accessToken)
+        XCTAssertNil(UserDefaults.standard.string(forKey: "supabaseRefreshToken"))
+    }
+}

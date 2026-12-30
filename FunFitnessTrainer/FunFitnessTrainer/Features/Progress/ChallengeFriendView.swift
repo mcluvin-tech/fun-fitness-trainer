@@ -149,7 +149,8 @@ struct ChallengeFriendView: View {
     }
 
     private func loadExistingInvite() async {
-        guard supabase.currentUserToken() != nil, AppConfig.hasBackend else { return }
+        guard AppConfig.hasBackend,
+              ((try? await supabase.renewedUserToken()) ?? nil) != nil else { return }
         guard let mine = try? await ChallengeService.shared.fetchMyChallenges() else { return }
         invite = mine.first {
             $0.isInviter && FriendChallengeRules.isCurrent($0) && $0.status == .pending

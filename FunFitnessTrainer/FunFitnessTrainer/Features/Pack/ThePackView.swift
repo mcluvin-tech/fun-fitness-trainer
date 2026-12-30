@@ -152,8 +152,16 @@ struct ThePackView: View {
         isLoading = true
         defer { isLoading = false }
 
-        if supabase.currentUserToken() != nil, AppConfig.hasBackend {
-            packCode = try? await PackService.shared.ensurePackCode()
+        if AppConfig.hasBackend, supabase.isSignedIn {
+            do {
+                if try await supabase.renewedUserToken() != nil {
+                    packCode = try await PackService.shared.ensurePackCode()
+                } else {
+                    packCode = nil
+                }
+            } catch {
+                if !supabase.isSignedIn { packCode = nil }
+            }
         } else {
             packCode = nil
         }

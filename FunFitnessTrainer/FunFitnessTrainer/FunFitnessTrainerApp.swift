@@ -8,6 +8,7 @@ struct FunFitnessTrainerApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
+        SupabaseService.shared.renewInBackgroundIfNeeded()
         UNUserNotificationCenter.current().delegate = LarryNotificationDelegate.shared
         if ProcessInfo.processInfo.arguments.contains("-UITestingSeeded") {
             Self.seedUITestDataIfNeeded()
@@ -53,6 +54,7 @@ struct FunFitnessTrainerApp: App {
                 }
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active {
+                        SupabaseService.shared.renewInBackgroundIfNeeded()
                         Task {
                             await HealthKitService.shared.refreshToday()
                             await LarryFridayReminder.refreshScheduleIfAllowed()

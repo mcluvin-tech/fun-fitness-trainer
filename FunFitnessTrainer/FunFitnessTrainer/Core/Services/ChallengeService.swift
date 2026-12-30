@@ -43,7 +43,7 @@ final class ChallengeService {
 
     func createChallenge() async throws -> CreatedFriendChallenge {
         guard AppConfig.hasBackend else { throw ChallengeFailure.missingBackend }
-        guard supabase.currentUserToken() != nil else { throw ChallengeFailure.notSignedIn }
+        guard try await challengeSessionToken() != nil else { throw ChallengeFailure.notSignedIn }
 
         let object: ChallengeRPCObject = try await rpc(function: "create_friend_challenge", body: [:])
         guard let challenge = object.asChallenge() else { throw ChallengeFailure.unavailable }
@@ -84,7 +84,7 @@ final class ChallengeService {
 
     func acceptChallenge(inviteToken: String) async throws -> FriendChallenge {
         guard AppConfig.hasBackend else { throw ChallengeFailure.missingBackend }
-        guard supabase.currentUserToken() != nil else { throw ChallengeFailure.notSignedIn }
+        guard try await challengeSessionToken() != nil else { throw ChallengeFailure.notSignedIn }
         let token = ChallengeLink.normalizeToken(inviteToken)
         guard ChallengeLink.isValidToken(token) else { throw ChallengeFailure.invalidInvite }
 
@@ -103,7 +103,8 @@ final class ChallengeService {
     }
 
     func fetchMyChallenges() async throws -> [FriendChallenge] {
-        guard AppConfig.hasBackend, supabase.currentUserToken() != nil else { return [] }
+        guard AppConfig.hasBackend else { return [] }
+        guard try await challengeSessionToken() != nil else { return [] }
         let rows: [ChallengeRPCObject]
         do {
             rows = try await rpc(function: "list_my_friend_challenges", body: [:])
@@ -124,7 +125,12 @@ final class ChallengeService {
 
     private func rpc<T: Decodable>(function: String, body: [String: Any]) async throws -> T {
         guard let base = AppConfig.supabaseURL else { throw ChallengeFailure.missingBackend }
-        let userToken = supabase.currentUserToken()
+        let userToken: String?
+        if function == "get_friend_challenge" {
+            userToken = (try? await supabase.renewedUserToken()) ?? nil
+        } else {
+            userToken = try await challengeSessionToken()
+        }
         // Invite previews are public. Every other challenge RPC requires sign-in.
         if function != "get_friend_challenge", userToken == nil {
             throw ChallengeFailure.notSignedIn
@@ -142,18 +148,12 @@ final class ChallengeService {
         }
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
 
-        var data: Data
-        var response: URLResponse
+        let data: Data
+        let response: URLResponse
         do {
-            (data, response) = try await supabase.urlSession.data(for: request)
-            if userToken != nil,
-               supabase.handleUnauthorized(response, request: request),
-               function == "get_friend_challenge",
-               supabase.currentUserToken() == nil,
-               let anon = AppConfig.supabaseAnonKey {
-                request.setValue("Bearer \(anon)", forHTTPHeaderField: "Authorization")
-                (data, response) = try await supabase.urlSession.data(for: request)
-            }
+            (data, response) = try await supabase.sessionData(for: request, allowGuest: function == "get_friend_challenge")
+        } catch SupabaseSessionError.signedOut {
+            throw ChallengeFailure.notSignedIn
         } catch {
             throw ChallengeFailure.unavailable
         }
@@ -168,6 +168,14 @@ final class ChallengeService {
         }
     }
 
+    private func challengeSessionToken() async throws -> String? {
+        do {
+            return try await supabase.renewedUserToken()
+        } catch {
+            throw ChallengeFailure.unavailable
+        }
+    }
+
     private func failure(from data: Data, statusCode: Int) -> ChallengeFailure {
         let message = serverMessage(from: data).lowercased()
         if message.contains("own_invite") { return .ownInvite }
@@ -175,7 +183,8 @@ final class ChallengeService {
         if message.contains("already_accepted") { return .alreadyAccepted }
         if message.contains("invalid_invite") { return .invalidInvite }
         if message.contains("cancelled_invite") { return .cancelledInvite }
-        if message.contains("not_authenticated") || statusCode == 401 { return .notSignedIn }
+        if message.contains("not_authenticated") { return .notSignedIn }
+        if statusCode == 401 { return supabase.isSignedIn ? .unavailable : .notSignedIn }
         return .unavailable
     }
 

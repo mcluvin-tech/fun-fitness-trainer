@@ -508,15 +508,33 @@ struct DashboardView: View {
                     .foregroundStyle(BrandTheme.homePrimaryText)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
-                Button {
-                    showLogExercise = true
-                } label: {
-                    Label("Exercise", systemImage: "figure.run")
-                        .font(BrandTheme.typeMeta.weight(.semibold))
+                HStack(spacing: 8) {
+                    Button {
+                        if let onRequestLog {
+                            onRequestLog()
+                        } else {
+                            showLogFood = true
+                        }
+                    } label: {
+                        Label("Food", systemImage: "plus")
+                            .font(BrandTheme.typeMeta.weight(.semibold))
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .tint(BrandTheme.purple)
+                    .accessibilityLabel("Log food")
+                    .accessibilityIdentifier("todayLogFoodButton")
+
+                    Button {
+                        showLogExercise = true
+                    } label: {
+                        Label("Exercise", systemImage: "figure.run")
+                            .font(BrandTheme.typeMeta.weight(.semibold))
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .tint(BrandTheme.neonBlue)
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .tint(BrandTheme.neonBlue)
             }
 
             let quickFoods = todayQuickAddFoods

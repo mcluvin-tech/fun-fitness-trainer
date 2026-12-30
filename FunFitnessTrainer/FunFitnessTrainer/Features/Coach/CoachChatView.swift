@@ -43,6 +43,7 @@ struct CoachChatView: View {
     @State private var messages: [ChatBubble] = []
     @State private var input = ""
     @State private var isLoading = false
+    @State private var sendGeneration = 0
     @State private var showKeyboard = false
     @State private var keyboardOverlap: CGFloat = 0
     @FocusState private var composerFocused: Bool
@@ -714,19 +715,38 @@ struct CoachChatView: View {
         .padding(.bottom, 2)
     }
 
+    private var canSendTypedMessage: Bool {
+        !isLoading && phase != .thinking && !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     private var messageField: some View {
-        TextField("Message Larry", text: $input, axis: .vertical)
-            .focused($composerFocused)
-            .font(.body.weight(.semibold))
-            .foregroundStyle(.white)
-            .tint(StageTheme.orbStart)
-            .lineLimit(1...4)
-            .submitLabel(.send)
-            .onSubmit { sendUser(input, voiceMode: false) }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 11)
-            .background(StageTheme.controlFill.opacity(0.95), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color.white.opacity(0.14), lineWidth: 1))
+        HStack(alignment: .bottom, spacing: 8) {
+            TextField("Message Larry", text: $input, axis: .vertical)
+                .focused($composerFocused)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(.white)
+                .tint(StageTheme.orbStart)
+                .lineLimit(1...4)
+                .submitLabel(.send)
+                .onSubmit { sendUser(input, voiceMode: false) }
+                .accessibilityIdentifier("larryMessageField")
+
+            Button {
+                sendUser(input, voiceMode: false)
+            } label: {
+                Image(systemName: "arrow.up.circle.fill")
+                    .font(.system(size: 28, weight: .bold))
+                    .foregroundStyle(canSendTypedMessage ? StageTheme.orbStart : Color.white.opacity(0.28))
+            }
+            .buttonStyle(.plain)
+            .disabled(!canSendTypedMessage)
+            .accessibilityLabel("Send message")
+            .accessibilityIdentifier("larrySendButton")
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 9)
+        .background(StageTheme.controlFill.opacity(0.95), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color.white.opacity(0.14), lineWidth: 1))
     }
 
     private var cameraOrb: some View {
@@ -885,7 +905,10 @@ struct CoachChatView: View {
 
     private func sendUser(_ text: String, voiceMode: Bool) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
+        guard !trimmed.isEmpty, !isLoading, phase != .thinking else { return }
+        sendGeneration += 1
+        let turnGeneration = sendGeneration
+        isLoading = true
         input = ""
         foodChoices = []
         foodChoicePrompt = ""
@@ -912,10 +935,10 @@ struct CoachChatView: View {
                 let utterance = trimmed
                 Task { @MainActor in
                     let meal = await FoodAnalysisService.resolveSavedMeal(from: utterance)
-                    let background = ModelContext(PersistenceController.shared.container)
-                    let before = Set(((try? background.fetch(FetchDescriptor<Meal>())) ?? []).map(\.id))
-                    MealLogging.refine(ids: ids, with: meal, in: background)
-                    let after = (try? background.fetch(FetchDescriptor<Meal>())) ?? []
+                    let before = Set(((try? context.fetch(FetchDescriptor<Meal>())) ?? []).map(\.id))
+                    MealLogging.refine(ids: ids, with: meal, in: context)
+                    guard sendGeneration == turnGeneration else { return }
+                    let after = (try? context.fetch(FetchDescriptor<Meal>())) ?? []
                     let created = after.map(\.id).filter { !before.contains($0) }
                     let relatedIDs = ids + created
                     let related = after.filter { relatedIDs.contains($0.id) }

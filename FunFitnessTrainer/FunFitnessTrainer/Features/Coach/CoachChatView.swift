@@ -43,6 +43,10 @@ struct CoachChatView: View {
     @State private var messages: [ChatBubble] = []
     @State private var input = ""
     @State private var isLoading = false
+    @State private var thinkingWatchdog: Task<Void, Never>?
+    @State private var showRetry = false
+    @State private var retryText = ""
+    @State private var retryVoiceMode = false
     @State private var sendGeneration = 0
     @State private var showKeyboard = false
     @State private var keyboardOverlap: CGFloat = 0
@@ -360,6 +364,9 @@ struct CoachChatView: View {
                     }
                     if phase == .thinking {
                         larryBubble("Give me a second...", latest: true, compact: false)
+                    }
+                    if showRetry {
+                        retryButton
                     }
                     if let loggedChip, chipAnchorID == nil {
                         loggedMealChip(loggedChip)
@@ -878,6 +885,7 @@ struct CoachChatView: View {
         withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
             phase = .thinking
         }
+        startThinkingWatchdog()
         Task {
             let transcript = await voice.stopRecording()
             guard !transcript.isEmpty else {
@@ -886,7 +894,7 @@ struct CoachChatView: View {
                 voiceError = "Didn't catch that. Try again."
                 return
             }
-            sendUser(transcript, voiceMode: true)
+            sendUser(transcript, voiceMode: true, continuingVoiceTurn: true)
         }
     }
 
@@ -910,9 +918,62 @@ struct CoachChatView: View {
         CoachChatPersistence.save(stored)
     }
 
-    private func sendUser(_ text: String, voiceMode: Bool) {
+
+    private var retryButton: some View {
+        Button {
+            let text = retryText
+            let voice = retryVoiceMode
+            showRetry = false
+            guard !text.isEmpty else { return }
+            sendUser(text, voiceMode: voice)
+        } label: {
+            Text("Retry")
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(BrandTheme.purple.opacity(0.9), in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Retry")
+        .accessibilityIdentifier("larryRetryButton")
+    }
+
+    private func startThinkingWatchdog() {
+        thinkingWatchdog?.cancel()
+        thinkingWatchdog = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 24_000_000_000)
+            guard !Task.isCancelled, phase == .thinking else { return }
+            presentThinkingFallback()
+        }
+    }
+
+    private func cancelThinkingWatchdog() {
+        thinkingWatchdog?.cancel()
+        thinkingWatchdog = nil
+    }
+
+    private func presentThinkingFallback() {
+        sendGeneration += 1
+        isLoading = false
+        let line = LarryThinkingFallback.line
+        messages.append(ChatBubble(text: line, isUser: false))
+        larryReply = line
+        showRetry = !retryText.isEmpty
+        withAnimation(.spring(response: 0.42, dampingFraction: 0.68)) {
+            phase = .reply
+        }
+        persistChat()
+    }
+
+    private func sendUser(_ text: String, voiceMode: Bool, continuingVoiceTurn: Bool = false) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, !isLoading, phase != .thinking else { return }
+        guard LarrySendGate.canAccept(
+            text: trimmed,
+            isLoading: isLoading,
+            isThinking: phase == .thinking,
+            continuingVoiceTurn: continuingVoiceTurn
+        ) else { return }
         sendGeneration += 1
         let turnGeneration = sendGeneration
         isLoading = true
@@ -963,9 +1024,13 @@ struct CoachChatView: View {
                 }
             }
         }
+        showRetry = false
+        retryText = trimmed
+        retryVoiceMode = voiceMode
         withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
             phase = .thinking
         }
+        startThinkingWatchdog()
         Task { await reply(voiceMode: voiceMode) }
     }
 
@@ -989,6 +1054,7 @@ struct CoachChatView: View {
         let dtos = messages.map { ChatMessageDTO(role: $0.isUser ? "user" : "assistant", content: $0.text) }
         let settings = settingsList.first
 
+        let turnGeneration = sendGeneration
         let response = await TrainerService.chatSafely(
             mode: voiceMode ? "voice" : "chat",
             messages: dtos,
@@ -1004,6 +1070,7 @@ struct CoachChatView: View {
             stepGoal: HealthActivityPreferences.stepGoal,
             settings: settings
         )
+        guard sendGeneration == turnGeneration else { return }
         if let card = response.card, card.type == "menu", !card.items.isEmpty {
             let plates = card.items.map {
                 TrainerService.DinnerPlate(name: $0.name, calories: $0.cal, protein: $0.protein, carbs: 0, fat: 0)
@@ -1030,6 +1097,8 @@ struct CoachChatView: View {
 
     private func presentDinnerSuggestions(_ pack: TrainerService.MealSuggestionPack, lineID: String?) {
         let clip = LarryVoicePlayer.shared.playMenu(for: pack.header, lineID: lineID ?? LarryClipSelector.menuTriggerID(for: pack.header))
+        cancelThinkingWatchdog()
+        showRetry = false
         messages.append(ChatBubble(text: clip?.text ?? pack.spoken, isUser: false))
         replyEmotion = .neutral
         platesAppeared = false
@@ -1064,11 +1133,14 @@ struct CoachChatView: View {
     private func presentLarry(_ response: TrainerChatResponse, isMealLog: Bool = false, fromVoice: Bool = false, turn: Int = 0) {
         let spoken = response.spokenReply
         guard !spoken.isEmpty else {
+            cancelThinkingWatchdog()
             if phase != .listening {
                 phase = .idle
             }
             return
         }
+        cancelThinkingWatchdog()
+        showRetry = false
         messages.append(ChatBubble(text: spoken, isUser: false))
         playClip(for: response, isMealLog: isMealLog)
         if fromVoice, !voice.claimSpeaking(for: turn) {

@@ -1088,7 +1088,9 @@ struct CoachChatView: View {
         if response.clear_todays_log == true {
             clearTodaysLog()
         } else {
-            applySuggestedMeal(response.suggested_meal)
+            if !applyQuantityCorrectionFromLatestUserMessage() {
+                applySuggestedMeal(response.suggested_meal)
+            }
             applySuggestedExercise(response.suggested_exercise)
         }
         // Ignore response.suggested_goal — daily targets come from GoalCalculator only.
@@ -1270,6 +1272,20 @@ struct CoachChatView: View {
         guard let utterance = messages.last(where: { $0.isUser })?.text,
               let match = FoodLogCorrection.match(utterance: utterance, todayMeals: todayMeals) else {
             return false
+        }
+        if FoodLogCorrection.isCalorieStatement(utterance),
+           let calories = MacroTrackingEngine.parseUserMacros(from: utterance).calories {
+            match.meal.calories = calories
+            match.meal.nutritionSource = MacroTrackingEngine.NutritionSource.userProvided.rawValue
+            match.meal.isEstimate = false
+            try? context.save()
+            rememberChip(
+                ids: [match.meal.id],
+                name: match.meal.name,
+                calories: match.meal.calories,
+                proteinG: match.meal.proteinG
+            )
+            return true
         }
         let replacement = FoodAnalysisService.estimateOffline(from: match.replacementDescription)
         MealLogging.update(match.meal, with: replacement, in: context)

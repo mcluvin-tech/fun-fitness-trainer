@@ -30,6 +30,7 @@ struct MealConfirmView: View {
     @State private var skippedAI = false
     @State private var resolvedPayload: MealPayload?
     @State private var displayedFromAnalysis: (calories: String, protein: String, carbs: String, fat: String)?
+    @State private var flavorChoices: [NutritionFlavorChoice] = []
 
     var body: some View {
         NavigationStack {
@@ -76,6 +77,25 @@ struct MealConfirmView: View {
                         Text("You can still edit and Save — analysis is optional.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
+                    }
+                }
+
+                if !flavorChoices.isEmpty {
+                    Section("Which flavor?") {
+                        Text("This photo shows more than one flavor. Pick which one you ate.")
+                            .font(.subheadline)
+                        ForEach(flavorChoices) { choice in
+                            Button {
+                                applyFlavorChoice(choice)
+                            } label: {
+                                HStack {
+                                    Text(choice.name)
+                                    Spacer()
+                                    Text("\(Int(choice.calories.rounded())) cal")
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -224,7 +244,7 @@ struct MealConfirmView: View {
         }
         do {
             let trimmedHint = hint.trimmingCharacters(in: .whitespacesAndNewlines)
-            let result = try await FoodAnalysisService.analyze(
+            let result = try await Self.analyzeWithTimeout(
                 image: image,
                 hint: trimmedHint.isEmpty ? nil : trimmedHint
             )
@@ -286,6 +306,26 @@ struct MealConfirmView: View {
         items = result.items
         labelDetected = result.labelDetected ?? false
         detectedBarcode = result.barcode
+        flavorChoices = result.flavorChoices
+        if !flavorChoices.isEmpty {
+            calories = ""
+            protein = ""
+            carbs = ""
+            fat = ""
+            name = "IQ Bar"
+        }
+    }
+
+    private func applyFlavorChoice(_ choice: NutritionFlavorChoice) {
+        name = choice.name
+        calories = String(Int(choice.calories.rounded()))
+        protein = String(Int(choice.proteinG.rounded()))
+        carbs = String(Int(choice.carbsG.rounded()))
+        fat = String(Int(choice.fatG.rounded()))
+        labelDetected = true
+        analysisSource = .nutritionLabelOCR
+        assumptions = ["Read on-device from the \(choice.name) nutrition label."]
+        flavorChoices = []
     }
 
     private func applyResolvedPayload(
@@ -421,5 +461,24 @@ private struct MacroTextFieldRow: View {
         .padding(.vertical, 12)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(label): \(text.isEmpty ? "empty" : text) \(unit)")
+    }
+}
+
+private extension MealConfirmView {
+    static func analyzeWithTimeout(image: UIImage, hint: String?) async throws -> FoodAnalysisResult {
+        try await withThrowingTaskGroup(of: FoodAnalysisResult.self) { group in
+            group.addTask {
+                try await FoodAnalysisService.analyze(image: image, hint: hint)
+            }
+            group.addTask {
+                try await Task.sleep(nanoseconds: 25_000_000_000)
+                throw FoodAnalysisError.networkUnavailable
+            }
+            guard let result = try await group.next() else {
+                throw FoodAnalysisError.networkUnavailable
+            }
+            group.cancelAll()
+            return result
+        }
     }
 }

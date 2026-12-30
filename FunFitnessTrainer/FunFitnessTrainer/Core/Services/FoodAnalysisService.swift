@@ -18,6 +18,8 @@ struct FoodAnalysisResult: Codable {
     var source: FoodAnalysisSource?
     /// Vision inventory. Preferred over top-level invented macros for plate photos.
     var lineItems: [MealLineItem]
+    /// Local only. Set when one photo shows more than one flavor panel and the user has not picked one.
+    var flavorChoices: [NutritionFlavorChoice] = []
 
     enum CodingKeys: String, CodingKey {
         case calories
@@ -55,6 +57,7 @@ struct FoodAnalysisResult: Codable {
         self.barcode = barcode
         self.source = source
         self.lineItems = lineItems
+        self.flavorChoices = []
     }
 
     init(from decoder: Decoder) throws {
@@ -124,6 +127,10 @@ enum FoodAnalysisError: LocalizedError {
 enum FoodAnalysisService {
     static func analyze(image: UIImage, hint: String?) async throws -> FoodAnalysisResult {
         // Barcode first — cheap and avoids blocking the UI on full-page OCR.
+        if let panels = await FoodPhotoLocalAnalysis.multiFlavorLabel(in: image, hint: hint) {
+            return panels
+        }
+
         if let barcode = await FoodPhotoLocalAnalysis.detectBarcode(in: image) {
             do {
                 return result(from: try await OpenFoodFactsService.lookup(barcode: barcode))

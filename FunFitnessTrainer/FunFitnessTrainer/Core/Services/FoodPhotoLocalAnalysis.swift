@@ -760,3 +760,154 @@ private extension UIImage {
         }
     }
 }
+
+struct NutritionFlavorChoice: Equatable, Identifiable {
+    var id: String { name }
+    let name: String
+    let calories: Double
+    let proteinG: Double
+    let carbsG: Double
+    let fatG: Double
+}
+
+extension FoodPhotoLocalAnalysis {
+    struct LabelObservation {
+        let text: String
+        let midX: CGFloat
+        let midY: CGFloat
+    }
+
+    /// When a package shows several Nutrition Facts panels, do not silently keep the first calorie number.
+    static func multiFlavorLabel(in image: UIImage, hint: String?) async -> FoodAnalysisResult? {
+        let observations = await recognizedObservations(from: image)
+        let panels = flavorPanels(from: observations)
+        guard panels.count >= 2 else { return nil }
+
+        if let hint, let picked = matchFlavor(hint, in: panels) {
+            return labeledResult(picked, choices: [])
+        }
+
+        var result = FoodAnalysisResult(
+            calories: 0,
+            proteinG: 0,
+            carbsG: 0,
+            fatG: 0,
+            items: ["IQ Bar"],
+            confidence: 0.9,
+            assumptions: ["This photo shows more than one flavor. Pick which one you ate."],
+            labelDetected: true,
+            source: .nutritionLabelOCR
+        )
+        result.flavorChoices = panels
+        return result
+    }
+
+    static func flavorPanels(from observations: [LabelObservation]) -> [NutritionFlavorChoice] {
+        let headers = observations.filter { $0.text.lowercased().contains("nutrition facts") }
+        guard headers.count >= 2 else { return [] }
+        let centers = headers.map { $0.midX }.sorted()
+        var unique: [CGFloat] = []
+        for x in centers {
+            if unique.last.map({ abs($0 - x) > 0.12 }) ?? true {
+                unique.append(x)
+            }
+        }
+        guard unique.count >= 2 else { return [] }
+
+        var panels: [NutritionFlavorChoice] = []
+        for (index, center) in unique.enumerated() {
+            let left = index == 0 ? 0 : (unique[index - 1] + center) / 2
+            let right = index == unique.count - 1 ? 1 : (center + unique[index + 1]) / 2
+            let column = observations
+                .filter { $0.midX >= left && $0.midX < right }
+                .sorted { $0.midY > $1.midY }
+            let lines = column.map { $0.text }
+            guard let parsed = parseNutritionFacts(from: lines) else { continue }
+            let name = flavorName(in: column) ?? parsed.items.first ?? "Flavor"
+            panels.append(NutritionFlavorChoice(
+                name: name,
+                calories: parsed.calories,
+                proteinG: parsed.proteinG,
+                carbsG: parsed.carbsG,
+                fatG: parsed.fatG
+            ))
+        }
+        return panels
+    }
+
+    static func matchFlavor(_ hint: String, in panels: [NutritionFlavorChoice]) -> NutritionFlavorChoice? {
+        let lower = hint.lowercased()
+        let scored = panels.compactMap { panel -> (NutritionFlavorChoice, Int)? in
+            let tokens = panel.name.lowercased().split { !$0.isLetter }.map(String.init).filter { $0.count > 2 }
+            let hits = tokens.filter { lower.contains($0) }.count
+            guard hits > 0 else { return nil }
+            return (panel, hits)
+        }
+        guard let best = scored.max(by: { $0.1 < $1.1 }) else { return nil }
+        let ties = scored.filter { $0.1 == best.1 }
+        return ties.count == 1 ? best.0 : nil
+    }
+
+    private static func labeledResult(_ choice: NutritionFlavorChoice, choices: [NutritionFlavorChoice]) -> FoodAnalysisResult {
+        var result = FoodAnalysisResult(
+            calories: choice.calories,
+            proteinG: choice.proteinG,
+            carbsG: choice.carbsG,
+            fatG: choice.fatG,
+            items: [choice.name],
+            confidence: 0.95,
+            assumptions: ["Read on-device from the (choice.name) nutrition label."],
+            labelDetected: true,
+            source: .nutritionLabelOCR
+        )
+        result.flavorChoices = choices
+        return result
+    }
+
+    private static func flavorName(in column: [LabelObservation]) -> String? {
+        guard let headerY = column.first(where: { $0.text.lowercased().contains("nutrition facts") })?.midY else {
+            return nil
+        }
+        let words = column
+            .filter { $0.midY > headerY + 0.01 }
+            .map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { line in
+                let lower = line.lowercased()
+                guard line.count >= 3, line.count <= 28 else { return false }
+                if lower.contains("iqbar") || lower.contains("iq bar") || lower.contains("variety") || lower.contains("protein bar") || lower.contains("clean") {
+                    return false
+                }
+                return line.rangeOfCharacter(from: .letters) != nil
+            }
+        guard !words.isEmpty else { return nil }
+        let joined = words.prefix(3).joined(separator: " ")
+        return joined.localizedCapitalized
+    }
+
+    static func recognizedObservations(from image: UIImage) async -> [LabelObservation] {
+        await withCheckedContinuation { continuation in
+            visionQueue.async {
+                guard let cgImage = scaledCGImage(from: image, maxEdge: 1600) else {
+                    continuation.resume(returning: [])
+                    return
+                }
+                let orientation = image.cgImageOrientation
+                let request = VNRecognizeTextRequest()
+                request.recognitionLevel = .accurate
+                request.usesLanguageCorrection = false
+                let handler = VNImageRequestHandler(cgImage: cgImage, orientation: orientation, options: [:])
+                try? handler.perform([request])
+                let observations = (request.results as? [VNRecognizedTextObservation]) ?? []
+                let mapped = observations.compactMap { observation -> LabelObservation? in
+                    guard let text = observation.topCandidates(1).first?.string else { return nil }
+                    return LabelObservation(
+                        text: text,
+                        midX: observation.boundingBox.midX,
+                        midY: observation.boundingBox.midY
+                    )
+                }
+                continuation.resume(returning: mapped)
+            }
+        }
+    }
+}

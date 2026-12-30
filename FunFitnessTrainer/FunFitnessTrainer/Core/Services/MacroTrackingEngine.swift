@@ -355,7 +355,15 @@ enum FoodLogCorrection {
             "fix that", "fix the", "correct that", "make that",
             "not  ", " not ", ", not ", " instead of ",
         ]
-        return triggers.contains { lower.contains($0) }
+        if triggers.contains(where: { lower.contains($0) }) { return true }
+        return isCalorieStatement(text)
+    }
+
+    /// "it was 180 calories" corrects the meal already in context instead of starting a new lookup.
+    static func isCalorieStatement(_ text: String) -> Bool {
+        let lower = text.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+        let pattern = #"^(?:(?:it|that|this)\s+(?:was|is)\s+)?\d+(?:\.\d+)?\s*(?:kilo)?cal(?:orie)?s?\.?$"#
+        return lower.range(of: pattern, options: .regularExpression) != nil
     }
 
     private static func correctedDescription(from text: String) -> String? {
@@ -385,8 +393,8 @@ enum FoodLogCorrection {
     }
 
     private static func bestMatchingMeal(for description: String, in meals: [Meal]) -> Meal? {
-        let tokens = significantTokens(in: description)
-        guard !tokens.isEmpty else { return meals.last }
+        let tokens = significantTokens(in: description).filter { $0 != "calories" && $0 != "calorie" && $0 != "kcal" }
+        guard !tokens.isEmpty else { return meals.max(by: { $0.loggedAt < $1.loggedAt }) }
 
         let scored: [(Meal, Int)] = meals.compactMap { meal in
             let nameTokens = significantTokens(in: meal.name)

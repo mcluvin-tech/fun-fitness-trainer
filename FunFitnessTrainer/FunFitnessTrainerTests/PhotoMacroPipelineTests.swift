@@ -1,3 +1,4 @@
+import UIKit
 import Foundation
 import SwiftData
 import XCTest
@@ -1065,5 +1066,45 @@ final class PhotoMacroPipelineTests: XCTestCase {
         XCTAssertEqual(MacroTrackingEngine.parseUserMacros(from: "3 times 80 cal").calories ?? 0, 240, accuracy: 0.1)
         XCTAssertEqual(MacroTrackingEngine.parseUserMacros(from: "three times eighty calories").calories ?? 0, 240, accuracy: 0.1)
         XCTAssertEqual(MacroTrackingEngine.parseUserMacros(from: "2 x 350 calories").calories ?? 0, 700, accuracy: 0.1)
+    }
+}
+
+final class IQBarPhotoAndCalorieTests: XCTestCase {
+    func testVarietyPackPhotoAsksWhichFlavor() async throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .appendingPathComponent("Fixtures/iqbar-label.jpg")
+        let image = try XCTUnwrap(UIImage(contentsOfFile: url.path))
+        let result = try await FoodAnalysisService.analyze(image: image, hint: nil)
+        XCTAssertGreaterThanOrEqual(result.flavorChoices.count, 2, "Expected the three label panels to be offered")
+        let names = result.flavorChoices.map { $0.name.lowercased() }
+        XCTAssertTrue(names.contains { $0.contains("chocolate") }, names.joined(separator: ", "))
+        let chocolate = try XCTUnwrap(result.flavorChoices.first { $0.name.lowercased().contains("chocolate") })
+        XCTAssertEqual(chocolate.calories, 180, accuracy: 0.1)
+        XCTAssertEqual(chocolate.proteinG, 12, accuracy: 0.1)
+        XCTAssertEqual(chocolate.carbsG, 17, accuracy: 0.1)
+        XCTAssertEqual(chocolate.fatG, 10, accuracy: 0.1)
+        XCTAssertEqual(result.calories, 0)
+    }
+
+    func testChocolateSeaSaltHintUsesThatPanel() async throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .appendingPathComponent("Fixtures/iqbar-label.jpg")
+        let image = try XCTUnwrap(UIImage(contentsOfFile: url.path))
+        let result = try await FoodAnalysisService.analyze(image: image, hint: "chocolate sea salt")
+        XCTAssertTrue(result.flavorChoices.isEmpty)
+        XCTAssertEqual(result.calories, 180, accuracy: 0.1)
+        XCTAssertEqual(result.proteinG, 12, accuracy: 0.1)
+        XCTAssertEqual(result.carbsG, 17, accuracy: 0.1)
+        XCTAssertEqual(result.fatG, 10, accuracy: 0.1)
+        XCTAssertTrue(result.items.joined(separator: " ").lowercased().contains("chocolate"))
+    }
+
+    func testStatedCaloriesAreRecognizedAsACorrection() {
+        XCTAssertTrue(FoodLogCorrection.isCalorieStatement("it was 180 calories"))
+        XCTAssertTrue(FoodLogCorrection.looksLikeCorrection("it was 180 calories"))
+        XCTAssertFalse(FoodLogCorrection.isCalorieStatement("I ate an IQ bar"))
+        XCTAssertEqual(MacroTrackingEngine.parseUserMacros(from: "it was 180 calories").calories, 180)
     }
 }

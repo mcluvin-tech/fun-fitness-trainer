@@ -105,6 +105,18 @@ struct FunFitnessTrainerApp: App {
             }
             UserDefaults.standard.set(GoalPopupGate.dayKey(Date()), forKey: "goalPopupLastShownDay")
         }
+        #if DEBUG
+        if args.contains("-UITesting") && args.contains("-UITestingCaloriesFloor") {
+            settings.sex = .female
+            settings.age = 60
+            settings.heightCm = 150
+            settings.weightKg = GoalWeightMath.kilograms(fromLb: 120)
+            settings.goalWeightKg = GoalWeightMath.kilograms(fromLb: 100)
+            settings.weeklyLbChangeTarget = -2.0
+            settings.activity = .sedentary
+            settings.goalType = .lose
+        }
+        #endif
         #endif
         try? ctx.save()
             }

@@ -243,6 +243,43 @@ final class FunFitnessTrainerUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Current"].waitForExistence(timeout: 5))
     }
 
+    func test09_CaloriesSheetExplainsTheNumber() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITesting", "-UITestingSeeded", "-UITestingTodayDesign"]
+        app.launch()
+        let explain = app.buttons["todayCalorieExplanation"]
+        XCTAssertTrue(explain.waitForExistence(timeout: 8))
+        explain.tap()
+        XCTAssertTrue(app.navigationBars["Calories"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Calories"].buttons["Done"].exists)
+        let speech = app.staticTexts["caloriesSheetSpeech"]
+        XCTAssertTrue(speech.waitForExistence(timeout: 5))
+        XCTAssertTrue(speech.label.hasPrefix("Listen up. Here's where"), speech.label)
+        XCTAssertTrue(app.descendants(matching: .any)["caloriesSheetStep1"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["caloriesSheetStep2"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["caloriesSheetStep3"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["caloriesSheetSplit"].exists)
+        XCTAssertFalse(app.sliders.firstMatch.exists, "The old slider should be gone")
+
+        let minusTwoHundred = app.buttons["caloriesBudget200"]
+        XCTAssertTrue(minusTwoHundred.waitForExistence(timeout: 5))
+        let planSpeech = speech.label
+        XCTAssertTrue(minusTwoHundred.isHittable)
+        minusTwoHundred.tap()
+        let lowered = NSPredicate(format: "label != %@", planSpeech)
+        expectation(for: lowered, evaluatedWith: speech)
+        waitForExpectations(timeout: 5)
+        XCTAssertTrue(speech.label.hasPrefix("Listen up. Here's where"), speech.label)
+        XCTAssertTrue(minusTwoHundred.label.contains("200 less"), minusTwoHundred.label)
+        app.buttons["caloriesBudget0"].tap()
+        let restored = NSPredicate(format: "label == %@", planSpeech)
+        expectation(for: restored, evaluatedWith: speech)
+        waitForExpectations(timeout: 5)
+
+        app.navigationBars["Calories"].buttons["Done"].tap()
+        XCTAssertTrue(explain.waitForExistence(timeout: 5))
+    }
+
     // 5. Larry Stage Chat: Quick Add chip + Typed message via Send button
     func test05_LarryStageChatAndQuickAdd() throws {
         let app = launchSeeded()

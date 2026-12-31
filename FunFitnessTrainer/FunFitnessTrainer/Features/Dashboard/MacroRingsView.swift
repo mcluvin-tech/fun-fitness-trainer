@@ -366,67 +366,19 @@ struct CalorieGoalSheet: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
 
-    private var plan: FitnessPlan {
-        GoalCalculator.buildPlan(for: settings)
-    }
-
-    private var explanation: MacroGoalExplanation {
-        GoalCalculator.explanation(
-            for: .calories,
-            settings: settings,
-            exerciseCalorieBonus: exerciseCalorieBonus,
-            displayedGoal: plan.macros
-        )
-    }
-
-    private var nudge: Double {
-        min(settings.resolvedCalorieNudge, plan.maxCalorieNudge)
-    }
-
     var body: some View {
         NavigationStack {
             ZStack {
                 HomeDarkBackground()
 
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 18) {
-                        HStack(spacing: 12) {
-                            LarryAvatarView(portrait: .home, size: 56)
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(explanation.title)
-                                    .font(.title3.weight(.bold))
-                                    .foregroundStyle(BrandTheme.homePrimaryText)
-                                Text(explanation.subtitle)
-                                    .font(.subheadline.weight(.medium))
-                                    .foregroundStyle(BrandTheme.magenta)
-                            }
-                        }
-
-                        Text(explanation.body)
-                            .font(.body)
-                            .foregroundStyle(BrandTheme.homePrimaryText)
-                            .fixedSize(horizontal: false, vertical: true)
-
-                        nudgeControl
-
-                        HStack(spacing: 8) {
-                            macroChip("Protein", "\(Int(plan.macros.proteinG.rounded()))g")
-                            macroChip("Carbs", "\(Int(plan.macros.carbsG.rounded()))g")
-                            macroChip("Fat", "\(Int(plan.macros.fatG.rounded()))g")
-                        }
-
-                        Text(plan.dietStyle.summary)
-                            .font(.caption)
-                            .foregroundStyle(BrandTheme.homeSecondaryText)
-
-                        Text("Macros don't lie. People do.")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(BrandTheme.homeSecondaryText)
-                    }
-                    .padding(20)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .elevatedSurface(cornerRadius: 16, glow: BrandTheme.magenta)
-                    .padding()
+                    CalorieExplainerView(
+                        settings: settings,
+                        content: CalorieSheetContent.make(for: settings)
+                    )
+                    .padding(.horizontal, 18)
+                    .padding(.top, 6)
+                    .padding(.bottom, 12)
                 }
             }
             .preferredColorScheme(.dark)
@@ -439,77 +391,11 @@ struct CalorieGoalSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .onChange(of: settings.calorieNudgeKcal) { _, _ in
             try? context.save()
         }
-    }
-
-    @ViewBuilder
-    private var nudgeControl: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Pull the goal a little lower")
-                .font(.headline)
-                .foregroundStyle(BrandTheme.homePrimaryText)
-
-            if plan.maxCalorieNudge < GoalCalculator.calorieNudgeStep {
-                Text("This target is already on the calorie floor, so it can't go lower.")
-                    .font(.subheadline)
-                    .foregroundStyle(BrandTheme.homeSecondaryText)
-            } else {
-                HStack {
-                    Text("Calculated \(Int(plan.calculatedCalories))")
-                    Spacer()
-                    Text(nudge == 0 ? "On plan" : "−\(Int(nudge)) cal")
-                        .foregroundStyle(BrandTheme.magenta)
-                        .fontWeight(.semibold)
-                }
-                .font(.subheadline)
-                .foregroundStyle(BrandTheme.homeSecondaryText)
-
-                Slider(
-                    value: Binding(
-                        get: { nudge },
-                        set: { newValue in
-                            let stepped = (newValue / GoalCalculator.calorieNudgeStep).rounded() * GoalCalculator.calorieNudgeStep
-                            settings.calorieNudgeKcal = min(max(stepped, 0), plan.maxCalorieNudge)
-                        }
-                    ),
-                    in: 0...plan.maxCalorieNudge,
-                    step: GoalCalculator.calorieNudgeStep
-                )
-                .tint(BrandTheme.magenta)
-
-                HStack {
-                    Text("Plan")
-                    Spacer()
-                    Text("Goal \(Int(plan.targetCalories))")
-                        .fontWeight(.semibold)
-                        .foregroundStyle(BrandTheme.homePrimaryText)
-                    Spacer()
-                    Text("−\(Int(plan.maxCalorieNudge))")
-                }
-                .font(.caption)
-                .foregroundStyle(BrandTheme.homeSecondaryText)
-            }
-        }
-        .padding(14)
-        .background(BrandTheme.homeCard, in: RoundedRectangle(cornerRadius: 12))
-    }
-
-    private func macroChip(_ label: String, _ value: String) -> some View {
-        VStack(spacing: 4) {
-            Text(value)
-                .font(.headline)
-                .foregroundStyle(BrandTheme.homePrimaryText)
-            Text(label)
-                .font(.caption2)
-                .foregroundStyle(BrandTheme.homeSecondaryText)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 8)
-        .background(BrandTheme.homeActionBar, in: RoundedRectangle(cornerRadius: 8))
     }
 }
 

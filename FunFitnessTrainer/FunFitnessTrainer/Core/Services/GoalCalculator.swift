@@ -397,6 +397,11 @@ enum GoalCalculator {
 
     // MARK: - TDEE
 
+    /// Lowest daily target the plan allows: 1,400 for women, 1,600 otherwise.
+    static func dailyCalorieFloor(for settings: UserSettings) -> Double {
+        calorieFloor(for: settings.sex)
+    }
+
     private static func calorieFloor(for sex: Sex) -> Double {
         sex == .female ? 1400 : 1600
     }

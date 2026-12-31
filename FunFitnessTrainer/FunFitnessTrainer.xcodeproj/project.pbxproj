@@ -58,9 +58,11 @@
 		E1X2E3R4C5I6S7E8S9E0R1B2 /* Core/Services/ExerciseEstimateService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1X2E3R4C5I6S7E8S9E0R1F3 /* Core/Services/ExerciseEstimateService.swift */; };
 		L0G3E4X5E6R7C8I9S0E1B2F1 /* Features/Exercise/LogExerciseSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = L0G3E4X5E6R7C8I9S0E1B2F2 /* Features/Exercise/LogExerciseSheet.swift */; };
 		P4C4K3F3E3D2E1N0T9R8Y7A6 /* Core/Models/PackFeedEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = P4C4K3F3E3D2E1N0T9R8Y7B6 /* Core/Models/PackFeedEntry.swift */; };
+		P4C4K5H5Y5B5R5I5D5M5O5D1 /* Core/Models/PackShowdown.swift in Sources */ = {isa = PBXBuildFile; fileRef = P4C4K5H5Y5B5R5I5D5M5O5D2 /* Core/Models/PackShowdown.swift */; };
 		P4C4K3S3E3R2V1I0C9E8F7D6 /* Core/Services/PackFeedService.swift in Sources */ = {isa = PBXBuildFile; fileRef = P4C4K3S3E3R2V1I0C9E8F7E6 /* Core/Services/PackFeedService.swift */; };
 		P4C4K1N4T5E6R7E8S9T0B1D2 /* Core/Services/PackInterestingPostBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = P4C4K1N4T5E6R7E8S9T0B1D3 /* Core/Services/PackInterestingPostBuilder.swift */; };
 		P4C4K3S3E3R2S2E3R4V5I6 /* Core/Services/PackService.swift in Sources */ = {isa = PBXBuildFile; fileRef = P4C4K3S3E3R2S2E3R4V5I7 /* Core/Services/PackService.swift */; };
+		P4C4K5H5Y5B5R5I5D5S5V5C1 /* Core/Services/PackHybridService.swift in Sources */ = {isa = PBXBuildFile; fileRef = P4C4K5H5Y5B5R5I5D5S5V5C2 /* Core/Services/PackHybridService.swift */; };
 		T4H3P4A5C6K7V8I9E0W1A2B3 /* Features/Pack/ThePackView.swift in Sources */ = {isa = PBXBuildFile; fileRef = T4H3P4A5C6K7V8I9E0W1A2C3 /* Features/Pack/ThePackView.swift */; };
 		F253486304EE4581AF2C84C9 /* Core/Auth/SignInWithAppleHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3C7148E9EB242F4A0D01D5E /* Core/Auth/SignInWithAppleHelper.swift */; };
 		A1B2C3D4E5F6478990A1B2C3 /* Core/Auth/OAuthSignInHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C3D4E5F6A7488990A1B2C3D /* Core/Auth/OAuthSignInHelper.swift */; };
@@ -97,6 +99,7 @@
 		A7E1B0070000000000000002 /* LarryReactionEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E1B0070000000000000001 /* LarryReactionEngineTests.swift */; };
 		A7E1B0070000000000000202 /* TodayHeroCardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E1B0070000000000000201 /* TodayHeroCardTests.swift */; };
 		C5A1E5E70000000000000202 /* CalorieSheetContentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5A1E5E70000000000000201 /* CalorieSheetContentTests.swift */; };
+		D5A1E5E70000000000000302 /* PackShowdownTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5A1E5E70000000000000301 /* PackShowdownTests.swift */; };
 		F1C4A11E0000000000000002 /* Core/Models/FriendChallenge.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C4A11E0000000000000001 /* Core/Models/FriendChallenge.swift */; };
 		F1C4A11E0000000000000004 /* Core/Services/ProductAnalytics.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C4A11E0000000000000003 /* Core/Services/ProductAnalytics.swift */; };
 		F1C4A11E0000000000000006 /* Core/Services/ChallengeService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C4A11E0000000000000005 /* Core/Services/ChallengeService.swift */; };
@@ -149,9 +152,11 @@
 		E1X2E3R4C5I6S7E8S9E0R1F3 /* Core/Services/ExerciseEstimateService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Services/ExerciseEstimateService.swift; sourceTree = "<group>"; };
 		L0G3E4X5E6R7C8I9S0E1B2F2 /* Features/Exercise/LogExerciseSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/Exercise/LogExerciseSheet.swift; sourceTree = "<group>"; };
 		P4C4K3F3E3D2E1N0T9R8Y7B6 /* Core/Models/PackFeedEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Models/PackFeedEntry.swift; sourceTree = "<group>"; };
+		P4C4K5H5Y5B5R5I5D5M5O5D2 /* Core/Models/PackShowdown.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Models/PackShowdown.swift; sourceTree = "<group>"; };
 		P4C4K3S3E3R2V1I0C9E8F7E6 /* Core/Services/PackFeedService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Services/PackFeedService.swift; sourceTree = "<group>"; };
 		P4C4K1N4T5E6R7E8S9T0B1D3 /* Core/Services/PackInterestingPostBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Services/PackInterestingPostBuilder.swift; sourceTree = "<group>"; };
 		P4C4K3S3E3R2S2E3R4V5I7 /* Core/Services/PackService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Services/PackService.swift; sourceTree = "<group>"; };
+		P4C4K5H5Y5B5R5I5D5S5V5C2 /* Core/Services/PackHybridService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Services/PackHybridService.swift; sourceTree = "<group>"; };
 		T4H3P4A5C6K7V8I9E0W1A2C3 /* Features/Pack/ThePackView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/Pack/ThePackView.swift; sourceTree = "<group>"; };
 		66D0412B1DDC4F7E9D92A3A2 /* Features/Settings/PaywallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/Settings/PaywallView.swift; sourceTree = "<group>"; };
 		9531C1B012AC4973888F0EA3 /* Core/Models/DailyGoal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Models/DailyGoal.swift; sourceTree = "<group>"; };
@@ -200,6 +205,7 @@
 		A7E1B0070000000000000001 /* LarryReactionEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LarryReactionEngineTests.swift; sourceTree = "<group>"; };
 		A7E1B0070000000000000201 /* TodayHeroCardTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayHeroCardTests.swift; sourceTree = "<group>"; };
 		C5A1E5E70000000000000201 /* CalorieSheetContentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalorieSheetContentTests.swift; sourceTree = "<group>"; };
+		D5A1E5E70000000000000301 /* PackShowdownTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PackShowdownTests.swift; sourceTree = "<group>"; };
 		F1C4A11E0000000000000001 /* Core/Models/FriendChallenge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Models/FriendChallenge.swift; sourceTree = "<group>"; };
 		F1C4A11E0000000000000003 /* Core/Services/ProductAnalytics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Services/ProductAnalytics.swift; sourceTree = "<group>"; };
 		F1C4A11E0000000000000005 /* Core/Services/ChallengeService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Services/ChallengeService.swift; sourceTree = "<group>"; };
@@ -246,6 +252,7 @@
 				E1X2E3R4C5I6S7E8L9O0G1F3 /* Core/Models/ExerciseLog.swift */,
 				M3A4L5P6A7Y8L9O0A1D2B3D4 /* Core/Models/MealPayload.swift */,
 				P4C4K3F3E3D2E1N0T9R8Y7B6 /* Core/Models/PackFeedEntry.swift */,
+				P4C4K5H5Y5B5R5I5D5M5O5D2 /* Core/Models/PackShowdown.swift */,
 				9531C1B012AC4973888F0EA3 /* Core/Models/DailyGoal.swift */,
 				3912BDC9953F42FB95ADB9FB /* Core/Models/TrainerPhrase.swift */,
 				L1R2Y3M4C5Q6U7A8D9E0F1B2 /* Core/Models/LarryMcQuade.swift */,
@@ -285,6 +292,7 @@
 				P4C4K3S3E3R2V1I0C9E8F7E6 /* Core/Services/PackFeedService.swift */,
 				P4C4K1N4T5E6R7E8S9T0B1D3 /* Core/Services/PackInterestingPostBuilder.swift */,
 				P4C4K3S3E3R2S2E3R4V5I7 /* Core/Services/PackService.swift */,
+				P4C4K5H5Y5B5R5I5D5S5V5C2 /* Core/Services/PackHybridService.swift */,
 				F1C4A11E0000000000000005 /* Core/Services/ChallengeService.swift */,
 				F1C4A11E0000000000000003 /* Core/Services/ProductAnalytics.swift */,
 				C3C7148E9EB242F4A0D01D5E /* Core/Auth/SignInWithAppleHelper.swift */,
@@ -349,6 +357,7 @@
 				A7E1B0070000000000000001 /* LarryReactionEngineTests.swift */,
 				A7E1B0070000000000000201 /* TodayHeroCardTests.swift */,
 				C5A1E5E70000000000000201 /* CalorieSheetContentTests.swift */,
+				D5A1E5E70000000000000301 /* PackShowdownTests.swift */,
 				L4R5Y6V0I1C3E4G0A1L2T2 /* LarryVoiceGoalTests.swift */,
 				E0A1L0G2E3V4A5L6T7E8S9T2 /* LoggingAccuracyEvalTests.swift */,
 				E0A1L0G2E3V4F5I6X7T8U9R2 /* Fixtures/logging-eval.json */,
@@ -527,9 +536,11 @@
 				E1X2E3R4C5I6S7E8S9E0R1B2 /* Core/Services/ExerciseEstimateService.swift in Sources */,
 				L0G3E4X5E6R7C8I9S0E1B2F1 /* Features/Exercise/LogExerciseSheet.swift in Sources */,
 				P4C4K3F3E3D2E1N0T9R8Y7A6 /* Core/Models/PackFeedEntry.swift in Sources */,
+				P4C4K5H5Y5B5R5I5D5M5O5D1 /* Core/Models/PackShowdown.swift in Sources */,
 				P4C4K3S3E3R2V1I0C9E8F7D6 /* Core/Services/PackFeedService.swift in Sources */,
 				P4C4K1N4T5E6R7E8S9T0B1D2 /* Core/Services/PackInterestingPostBuilder.swift in Sources */,
 				P4C4K3S3E3R2S2E3R4V5I6 /* Core/Services/PackService.swift in Sources */,
+				P4C4K5H5Y5B5R5I5D5S5V5C1 /* Core/Services/PackHybridService.swift in Sources */,
 				T4H3P4A5C6K7V8I9E0W1A2B3 /* Features/Pack/ThePackView.swift in Sources */,
 				61EE6A99EBD74054A0516E15 /* Core/Services/TrainerService.swift in Sources */,
 				V0C1E2S3E4R5V6I7C8E9A0B1 /* Core/Services/VoiceCoachService.swift in Sources */,
@@ -589,6 +600,7 @@
 				A7E1B0070000000000000002 /* LarryReactionEngineTests.swift in Sources */,
 				A7E1B0070000000000000202 /* TodayHeroCardTests.swift in Sources */,
 				C5A1E5E70000000000000202 /* CalorieSheetContentTests.swift in Sources */,
+				D5A1E5E70000000000000302 /* PackShowdownTests.swift in Sources */,
 				L4R5Y6V0I1C3E4G0A1L2T1 /* LarryVoiceGoalTests.swift in Sources */,
 				E0A1L0G2E3V4A5L6T7E8S9T1 /* LoggingAccuracyEvalTests.swift in Sources */,
 				F1C4A11E000000000000000A /* FriendChallengeTests.swift in Sources */,

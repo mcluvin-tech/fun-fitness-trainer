@@ -382,6 +382,61 @@ final class FunFitnessTrainerUITests: XCTestCase {
     }
 }
 
+
+final class PackHybridUITests: XCTestCase {
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+    }
+
+    private func openPack(_ app: XCUIApplication) {
+        let progressTab = app.buttons["Progress"]
+        XCTAssertTrue(progressTab.waitForExistence(timeout: 8))
+        progressTab.tap()
+        app.swipeUp()
+        let packBtn = app.buttons["The Pack"].firstMatch
+        XCTAssertTrue(packBtn.waitForExistence(timeout: 5), "The Pack row should exist in Progress")
+        packBtn.tap()
+        XCTAssertTrue(app.otherElements["packHeaderCard"].waitForExistence(timeout: 6) || app.staticTexts["Share meals with friends.\nExpect Larry to have notes."].waitForExistence(timeout: 2) || app.buttons["Invite friends"].waitForExistence(timeout: 2), "Pack header should appear")
+    }
+
+    // 11. The Pack, signed out: sample preview, sign-in CTA, no Settings detour
+    func test11_PackSignedOutShowsSampleAndSignIn() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITesting", "-UITestingSeeded"]
+        app.launch()
+        openPack(app)
+
+        XCTAssertTrue(app.buttons["Invite friends"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Show pack QR code"].exists)
+        let signIn = app.buttons["packSignInButton"]
+        XCTAssertTrue(signIn.waitForExistence(timeout: 5), "Signed out Pack should offer Sign in to start your pack")
+        XCTAssertFalse(app.staticTexts["Sign in under Settings to get your code and see real pack meals."].exists)
+        XCTAssertTrue(app.staticTexts["Sample pack preview"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Protein showdown"].exists)
+        XCTAssertTrue(app.staticTexts["Jake, you're in last place. Burgers aren't a training plan. Move it!"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Recent eats"].exists)
+
+        signIn.tap()
+        XCTAssertTrue(app.staticTexts["Sign in to start your pack"].waitForExistence(timeout: 5), "Sign in CTA should open the sign-in sheet")
+    }
+
+    // 12. The Pack, signed-in preview with seeded sample pack
+    func test12_PackSignedInPreviewShowsCodeAndRace() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITesting", "-UITestingSeeded", "-UITestingPackSignedIn"]
+        app.launch()
+        openPack(app)
+
+        XCTAssertTrue(app.buttons["Invite friends"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["packSignInButton"].exists, "Signed-in Pack should not show the sign-in CTA")
+        XCTAssertTrue(app.buttons["packCopyCode"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["GAINS7"].exists)
+        app.buttons["packJoinAnother"].tap()
+        XCTAssertTrue(app.textFields["packJoinField"].waitForExistence(timeout: 5), "Join another pack should open the join-by-code flow")
+        app.buttons["Done"].firstMatch.tap()
+    }
+}
+
 final class LarrySuggestionUITests: XCTestCase {
     func testTypedBreakfastSuggestionDoesNotStayOnThinking() throws {
         let app = XCUIApplication()
@@ -413,3 +468,5 @@ final class LarrySuggestionUITests: XCTestCase {
         XCTAssertFalse(thinking.exists, "Thinking bubble should be gone. Visible: \(texts)")
     }
 }
+
+

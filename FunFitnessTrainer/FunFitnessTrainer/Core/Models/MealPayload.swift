@@ -428,7 +428,12 @@ enum MealLogging {
     }
 
     /// Writes resolved macros onto the rows already on Today. Does not delete a row if a lookup comes back short.
-    static func refine(ids: [UUID], with payload: MealPayload, in context: ModelContext) {
+    static func refine(
+        ids: [UUID],
+        with payload: MealPayload,
+        in context: ModelContext,
+        keepLoggedNames: Bool = true
+    ) {
         guard !ids.isEmpty else { return }
         let entries = payload.entriesForLogging()
         guard !entries.isEmpty else { return }
@@ -438,15 +443,19 @@ enum MealLogging {
         let count = min(rows.count, entries.count)
         for index in 0..<count {
             let entry = entries[index]
+            // The lookup refines the numbers. The name and quantity the user logged stay,
+            // so "2 Eggs" never turns into "1 Egg" behind their back.
+            let loggedName = rows[index].name.trimmingCharacters(in: .whitespacesAndNewlines)
+            let keepName = keepLoggedNames && !loggedName.isEmpty
             rows[index].apply(MealPayload(
-                name: FoodItemNaming.canonicalName(for: entry.name),
+                name: keepName ? loggedName : FoodItemNaming.canonicalName(for: entry.name),
                 calories: entry.calories,
                 proteinG: entry.proteinG,
                 carbsG: entry.carbsG,
                 fatG: entry.fatG,
                 assumptions: entry.assumptions.filter { $0 != Meal.estimatingMarker },
-                quantity: entry.quantity,
-                unit: entry.unit,
+                quantity: keepName ? (rows[index].quantity ?? entry.quantity) : entry.quantity,
+                unit: keepName ? (rows[index].unit ?? entry.unit ?? "serving") : entry.unit,
                 preparationState: entry.preparationState,
                 brand: entry.brand,
                 source: entry.source,
@@ -529,5 +538,56 @@ enum FlexibleJSONNumber {
             return Double(cleaned)
         }
         return nil
+    }
+}
+
+
+/// Larry's log confirmation, rebuilt from the rows actually saved on Today,
+/// so what he says matches the chip and the log.
+enum SavedLogConfirmation {
+    struct Row: Equatable {
+        var name: String
+        var calories: Double
+        var proteinG: Double
+        var carbsG: Double
+        var fatG: Double
+    }
+
+    static func reply(for rows: [Row]) -> String? {
+        let rows = rows.filter { !$0.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        guard !rows.isEmpty else { return nil }
+        let names = rows.map { FoodItemNaming.displayTitle(for: $0.name) }
+        let joined: String
+        if names.count == 1 {
+            joined = names[0]
+        } else {
+            joined = names.dropLast().joined(separator: ", ") + " and " + (names.last ?? "")
+        }
+        func n(_ v: Double) -> Int { Int(v.rounded()) }
+        let cal = n(rows.reduce(0) { $0 + $1.calories })
+        let p = n(rows.reduce(0) { $0 + $1.proteinG })
+        let c = n(rows.reduce(0) { $0 + $1.carbsG })
+        let f = n(rows.reduce(0) { $0 + $1.fatG })
+        let text = "Logged \(joined). \(cal) calories, \(p) grams protein, \(c) grams carbs, and \(f) grams fat. That's what's on the log."
+        return FoodItemNaming.stripDashes(text)
+    }
+
+    /// A 0 calorie estimate for a phrase that names no food must never be inserted.
+    static func isZeroCalorieNonFood(utterance: String, calories: Double, names: [String]) -> Bool {
+        guard calories <= 0.5 else { return false }
+        if FoodLogIntent.isHavingClauseWithoutFood(utterance) { return true }
+        return !([utterance] + names).contains { namesAFood($0) }
+    }
+
+    private static func namesAFood(_ text: String) -> Bool {
+        let lower = text.lowercased()
+        if BrandedFoodResolver.namesABrand(lower) { return true }
+        if StapleNutritionDatabase.match(in: lower) != nil { return true }
+        let zeroCalorieFoods: Set<String> = ["water", "diet", "coffee", "tea", "sparkling"]
+        let tokens = lower.split { !$0.isLetter }.map(String.init)
+        if tokens.contains(where: { zeroCalorieFoods.contains($0) }) { return true }
+        // Unknown names count as food elsewhere, so lean on the offline estimate:
+        // a phrase that resolves to real calories names food.
+        return FoodAnalysisService.estimateOffline(from: text).calories > 0.5
     }
 }

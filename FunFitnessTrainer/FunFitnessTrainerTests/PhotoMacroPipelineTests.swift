@@ -1108,3 +1108,85 @@ final class IQBarPhotoAndCalorieTests: XCTestCase {
         XCTAssertEqual(MacroTrackingEngine.parseUserMacros(from: "it was 180 calories").calories, 180)
     }
 }
+
+
+final class VoiceLogConfirmationRegressionTests: XCTestCase {
+    private func inMemoryContext() throws -> ModelContext {
+        let schema = Schema([Meal.self, ExerciseLog.self, DailyGoal.self, TrainerPhrase.self, UserSettings.self])
+        let container = try ModelContainer(
+            for: schema,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        return ModelContext(container)
+    }
+
+    func testRoughDayIsNotLoggedAsFood() {
+        for phrase in ["I'm having a rough day", "I’m having a rough day", "im having a rough day", "I am having a bad day"] {
+            XCTAssertFalse(FoodLogIntent.describesEatenFood(phrase), phrase)
+            XCTAssertFalse(TrainerService.commitsFoodLog(phrase), phrase)
+        }
+    }
+
+    func testHavingFoodStillLogs() {
+        for phrase in ["I'm having a burger", "I'm having Fairlife chocolate milk", "I'm having two eggs", "I'm having a Quest bar"] {
+            XCTAssertTrue(TrainerService.commitsFoodLog(phrase), phrase)
+        }
+    }
+
+    func testZeroCalorieNonFoodEstimateIsNeverInserted() {
+        XCTAssertTrue(SavedLogConfirmation.isZeroCalorieNonFood(utterance: "I'm having a rough day", calories: 0, names: ["Rough Day"]))
+        XCTAssertTrue(SavedLogConfirmation.isZeroCalorieNonFood(utterance: "rough day", calories: 0, names: ["Rough Day"]))
+        XCTAssertFalse(SavedLogConfirmation.isZeroCalorieNonFood(utterance: "I drank water", calories: 0, names: ["Water"]))
+        XCTAssertFalse(SavedLogConfirmation.isZeroCalorieNonFood(utterance: "I had two eggs", calories: 144, names: ["2 Eggs"]))
+    }
+
+    func testRefineKeepsTheLoggedNamesAndQuantities() throws {
+        let context = try inMemoryContext()
+        let optimistic = FoodAnalysisService.estimateOffline(from: "I had two eggs and toast")
+        let saved = MealLogging.insertReturningMeals(optimistic, into: context, estimating: true)
+        XCTAssertEqual(saved.count, 2, "\(saved.map(\.name))")
+        let before = saved.map(\.name)
+        XCTAssertTrue(before[0].contains("2"), "optimistic name should say 2 eggs: \(before)")
+
+        let lookup = MealPayload(
+            name: "Meal",
+            calories: 224,
+            proteinG: 16,
+            carbsG: 20,
+            fatG: 8,
+            lineItems: [
+                MealLineItem(name: "1 Egg", calories: 144, proteinG: 13, carbsG: 1, fatG: 10),
+                MealLineItem(name: "1 Slice Toast", calories: 80, proteinG: 3, carbsG: 14, fatG: 1),
+            ]
+        )
+        MealLogging.refine(ids: saved.map(\.id), with: lookup, in: context)
+        let rows = ((try? context.fetch(FetchDescriptor<Meal>())) ?? []).sorted { $0.loggedAt < $1.loggedAt }
+        XCTAssertEqual(rows.count, 2)
+        XCTAssertEqual(Set(rows.map(\.name)), Set(before), "lookup must not rename 2 Eggs to 1 Egg")
+        XCTAssertFalse(rows.contains { $0.name.lowercased().hasPrefix("1 egg") })
+    }
+
+    func testUserPickedProductCanReplaceTheName() throws {
+        let context = try inMemoryContext()
+        let saved = MealLogging.insertReturningMeals(
+            MealPayload(name: "Protein bar", calories: 200, proteinG: 20, carbsG: 20, fatG: 7),
+            into: context,
+            estimating: true
+        )
+        let choice = MealPayload(name: "IQ Bar Chocolate Sea Salt", calories: 180, proteinG: 12, carbsG: 17, fatG: 10)
+        MealLogging.refine(ids: saved.map(\.id), with: choice, in: context, keepLoggedNames: false)
+        XCTAssertEqual(saved.first?.name.lowercased(), "iq bar chocolate sea salt")
+        XCTAssertNotEqual(saved.first?.name, "Protein bar")
+        XCTAssertEqual(saved.first?.calories ?? 0, 180, accuracy: 0.1)
+    }
+
+    func testConfirmationIsBuiltFromTheSavedRows() {
+        let text = SavedLogConfirmation.reply(for: [
+            .init(name: "2 Eggs", calories: 144, proteinG: 13, carbsG: 1, fatG: 10),
+            .init(name: "1 Slice Toast", calories: 80, proteinG: 3, carbsG: 14, fatG: 1),
+        ])
+        XCTAssertEqual(text, "Logged 2 Eggs and 1 Slice Toast. 224 calories, 16 grams protein, 15 grams carbs, and 11 grams fat. That's what's on the log.")
+        XCTAssertFalse(text?.contains("360") ?? true)
+        XCTAssertFalse(text?.contains("\u{2014}") ?? true)
+    }
+}

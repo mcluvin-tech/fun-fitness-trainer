@@ -778,13 +778,13 @@ final class LarryInfernoVoiceTests: XCTestCase {
         )
     }
 
-    func testFailedOrSlowInfernoFallsBackToABundledClip() {
+    func testFailedOrSlowInfernoStaysQuietInsteadOfPlayingACatchphrase() {
         XCTAssertEqual(
             LarryVoicePlaybackPlan.outcome(fromVoice: true, muted: false, infernoReady: false),
-            .bundledFallback
+            .silentFallback
         )
-        XCTAssertEqual(LarryVoicePlaybackPlan.fallbackClipID, "sig_buddy")
-        XCTAssertFalse(LarryVoicePlaybackPlan.playsCatchphraseCloser(after: .bundledFallback))
+        XCTAssertNil(LarryVoicePlaybackPlan.fallbackClipID)
+        XCTAssertFalse(LarryVoicePlaybackPlan.playsCatchphraseCloser(after: .silentFallback))
     }
 
     func testCatchphraseOnlyFollowsTheInfernoReply() {
@@ -801,5 +801,43 @@ final class LarryInfernoVoiceTests: XCTestCase {
             LarryVoicePlaybackPlan.outcome(fromVoice: true, muted: true, infernoReady: true),
             .silent
         )
+    }
+}
+
+
+final class VoiceDinnerAndFallbackRegressionTests: XCTestCase {
+    private func source(_ relative: String) throws -> String {
+        let here = URL(fileURLWithPath: #filePath)
+        let root = here.deletingLastPathComponent().deletingLastPathComponent()
+        return try String(contentsOf: root.appendingPathComponent(relative), encoding: .utf8)
+    }
+
+    func testInfernoFailureNeverPlaysTheBuddyCatchphrase() throws {
+        let player = try source("FunFitnessTrainer/Core/Services/LarryVoicePlayer.swift")
+        XCTAssertFalse(player.contains("fallbackClipID,\n                trigger"), "fallback must not play a clip")
+        XCTAssertFalse(player.contains("lineID: LarryVoicePlaybackPlan.fallbackClipID"))
+    }
+
+    func testVoiceDinnerAskShowsTheHeaderAndSpeaksItInInferno() throws {
+        let chat = try source("FunFitnessTrainer/Features/Coach/CoachChatView.swift")
+        guard let start = chat.range(of: "private func presentDinnerSuggestions") else {
+            return XCTFail("presentDinnerSuggestions missing")
+        }
+        let body = String(chat[start.lowerBound...].prefix(1400))
+        XCTAssertTrue(body.contains("if voiceMode {"))
+        XCTAssertTrue(body.contains("LarryReplySpeaker.shared.speak(text)"))
+        XCTAssertTrue(body.contains("messages.append(ChatBubble(text: text, isUser: false))"))
+        XCTAssertTrue(chat.contains("presentDinnerSuggestions(pack, lineID: nil, voiceMode: voiceMode)"))
+    }
+
+    func testDinnerHeaderCarriesTheRemainingNumbers() {
+        let pack = TrainerService.mealSuggestionPack(
+            remaining: MacroTotals(calories: 806, proteinG: 65, carbsG: 80, fatG: 22),
+            goal: MacroGoalPayload(calories: 2306, proteinG: 170, carbsG: 230, fatG: 72),
+            utterance: "what should I eat for dinner"
+        )
+        XCTAssertTrue(pack.header.contains("806"), pack.header)
+        XCTAssertTrue(pack.header.contains("65"), pack.header)
+        XCTAssertFalse(pack.header.contains("\u{2014}"))
     }
 }

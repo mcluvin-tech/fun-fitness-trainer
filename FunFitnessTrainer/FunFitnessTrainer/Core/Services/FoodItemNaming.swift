@@ -775,7 +775,11 @@ enum FoodLogIntent {
         let lower = trimmed.lowercased()
         if isBanter(lower) && !hasConsumptionClause(lower) { return false }
         if isPreviewOrQuestion(lower) && !hasConsumptionClause(lower) { return false }
-        if hasConsumptionClause(lower) { return true }
+        if hasConsumptionClause(lower) {
+            // "I'm having a rough day" is not food. "I'm having" only logs when what follows names food.
+            if isHavingClauseWithoutFood(lower) { return false }
+            return true
+        }
         let tokens = lower.split { !$0.isLetter && !$0.isNumber }.map(String.init)
         if tokens.contains(where: { notFoodListWords.contains($0) }) { return false }
         if isBareFoodList(lower) { return true }
@@ -921,6 +925,24 @@ enum FoodLogIntent {
         if token.hasSuffix("es"), token.count > 4, foodWords.contains(String(token.dropLast(2))) { return true }
         if token.hasSuffix("s"), token.count > 4, foodWords.contains(String(token.dropLast())) { return true }
         return false
+    }
+
+    /// True when the only eating cue is "I'm having" and nothing after it names a food, drink, or brand.
+    static func isHavingClauseWithoutFood(_ text: String) -> Bool {
+        let lower = text.lowercased()
+        let having = ["i'm having ", "im having ", "i am having ", "i’m having "]
+        guard let trigger = having.first(where: { lower.contains($0) }) else { return false }
+        let stronger = [
+            "i had ", "i ate ", "i drank ", "i've had ", "ive had ", "just had ", "just ate ", "just drank ",
+            "already had ", "already ate ", "i'm eating ", "im eating ", "i'm drinking ", "im drinking ",
+        ]
+        if stronger.contains(where: { lower.contains($0) }) { return false }
+        guard let range = lower.range(of: trigger, options: .backwards) else { return false }
+        let rest = String(lower[range.upperBound...])
+        if rest.trimmingCharacters(in: .whitespaces).isEmpty { return true }
+        if containsFoodWord(rest) || BrandedFoodResolver.namesABrand(rest) { return false }
+        if StapleNutritionDatabase.match(in: rest) != nil { return false }
+        return true
     }
 
     private static func hasConsumptionClause(_ text: String) -> Bool {

@@ -91,6 +91,20 @@ struct TrainerChatResponse: Codable {
         card = try? c.decode(LarryScreenCard.self, forKey: .card)
     }
 
+    /// Same response with Larry's text swapped, used when the app rewrites a log confirmation from the saved rows.
+    func replacingReply(_ text: String) -> TrainerChatResponse {
+        TrainerChatResponse(
+            reply: text,
+            replies: [text],
+            suggested_goal: suggested_goal,
+            suggested_meal: suggested_meal,
+            suggested_exercise: suggested_exercise,
+            clear_todays_log: clear_todays_log,
+            line_id: line_id,
+            card: card
+        )
+    }
+
     /// One or more Larry chat bubbles to show (splits on MSG_SPLIT when needed).
     var chatReplies: [String] {
         let raw: [String]
@@ -732,6 +746,7 @@ enum TrainerService {
         let lower = trimmed.lowercased()
         if lower.contains("?") { return false }
         if !FoodLogIntent.describesEatenFood(trimmed) { return false }
+        if FoodLogIntent.isHavingClauseWithoutFood(trimmed) { return false }
         if FoodLogCorrection.looksLikeCorrection(trimmed) { return false }
         if looksLikeHypotheticalFood(lower) || looksLikeMealSuggestion(lower) || looksLikeFoodMacroQuery(lower) {
             return false

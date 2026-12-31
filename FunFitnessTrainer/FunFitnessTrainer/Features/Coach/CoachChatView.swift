@@ -71,6 +71,10 @@ struct CoachChatView: View {
     /// User message the logged chip belongs to. The chip renders under Larry's reply to it.
     @State private var chipUserMessageID: UUID?
     @State private var skipNextSuggestedMealInsert = false
+    /// Lookup that refines the rows this turn logged up front. Larry's confirmation waits for it.
+    @State private var optimisticRefineTask: Task<Void, Never>?
+    @State private var optimisticLoggedIDs: [UUID] = []
+    @State private var optimisticLogGeneration = -1
     /// Turn that the open listen belongs to. A late reply for an older turn must not grab the mic.
     @State private var activeVoiceTurn = 0
 
@@ -989,9 +993,16 @@ struct CoachChatView: View {
         if TrainerService.commitsFoodLog(trimmed) {
             let estimate = FoodAnalysisService.estimateOffline(from: trimmed)
             let entries = estimate.entriesForLogging()
-            let ids = MealLogging.insertReturningMeals(estimate, into: context, estimating: true).map(\.id)
+            // Never log a 0 calorie estimate for a phrase that does not name food.
+            let ids = SavedLogConfirmation.isZeroCalorieNonFood(
+                utterance: trimmed,
+                calories: entries.isEmpty ? estimate.calories : entries.reduce(0) { $0 + $1.calories },
+                names: entries.map(\.name)
+            ) ? [] : MealLogging.insertReturningMeals(estimate, into: context, estimating: true).map(\.id)
             if !ids.isEmpty {
                 optimisticMealIDs = ids
+                optimisticLoggedIDs = ids
+                optimisticLogGeneration = turnGeneration
                 skipNextSuggestedMealInsert = true
                 let name = entries.count == 1 ? entries[0].name : entries.map(\.name).joined(separator: ", ")
                 let calories = entries.reduce(0) { $0 + $1.calories }
@@ -1004,7 +1015,7 @@ struct CoachChatView: View {
                 )
                 HomeHaptics.success()
                 let utterance = trimmed
-                Task { @MainActor in
+                optimisticRefineTask = Task { @MainActor in
                     let meal = await FoodAnalysisService.resolveSavedMeal(from: utterance)
                     let before = Set(((try? context.fetch(FetchDescriptor<Meal>())) ?? []).map(\.id))
                     MealLogging.refine(ids: ids, with: meal, in: context)
@@ -1024,6 +1035,8 @@ struct CoachChatView: View {
                         calories: summed.calories,
                         proteinG: summed.protein
                     )
+                    optimisticLoggedIDs = relatedIDs
+                    rewriteLogConfirmation(ids: relatedIDs, generation: turnGeneration)
                 }
             }
         }
@@ -1048,7 +1061,7 @@ struct CoachChatView: View {
             let goal = goalPayload ?? MacroGoalPayload(calories: 2000, proteinG: 150, carbsG: 180, fatG: 60)
             let left = remainingMacros ?? MacroTotals(calories: 800, proteinG: 50, carbsG: 70, fatG: 25)
             let pack = TrainerService.mealSuggestionPack(remaining: left, goal: goal, utterance: lastUser)
-            presentDinnerSuggestions(pack, lineID: nil)
+            presentDinnerSuggestions(pack, lineID: nil, voiceMode: voiceMode)
             persistChat()
             markCoachSeenToday()
             return
@@ -1083,9 +1096,17 @@ struct CoachChatView: View {
                 spoken: response.spokenReply,
                 plates: plates,
                 slot: TrainerService.mealSlot(for: lastUser)
-            ), lineID: response.line_id)
+            ), lineID: response.line_id, voiceMode: voiceMode)
         } else {
-            presentLarry(response, isMealLog: response.suggested_meal != nil, fromVoice: voiceMode, turn: voiceTurn)
+            var shown = response
+            if optimisticLogGeneration == turnGeneration, !optimisticLoggedIDs.isEmpty {
+                await optimisticRefineTask?.value
+                guard sendGeneration == turnGeneration else { return }
+                if let text = savedLogConfirmation(ids: optimisticLoggedIDs) {
+                    shown = response.replacingReply(text)
+                }
+            }
+            presentLarry(shown, isMealLog: shown.suggested_meal != nil || optimisticLogGeneration == turnGeneration, fromVoice: voiceMode, turn: voiceTurn)
         }
         persistChat()
         if response.clear_todays_log == true {
@@ -1100,11 +1121,20 @@ struct CoachChatView: View {
         markCoachSeenToday()
     }
 
-    private func presentDinnerSuggestions(_ pack: TrainerService.MealSuggestionPack, lineID: String?) {
-        let clip = LarryVoicePlayer.shared.playMenu(for: pack.header, lineID: lineID ?? LarryClipSelector.menuTriggerID(for: pack.header))
+    private func presentDinnerSuggestions(_ pack: TrainerService.MealSuggestionPack, lineID: String?, voiceMode: Bool = false) {
         cancelThinkingWatchdog()
         showRetry = false
-        messages.append(ChatBubble(text: clip?.text ?? pack.spoken, isUser: false))
+        if voiceMode {
+            // Voice chat says the pack header, which carries the calories and protein left, in Larry's Inferno voice.
+            let header = pack.header.trimmingCharacters(in: .whitespacesAndNewlines)
+            let text = header.isEmpty ? pack.spoken : header
+            messages.append(ChatBubble(text: text, isUser: false))
+            LarryVoicePlayer.shared.stop()
+            LarryReplySpeaker.shared.speak(text)
+        } else {
+            let clip = LarryVoicePlayer.shared.playMenu(for: pack.header, lineID: lineID ?? LarryClipSelector.menuTriggerID(for: pack.header))
+            messages.append(ChatBubble(text: clip?.text ?? pack.spoken, isUser: false))
+        }
         replyEmotion = .neutral
         platesAppeared = false
         withAnimation(.spring(response: 0.42, dampingFraction: 0.68)) {
@@ -1185,6 +1215,36 @@ struct CoachChatView: View {
             larryReply = spoken
             phase = .reply
         }
+    }
+
+    /// Confirmation text built from the rows saved for this log, in the order they were logged.
+    private func savedLogConfirmation(ids: [UUID]) -> String? {
+        let all = (try? context.fetch(FetchDescriptor<Meal>())) ?? []
+        let byID = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let rows = ids.compactMap { byID[$0] }.map {
+            SavedLogConfirmation.Row(
+                name: $0.name,
+                calories: $0.calories,
+                proteinG: $0.proteinG,
+                carbsG: $0.carbsG,
+                fatG: $0.fatG
+            )
+        }
+        return SavedLogConfirmation.reply(for: rows)
+    }
+
+    /// If the lookup finishes after Larry's reply is on screen, update that bubble to match the saved rows.
+    private func rewriteLogConfirmation(ids: [UUID], generation: Int) {
+        guard generation == sendGeneration, optimisticLogGeneration == generation else { return }
+        guard let userIndex = messages.lastIndex(where: { $0.isUser }),
+              userIndex + 1 < messages.count,
+              !messages[userIndex + 1].isUser,
+              let text = savedLogConfirmation(ids: ids) else { return }
+        let old = messages[userIndex + 1]
+        guard old.text != text else { return }
+        messages[userIndex + 1] = ChatBubble(id: old.id, text: text, isUser: false)
+        if larryReply == old.text { larryReply = text }
+        persistChat()
     }
 
     private func undoLoggedChip() {
@@ -1271,7 +1331,8 @@ struct CoachChatView: View {
     private func pickFoodChoice(_ choice: FoodLookupChoice) {
         if !optimisticMealIDs.isEmpty {
             let background = ModelContext(PersistenceController.shared.container)
-            MealLogging.refine(ids: optimisticMealIDs, with: choice.meal, in: background)
+            // The user picked a different product, so its name replaces the logged one.
+            MealLogging.refine(ids: optimisticMealIDs, with: choice.meal, in: background, keepLoggedNames: false)
             optimisticMealIDs = []
         } else if mealsAwaitingFoodChoice.isEmpty {
             let saved = MealLogging.insertReturningMeals(choice.meal, into: context)

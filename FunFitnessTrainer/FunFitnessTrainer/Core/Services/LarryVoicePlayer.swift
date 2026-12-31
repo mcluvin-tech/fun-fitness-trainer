@@ -197,30 +197,30 @@ enum LarryAnswerGuard {
 enum LarryVoicePlaybackPlan {
     static let timeoutSeconds: TimeInterval = 8
     static let usesSystemVoice = false
-    static let fallbackClipID = "sig_buddy"
+    /// When Inferno audio is missing, voice chat stays quiet. A catchphrase must never stand in for the answer.
+    static let fallbackClipID: String? = nil
     static let functionName = "larry-voice"
     static let maxCharacters = 500
 
     enum Outcome: Equatable {
         case infernoAudio
-        case bundledFallback
+        case silentFallback
         case silent
     }
 
     static func outcome(fromVoice: Bool, muted: Bool, infernoReady: Bool) -> Outcome {
         guard fromVoice, !muted else { return .silent }
-        return infernoReady ? .infernoAudio : .bundledFallback
+        return infernoReady ? .infernoAudio : .silentFallback
     }
 
-    /// Catchphrase clips may follow the Inferno reply. They never play instead of it,
-    /// and they do not stack on top of the fallback clip.
+    /// Catchphrase clips may follow the Inferno reply. They never play instead of it.
     static func playsCatchphraseCloser(after outcome: Outcome) -> Bool {
         outcome == .infernoAudio
     }
 }
 
 /// Plays the trainer-chat reply in Larry's Inferno voice, fetched from larry-voice.
-/// If that audio is missing or slower than 8 seconds, a short bundled clip plays instead.
+/// If that audio is missing or slower than 8 seconds, the reply stays on screen and nothing else plays.
 @MainActor
 final class LarryReplySpeaker: NSObject, AVAudioPlayerDelegate {
     static let shared = LarryReplySpeaker()
@@ -254,10 +254,7 @@ final class LarryReplySpeaker: NSObject, AVAudioPlayerDelegate {
             if let audio, self.play(audio) {
                 return
             }
-            LarryVoicePlayer.shared.playResolved(
-                lineID: LarryVoicePlaybackPlan.fallbackClipID,
-                trigger: "catchphrase"
-            )
+            // No catchphrase stand-in. The answer is already on screen.
             self.closer = nil
         }
     }

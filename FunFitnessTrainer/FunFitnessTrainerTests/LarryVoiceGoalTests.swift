@@ -765,3 +765,41 @@ final class LarryVoiceAnswerTests: XCTestCase {
         XCTAssertEqual(fixed, reply)
     }
 }
+
+
+final class LarryInfernoVoiceTests: XCTestCase {
+    func testVoiceChatUsesInfernoAndNeverTheSystemVoice() {
+        XCTAssertFalse(LarryVoicePlaybackPlan.usesSystemVoice)
+        XCTAssertEqual(LarryVoicePlaybackPlan.functionName, "larry-voice")
+        XCTAssertEqual(LarryVoicePlaybackPlan.timeoutSeconds, 8)
+        XCTAssertEqual(
+            LarryVoicePlaybackPlan.outcome(fromVoice: true, muted: false, infernoReady: true),
+            .infernoAudio
+        )
+    }
+
+    func testFailedOrSlowInfernoFallsBackToABundledClip() {
+        XCTAssertEqual(
+            LarryVoicePlaybackPlan.outcome(fromVoice: true, muted: false, infernoReady: false),
+            .bundledFallback
+        )
+        XCTAssertEqual(LarryVoicePlaybackPlan.fallbackClipID, "sig_buddy")
+        XCTAssertFalse(LarryVoicePlaybackPlan.playsCatchphraseCloser(after: .bundledFallback))
+    }
+
+    func testCatchphraseOnlyFollowsTheInfernoReply() {
+        XCTAssertTrue(LarryVoicePlaybackPlan.playsCatchphraseCloser(after: .infernoAudio))
+        XCTAssertFalse(LarryVoicePlaybackPlan.playsCatchphraseCloser(after: .silent))
+    }
+
+    func testTypedChatAndMuteStaySilent() {
+        XCTAssertEqual(
+            LarryVoicePlaybackPlan.outcome(fromVoice: false, muted: false, infernoReady: true),
+            .silent
+        )
+        XCTAssertEqual(
+            LarryVoicePlaybackPlan.outcome(fromVoice: true, muted: true, infernoReady: true),
+            .silent
+        )
+    }
+}

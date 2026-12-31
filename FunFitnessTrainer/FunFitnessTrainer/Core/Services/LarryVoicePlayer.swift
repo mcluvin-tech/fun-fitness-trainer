@@ -192,23 +192,50 @@ enum LarryAnswerGuard {
     }
 }
 
-/// Speaks the model reply in voice chat. Catchphrase clips wait until this finishes.
-@MainActor
-final class LarryReplySpeaker: NSObject, AVSpeechSynthesizerDelegate {
-    static let shared = LarryReplySpeaker()
-    private let synthesizer = AVSpeechSynthesizer()
-    private var closer: (() -> Void)?
+/// Voice chat playback order. Larry's Inferno audio comes first. A catchphrase is only a closer.
+/// The iOS system voice is never used.
+enum LarryVoicePlaybackPlan {
+    static let timeoutSeconds: TimeInterval = 8
+    static let usesSystemVoice = false
+    static let fallbackClipID = "sig_buddy"
+    static let functionName = "larry-voice"
+    static let maxCharacters = 500
 
-    override init() {
-        super.init()
-        synthesizer.delegate = self
+    enum Outcome: Equatable {
+        case infernoAudio
+        case bundledFallback
+        case silent
     }
 
+    static func outcome(fromVoice: Bool, muted: Bool, infernoReady: Bool) -> Outcome {
+        guard fromVoice, !muted else { return .silent }
+        return infernoReady ? .infernoAudio : .bundledFallback
+    }
+
+    /// Catchphrase clips may follow the Inferno reply. They never play instead of it,
+    /// and they do not stack on top of the fallback clip.
+    static func playsCatchphraseCloser(after outcome: Outcome) -> Bool {
+        outcome == .infernoAudio
+    }
+}
+
+/// Plays the trainer-chat reply in Larry's Inferno voice, fetched from larry-voice.
+/// If that audio is missing or slower than 8 seconds, a short bundled clip plays instead.
+@MainActor
+final class LarryReplySpeaker: NSObject, AVAudioPlayerDelegate {
+    static let shared = LarryReplySpeaker()
+    private var player: AVAudioPlayer?
+    private var closer: (() -> Void)?
+    private var generation = 0
+    private var task: Task<Void, Never>?
+
     func stop() {
+        generation += 1
+        task?.cancel()
+        task = nil
         closer = nil
-        if synthesizer.isSpeaking {
-            synthesizer.stopSpeaking(at: .immediate)
-        }
+        player?.stop()
+        player = nil
     }
 
     func speak(_ text: String, then closer: (() -> Void)? = nil) {
@@ -219,31 +246,62 @@ final class LarryReplySpeaker: NSObject, AVSpeechSynthesizerDelegate {
             return
         }
         guard !LarryVoicePlayer.shared.isMuted, !LarryMicGate.isLive else { return }
+        let gen = generation
         self.closer = closer
+        task = Task { [weak self] in
+            let audio = await LarryInfernoSpeech.fetch(trimmed)
+            guard let self, gen == self.generation else { return }
+            if let audio, self.play(audio) {
+                return
+            }
+            LarryVoicePlayer.shared.playResolved(
+                lineID: LarryVoicePlaybackPlan.fallbackClipID,
+                trigger: "catchphrase"
+            )
+            self.closer = nil
+        }
+    }
+
+    private func play(_ data: Data) -> Bool {
         do {
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
             try session.setActive(true)
+            let audio = try AVAudioPlayer(data: data)
+            audio.delegate = self
+            audio.prepareToPlay()
+            player = audio
+            return audio.play()
         } catch {
+            return false
         }
-        let utterance = AVSpeechUtterance(string: trimmed)
-        utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
-        utterance.rate = AVSpeechUtteranceDefaultSpeechRate
-        utterance.pitchMultiplier = 0.92
-        synthesizer.speak(utterance)
     }
 
-    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+    nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
         Task { @MainActor in
             let next = self.closer
             self.closer = nil
+            self.player = nil
             next?()
         }
     }
+}
 
-    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-        Task { @MainActor in
-            self.closer = nil
+enum LarryInfernoSpeech {
+    static func fetch(_ text: String) async -> Data? {
+        let clipped = String(text.prefix(LarryVoicePlaybackPlan.maxCharacters))
+        do {
+            let data = try await SupabaseService.shared.invokeFunction(
+                name: LarryVoicePlaybackPlan.functionName,
+                body: ["text": clipped],
+                timeout: LarryVoicePlaybackPlan.timeoutSeconds,
+                retries: 0
+            )
+            guard data.count > 200 else { return nil }
+            if data.first == UInt8(ascii: "{") { return nil }
+            return data
+        } catch {
+            return nil
         }
     }
 }

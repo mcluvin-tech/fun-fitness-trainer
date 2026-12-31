@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import UIKit
 
 struct ChatBubble: Identifiable {
     let id: UUID
@@ -700,6 +701,22 @@ struct CoachChatView: View {
         return QuickAddPicker.pick(from: Array(recent), now: now)
     }
 
+    private var logAgainLimit: Int {
+        LogAgainCopy.cardLimit(forScreenHeight: UIScreen.main.bounds.height)
+    }
+
+    /// Photo, product image, and brand from the most recent log of this food, if any.
+    private func logAgainArt(_ food: QuickAddFood) -> LogAgainArt {
+        guard let meal = allMeals.first(where: { QuickAddPicker.key(for: $0.name) == food.key }) else {
+            return LogAgainArt()
+        }
+        return LogAgainArt(
+            photoData: meal.photoData,
+            imageURL: meal.productImageURL.flatMap(URL.init(string:)),
+            brand: meal.brand
+        )
+    }
+
     private var stageControls: some View {
         VStack(spacing: 10) {
             if let voiceError {
@@ -715,19 +732,19 @@ struct CoachChatView: View {
                 messageField
                     .padding(.horizontal, 16)
             } else {
-                let foods = quickAddFoods
+                let foods = Array(quickAddFoods.prefix(logAgainLimit))
                 if !foods.isEmpty {
-                    QuickAddChipRow(foods: foods, onTap: quickAdd)
+                    LogAgainList(foods: foods, art: logAgainArt, onAdd: quickAdd)
                 }
             }
-            HStack(alignment: .center) {
-                cameraOrb
-                Spacer(minLength: 0)
+            ThumbControlDock(
+                showKeyboard: showKeyboard,
+                cameraDisabled: onCamera == nil,
+                onCamera: { onCamera?() },
+                onKeyboard: { showKeyboard.toggle() }
+            ) {
                 micOrb
-                Spacer(minLength: 0)
-                keyboardOrb
             }
-            .padding(.horizontal, 34)
         }
         .padding(.top, 8)
         .padding(.bottom, 2)
@@ -767,49 +784,23 @@ struct CoachChatView: View {
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color.white.opacity(0.14), lineWidth: 1))
     }
 
-    private var cameraOrb: some View {
-        Button(action: { onCamera?() }) {
-            Image(systemName: "camera.fill")
-                .font(.system(size: 20, weight: .bold))
-                .foregroundStyle(.white)
-                .frame(width: 54, height: 54)
-                .background(StageTheme.controlFill.opacity(0.95), in: Circle())
-                .overlay(Circle().stroke(Color.white.opacity(0.14), lineWidth: 1))
-        }
-        .disabled(onCamera == nil)
-        .accessibilityLabel("Photograph food")
-    }
-
-    private var keyboardOrb: some View {
-        Button {
-            showKeyboard.toggle()
-        } label: {
-            Image(systemName: showKeyboard ? "keyboard.chevron.compact.down" : "keyboard")
-                .font(.system(size: 20, weight: .bold))
-                .foregroundStyle(.white)
-                .frame(width: 54, height: 54)
-                .background(StageTheme.controlFill.opacity(0.95), in: Circle())
-                .overlay(Circle().stroke(Color.white.opacity(0.14), lineWidth: 1))
-        }
-        .accessibilityLabel(showKeyboard ? "Hide keyboard" : "Type a message")
-    }
-
     private var micOrb: some View {
         Button(action: micTapped) {
             ZStack {
                 if voice.isRecording {
                     PulseRing()
-                        .frame(width: 100, height: 100)
+                        .frame(width: 76, height: 76)
                 }
                 Circle()
                     .fill(LinearGradient(colors: [StageTheme.orbStart, StageTheme.orbEnd], startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .frame(width: 80, height: 80)
-                    .shadow(color: StageTheme.orbStart.opacity(0.6), radius: 14, y: 8)
+                    .frame(width: 64, height: 64)
+                    .shadow(color: StageTheme.orbStart.opacity(0.6), radius: 12, y: 6)
                 Image(systemName: voice.isRecording ? "stop.fill" : "mic.fill")
-                    .font(.system(size: 30, weight: .bold))
+                    .font(.system(size: 26, weight: .bold))
                     .foregroundStyle(.white)
             }
-            .frame(width: 104, height: 104)
+            .frame(width: 76, height: 68)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(voice.permissionDenied)

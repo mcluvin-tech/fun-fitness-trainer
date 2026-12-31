@@ -537,3 +537,42 @@ final class LarryDrillSergeantTests: XCTestCase {
         return facts + LarryDrillSergeant.suffix(for: meal.name, calories: meal.calories)
     }
 }
+
+final class LogAgainCopyTests: XCTestCase {
+    func testStoredBrandBecomesTheSmallLine() {
+        let lines = LogAgainCopy.lines(name: "Crunchy Roasted Edamame", brand: "The Only Bean")
+        XCTAssertEqual(lines, LogAgainCopy.Lines(brand: "The Only Bean", title: "Crunchy Roasted Edamame"))
+    }
+
+    func testBrandPrefixIsRemovedFromTheName() {
+        let lines = LogAgainCopy.lines(name: "Levels Protein Powder", brand: "Levels")
+        XCTAssertEqual(lines.brand, "Levels")
+        XCTAssertEqual(lines.title, "Protein Powder")
+        let same = LogAgainCopy.lines(name: "Levels", brand: "Levels")
+        XCTAssertEqual(same.title, "Levels")
+    }
+
+    func testCommaNamesSplitIntoBrandAndProduct() {
+        let lines = LogAgainCopy.lines(name: "The Only Bean, Crunchy Roasted Edamame", brand: nil)
+        XCTAssertEqual(lines, LogAgainCopy.Lines(brand: "The Only Bean", title: "Crunchy Roasted Edamame"))
+    }
+
+    func testPlainAndDescriptiveCommaNamesStayWhole() {
+        XCTAssertEqual(LogAgainCopy.lines(name: "Greek Yogurt Bowl", brand: "  "), LogAgainCopy.Lines(brand: nil, title: "Greek Yogurt Bowl"))
+        let eggs = LogAgainCopy.lines(name: "2 eggs, scrambled", brand: nil)
+        XCTAssertNil(eggs.brand)
+        XCTAssertEqual(eggs.title, "2 eggs, scrambled")
+    }
+
+    func testMacroLineFormatting() {
+        XCTAssertEqual(LogAgainCopy.calories(120), "120 cal")
+        XCTAssertEqual(LogAgainCopy.calories(1234.4), "1,234 cal")
+        XCTAssertEqual(LogAgainCopy.protein(14.2), "14g protein")
+    }
+
+    func testSmallPhonesShowTwoCards() {
+        XCTAssertEqual(LogAgainCopy.cardLimit(forScreenHeight: 667), 2)
+        XCTAssertEqual(LogAgainCopy.cardLimit(forScreenHeight: 844), 2)
+        XCTAssertEqual(LogAgainCopy.cardLimit(forScreenHeight: 956), 3)
+    }
+}

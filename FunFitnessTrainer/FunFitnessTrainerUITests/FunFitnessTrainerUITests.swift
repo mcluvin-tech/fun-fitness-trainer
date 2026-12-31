@@ -280,6 +280,47 @@ final class FunFitnessTrainerUITests: XCTestCase {
         XCTAssertTrue(explain.waitForExistence(timeout: 5))
     }
 
+    func test10_LarryLogAgainCardsAndThumbDock() throws {
+        let app = launchSeeded()
+        let larryTab = app.buttons["Larry"]
+        XCTAssertTrue(larryTab.waitForExistence(timeout: 8))
+        larryTab.tap()
+
+        let mic = app.buttons["Talk to Larry"]
+        XCTAssertTrue(mic.waitForExistence(timeout: 5))
+        let camera = app.buttons["Photograph food"]
+        let keyboard = app.buttons["Type a message"]
+        XCTAssertTrue(camera.exists)
+        XCTAssertTrue(keyboard.exists)
+        XCTAssertTrue(app.staticTexts["Log again"].waitForExistence(timeout: 5))
+
+        // Camera, mic, and keyboard sit together in the middle, not at the screen edges.
+        let width = app.frame.width
+        XCTAssertLessThan(mic.frame.midX, width * 0.6)
+        XCTAssertGreaterThan(mic.frame.midX, width * 0.4)
+        XCTAssertGreaterThan(camera.frame.minX, width * 0.2)
+        XCTAssertLessThan(keyboard.frame.maxX, width * 0.8)
+        XCTAssertLessThan(mic.frame.midX - camera.frame.midX, 90)
+        XCTAssertLessThan(keyboard.frame.midX - mic.frame.midX, 90)
+        for control in [camera, mic, keyboard] {
+            XCTAssertGreaterThanOrEqual(control.frame.width, 44)
+            XCTAssertGreaterThanOrEqual(control.frame.height, 44)
+        }
+
+        let add = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Quick add Greek Yogurt Bowl")).firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 5), "Greek Yogurt Bowl should have a Log again + button")
+        add.tap()
+        XCTAssertTrue(app.buttons["Undo"].waitForExistence(timeout: 5), "Quick add should log and offer Undo")
+        app.buttons["Undo"].tap()
+        XCTAssertFalse(app.buttons["Undo"].waitForExistence(timeout: 2))
+
+        keyboard.tap()
+        let field = app.textViews["larryMessageField"].exists ? app.textViews["larryMessageField"] : app.textFields["larryMessageField"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Hide keyboard"].exists)
+        XCTAssertFalse(app.staticTexts["Log again"].exists, "Log again hides while typing")
+    }
+
     // 5. Larry Stage Chat: Quick Add chip + Typed message via Send button
     func test05_LarryStageChatAndQuickAdd() throws {
         let app = launchSeeded()

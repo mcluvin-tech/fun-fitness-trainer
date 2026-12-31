@@ -29,6 +29,7 @@
 		B034E1B63209478380FB77BF /* Features/Dashboard/MacroRingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2D69C117BD3481DAF87362A /* Features/Dashboard/MacroRingsView.swift */; };
 		A7E1B0070000000000000102 /* Features/Dashboard/TodayHeroCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E1B0070000000000000101 /* Features/Dashboard/TodayHeroCard.swift */; };
 		C5A1E5E70000000000000102 /* Features/Dashboard/CalorieExplainerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5A1E5E70000000000000101 /* Features/Dashboard/CalorieExplainerView.swift */; };
+		C0FFEE000000000000000102 /* Features/Coach/LogAgainViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE000000000000000101 /* Features/Coach/LogAgainViews.swift */; };
 		C5A1E5E70000000000000302 /* Core/Services/CalorieSheetContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5A1E5E70000000000000301 /* Core/Services/CalorieSheetContent.swift */; };
 		BA87416CF2E54662AD8E4614 /* App/RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA463CE673FA4C42BF5504DA /* App/RootView.swift */; };
 		B0B068BE860F4E1FA090EA8C /* RuntimeEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 463FBDC1AABF46F6B7562A8B /* RuntimeEnvironment.swift */; };
@@ -176,6 +177,7 @@
 		F2D69C117BD3481DAF87362A /* Features/Dashboard/MacroRingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/Dashboard/MacroRingsView.swift; sourceTree = "<group>"; };
 		A7E1B0070000000000000101 /* Features/Dashboard/TodayHeroCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/Dashboard/TodayHeroCard.swift; sourceTree = "<group>"; };
 		C5A1E5E70000000000000101 /* Features/Dashboard/CalorieExplainerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/Dashboard/CalorieExplainerView.swift; sourceTree = "<group>"; };
+		C0FFEE000000000000000101 /* Features/Coach/LogAgainViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/Coach/LogAgainViews.swift; sourceTree = "<group>"; };
 		C5A1E5E70000000000000301 /* Core/Services/CalorieSheetContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Services/CalorieSheetContent.swift; sourceTree = "<group>"; };
 		F3889F26F3994084ACCE1424 /* FunFitnessTrainer.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FunFitnessTrainer.entitlements; sourceTree = "<group>"; };
 		FA2BEC1FC84F4A8E803B0761 /* Features/Dashboard/DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/Dashboard/DashboardView.swift; sourceTree = "<group>"; };
@@ -292,6 +294,7 @@
 				D4E5F6A7B8C9488990A1B2C3D4E /* Features/Onboarding/AuthSignInSection.swift */,
 				P1H2O3N4E5S6I7G8N9A0B1D3 /* Features/Onboarding/PhoneSignInSheet.swift */,
 				F6A7B8C9D0E1488990A1B2C3D4E5 /* Features/Coach/CoachChatView.swift */,
+				C0FFEE000000000000000101 /* Features/Coach/LogAgainViews.swift */,
 				L4R1R2E3A4C5T6V7I8E9W0B1 /* Features/Coach/LarryReactsView.swift */,
 				A7E1B0060000000000000001 /* Features/Coach/LarryReactionCard.swift */,
 				T4H3P4A5C6K7V8I9E0W1A2C3 /* Features/Pack/ThePackView.swift */,
@@ -559,6 +562,7 @@
 				L0G1F2O3O4D5S6H7E8E9T0A1 /* Features/FoodLog/LogFoodSheet.swift in Sources */,
 				31DDD7E824564749AA40BF3B /* Features/FoodLog/ManualMealEntryView.swift in Sources */,
 				E5F6A7B8C9D0488990A1B2C3D4E5 /* Features/Coach/CoachChatView.swift in Sources */,
+				C0FFEE000000000000000102 /* Features/Coach/LogAgainViews.swift in Sources */,
 				L4R1R2E3A4C5T6V7I8E9W0A1 /* Features/Coach/LarryReactsView.swift in Sources */,
 				A7E1B0060000000000000002 /* Features/Coach/LarryReactionCard.swift in Sources */,
 				A7E1B0020000000000000002 /* Core/Models/LarryEmotion.swift in Sources */,

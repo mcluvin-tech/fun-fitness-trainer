@@ -90,7 +90,8 @@ final class FunFitnessTrainerUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["2 Eggs"].waitForExistence(timeout: 8))
 
         app.swipeUp()
-        let quickAddChip = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "Greek Yogurt Bowl")).firstMatch
+        // Larry's hidden Log again cards carry the same "Quick add" labels, so skip those.
+        let quickAddChip = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@ AND identifier != %@", "Greek Yogurt Bowl", "larryLogAgainAdd")).firstMatch
         XCTAssertTrue(quickAddChip.waitForExistence(timeout: 5), "Yesterday's Greek Yogurt Bowl should appear in QUICK ADD")
         quickAddChip.tap()
         usleep(500_000)

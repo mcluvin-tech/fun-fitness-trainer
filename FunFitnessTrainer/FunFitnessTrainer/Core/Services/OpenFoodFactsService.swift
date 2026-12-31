@@ -428,6 +428,10 @@ enum OpenFoodFactsService {
         let cleanBrand = brand?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
 
         if !cleanBrand.isEmpty, !cleanName.isEmpty {
+            // Don't prefix the brand when the product name already says it ("Trubar Protein Bar").
+            if cleanName.range(of: cleanBrand, options: [.caseInsensitive, .diacriticInsensitive]) != nil {
+                return cleanName
+            }
             return "\(cleanBrand), \(cleanName)"
         }
         if !cleanName.isEmpty { return cleanName }

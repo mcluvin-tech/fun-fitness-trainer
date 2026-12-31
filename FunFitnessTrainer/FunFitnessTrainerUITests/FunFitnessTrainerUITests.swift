@@ -101,10 +101,13 @@ final class FunFitnessTrainerUITests: XCTestCase {
         XCTAssertTrue(eggsRow.waitForExistence(timeout: 5))
         eggsRow.tap()
 
-        XCTAssertTrue(app.navigationBars["Edit meal"].waitForExistence(timeout: 5), "Edit meal view should open")
-        let deleteBtn = app.buttons["Delete meal"]
-        XCTAssertTrue(deleteBtn.waitForExistence(timeout: 4), "Delete meal button should exist")
+        XCTAssertTrue(app.navigationBars["Edit meal"].waitForExistence(timeout: 5), "Edit meal sheet should open")
+        let deleteBtn = app.buttons["editMealDelete"]
+        XCTAssertTrue(deleteBtn.waitForExistence(timeout: 4), "Delete button should exist")
         deleteBtn.tap()
+        let confirm = app.buttons["Delete meal"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 4), "Delete should ask for confirmation")
+        confirm.tap()
 
         XCTAssertTrue(app.buttons["Today"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["2 Eggs"].exists, "Deleted meal should no longer appear")
@@ -467,6 +470,69 @@ final class LarrySuggestionUITests: XCTestCase {
         XCTAssertTrue(plate.exists, "Breakfast suggestions should appear. Visible: \(texts)")
         XCTAssertFalse(thinking.exists, "Thinking bubble should be gone. Visible: \(texts)")
     }
+
+    // 13. Compact Edit meal sheet: Larry's reaction, servings chips, save and cancel
+    func test13_EditMealCompactSheet() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITesting", "-UITestingSeeded", "-UITestingEditMeal"]
+        app.launch()
+
+        XCTAssertTrue(app.navigationBars["Edit meal"].waitForExistence(timeout: 10), "Edit meal sheet should open")
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let dontAllow = springboard.buttons["Don't Allow"]
+        if dontAllow.waitForExistence(timeout: 3) { dontAllow.tap() }
+        let brandLine = app.staticTexts["editMealBrand"]
+        XCTAssertTrue(brandLine.waitForExistence(timeout: 4), "Brand line should show")
+        XCTAssertEqual(brandLine.label, "Trubar")
+        let productName = app.staticTexts["editMealProductName"]
+        XCTAssertTrue(productName.waitForExistence(timeout: 3), "Product name should show")
+        XCTAssertTrue(productName.label.hasPrefix("Protein Bar, Oh Oh Cookie"), "Product name should drop the repeated brand. Got: " + productName.label)
+
+        let larry = app.descendants(matching: .any)["editMealLarrySays"]
+        XCTAssertTrue(larry.waitForExistence(timeout: 4), "Larry says card should show")
+        XCTAssertTrue(larry.label.contains("cookie in a gym costume"), "Larry should react to the low protein bar. Got: \(larry.label)")
+
+        for id in ["editMealTile_calories", "editMealTile_protein", "editMealTile_carbs", "editMealTile_fat"] {
+            XCTAssertTrue(app.buttons[id].exists, "\(id) should exist")
+        }
+        XCTAssertTrue(app.buttons["editMealRescan"].exists)
+        XCTAssertTrue(app.buttons["editMealFixPhoto"].exists)
+        XCTAssertTrue(app.buttons["editMealSave"].exists)
+
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "edit-meal-compact"
+        shot.lifetime = .keepAlways
+        add(shot)
+
+        app.buttons["\u{00BD} servings"].tap()
+        let value = app.staticTexts["editMealServingsValue"]
+        XCTAssertTrue(value.waitForExistence(timeout: 3))
+        XCTAssertEqual(value.label, "\u{00BD} servings")
+        XCTAssertTrue(app.buttons["editMealTile_calories"].label.contains("48"), "Half a serving should halve calories. Got: \(app.buttons["editMealTile_calories"].label)")
+
+        app.swipeUp()
+        let scrolled = XCTAttachment(screenshot: app.screenshot())
+        scrolled.name = "edit-meal-compact-scrolled"
+        scrolled.lifetime = .keepAlways
+        add(scrolled)
+        app.swipeDown()
+
+        app.buttons["editMealCancel"].tap()
+        let discard = app.buttons["Discard changes"]
+        XCTAssertTrue(discard.waitForExistence(timeout: 4), "Cancel with changes should ask before discarding")
+        discard.tap()
+        XCTAssertTrue(app.buttons["Today"].waitForExistence(timeout: 5))
+
+        // Reopen: the half serving was discarded.
+        app.swipeUp()
+        let trubarRow = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "Oh Oh Cookie")).firstMatch
+        XCTAssertTrue(trubarRow.waitForExistence(timeout: 4), "Trubar row should be on Today")
+        trubarRow.tap()
+        XCTAssertTrue(app.navigationBars["Edit meal"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["editMealServingsValue"].label, "1 servings")
+
+        app.buttons["2 servings"].exists ? app.buttons["2 servings"].tap() : app.buttons["Increase servings"].tap()
+        app.buttons["editMealSave"].tap()
+        XCTAssertTrue(app.buttons["Today"].waitForExistence(timeout: 5))
+    }
 }
-
-

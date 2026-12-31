@@ -45,6 +45,7 @@ struct DashboardView: View {
     @State private var previousConsumed = MacroTotals()
     @State private var estimateMeal: Meal?
     @State private var path = NavigationPath()
+    @State private var editingMeal: Meal?
     @State private var showGoalSheet = false
     @State private var showGoalPopup = false
     @State private var goalCaption = ""
@@ -146,6 +147,9 @@ struct DashboardView: View {
                     MealEditView(meal: meal)
                 }
             }
+            .sheet(item: $editingMeal) { meal in
+                MealEditView(meal: meal)
+            }
             .task {
                 normalizeTodayMeals()
                 await healthKit.bootstrapIfConnected()
@@ -166,6 +170,12 @@ struct DashboardView: View {
                     appState.openLarryChatOnNextAppear = false
                     openLarry()
                 }
+                #if DEBUG
+                if ProcessInfo.processInfo.arguments.contains("-UITestingEditMeal"), editingMeal == nil,
+                   let trubar = todayMeals.first(where: { $0.barcode == "0859146006175" }) {
+                    editingMeal = trubar
+                }
+                #endif
             }
             .onChange(of: todayMeals.map(\.id)) { _, newIDs in
                 normalizeTodayMeals()
@@ -526,11 +536,11 @@ struct DashboardView: View {
         .elevatedSurface(cornerRadius: 16, glow: BrandTheme.magenta.opacity(0.35))
         .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .onTapGesture {
-            path.append(meal.id)
+            editingMeal = meal
         }
         .contextMenu {
             Button {
-                path.append(meal.id)
+                editingMeal = meal
             } label: {
                 Label("Edit", systemImage: "pencil")
             }
@@ -551,7 +561,7 @@ struct DashboardView: View {
         )
         .onLongPressGesture(minimumDuration: 0.45) {
             HomeHaptics.light()
-            path.append(meal.id)
+            editingMeal = meal
         }
     }
 
@@ -826,6 +836,7 @@ struct DashboardView: View {
             confidence: meal.confidence,
             isEstimate: meal.isEstimate,
             barcode: meal.barcode,
+            productImageURL: meal.productImageURL,
             quantity: meal.quantity ?? 1,
             unit: meal.unit ?? "serving",
             preparationState: meal.preparationState,
@@ -833,6 +844,7 @@ struct DashboardView: View {
             nutritionSource: meal.nutritionSource ?? "generic_estimate",
             nutritionConfidence: meal.nutritionConfidence ?? "medium"
         )
+        copy.mealType = meal.mealType
         context.insert(copy)
         try? context.save()
     }

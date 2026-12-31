@@ -24,6 +24,8 @@ final class Meal {
     var brand: String?
     var nutritionSource: String?
     var nutritionConfidence: String?
+    /// breakfast, lunch, dinner, or snack. Nil until picked in Edit meal; then inferred from loggedAt.
+    var mealType: String?
 
     init(
         id: UUID = UUID(),

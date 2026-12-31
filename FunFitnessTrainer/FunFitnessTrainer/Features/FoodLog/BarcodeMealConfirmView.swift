@@ -25,9 +25,13 @@ struct BarcodeMealConfirmView: View {
     @State private var isLoading: Bool
     @State private var errorMessage: String?
 
-    init(barcode: String, onSaved: (() -> Void)? = nil) {
+    /// When set (Edit meal's "Fix with photo" found a barcode), saving hands the product back instead of logging a new meal.
+    var onReplace: ((MealPayload) -> Void)? = nil
+
+    init(barcode: String, onReplace: ((MealPayload) -> Void)? = nil, onSaved: (() -> Void)? = nil) {
         self.barcode = barcode
         self.onSaved = onSaved
+        self.onReplace = onReplace
         let trimmed = barcode.trimmingCharacters(in: .whitespacesAndNewlines)
         _manualBarcode = State(initialValue: trimmed)
         _isLoading = State(initialValue: !trimmed.isEmpty)
@@ -190,6 +194,11 @@ struct BarcodeMealConfirmView: View {
             source: .manufacturer,
             confidence: .high
         )
+        if let onReplace {
+            onReplace(payload)
+            dismiss()
+            return
+        }
         let inserted = MealLogging.insertReturningMeals(payload, into: context)
         if let snapshot = LarryReactionSnapshot.capturing(loggedMeals: inserted, in: context) {
             appState.presentLarryReaction(snapshot)

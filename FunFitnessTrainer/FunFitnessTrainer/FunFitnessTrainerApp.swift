@@ -90,6 +90,26 @@ struct FunFitnessTrainerApp: App {
         ctx.insert(Meal(name: "Turkey Sandwich", calories: 480, proteinG: 34, carbsG: 44, fatG: 16, loggedAt: yesterday, isEstimate: false))
         ctx.insert(Meal(name: "2 Eggs", calories: 144, proteinG: 12, carbsG: 1, fatG: 10, loggedAt: Date(), isEstimate: false))
         #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-UITestingEditMeal") {
+            // The Trubar barcode log from Luke's screenshot, brand repeated in the stored name.
+            var noon = cal.dateComponents([.year, .month, .day], from: Date())
+            noon.hour = 11
+            noon.minute = 42
+            ctx.insert(Meal(
+                name: "Trubar Protein Bar, Oh Oh Cookie Dough",
+                calories: 95, proteinG: 6, carbsG: 12, fatG: 4,
+                loggedAt: cal.date(from: noon) ?? Date(),
+                isEstimate: false,
+                barcode: "0859146006175",
+                quantity: 1,
+                unit: "bar",
+                brand: "Trubar",
+                nutritionSource: MacroTrackingEngine.NutritionSource.manufacturer.rawValue,
+                nutritionConfidence: MacroTrackingEngine.NutritionConfidence.high.rawValue
+            ))
+        }
+        #endif
+        #if DEBUG
         let args = ProcessInfo.processInfo.arguments
         if args.contains("-UITesting") && (args.contains("-UITestingTodayDesign") || args.contains("-UITestingTodayOver")) {
             settings.weightKg = GoalWeightMath.kilograms(fromLb: 180)

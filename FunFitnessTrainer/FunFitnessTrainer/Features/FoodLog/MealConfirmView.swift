@@ -8,6 +8,8 @@ struct MealConfirmView: View {
 
     let image: UIImage
     var onSaved: (() -> Void)?
+    /// When set (Edit meal's "Fix with photo"), saving hands the result back instead of logging a new meal.
+    var onReplace: ((MealPayload, Data?) -> Void)? = nil
 
     @State private var hint = ""
     @State private var name = "Meal"
@@ -173,7 +175,12 @@ struct MealConfirmView: View {
                 analysisTask?.cancel()
             }
             .sheet(isPresented: $showBarcode) {
-                BarcodeMealConfirmView(barcode: barcodeForLookup) {
+                BarcodeMealConfirmView(
+                    barcode: barcodeForLookup,
+                    onReplace: onReplace.map { replace in
+                        { payload in replace(payload, nil) }
+                    }
+                ) {
                     onSaved?()
                     dismiss()
                 }
@@ -415,6 +422,11 @@ struct MealConfirmView: View {
             )
         }
 
+        if let onReplace {
+            onReplace(payload, photo)
+            dismiss()
+            return
+        }
         let inserted = MealLogging.insertReturningMeals(
             payload,
             into: context,

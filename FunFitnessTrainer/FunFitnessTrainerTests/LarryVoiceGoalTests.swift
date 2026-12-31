@@ -730,3 +730,38 @@ final class SupabaseSessionRefreshTests: XCTestCase {
         XCTAssertNil(UserDefaults.standard.string(forKey: "supabaseRefreshToken"))
     }
 }
+
+
+final class LarryVoiceAnswerTests: XCTestCase {
+    func testVoiceChatSpeaksTheModelReply() {
+        XCTAssertTrue(LarryReplyAudioPlan.speaksModelReply(fromVoice: true))
+        XCTAssertFalse(LarryReplyAudioPlan.speaksModelReply(fromVoice: false))
+        XCTAssertFalse(LarryReplyAudioPlan.catchphraseReplacesAnswer)
+    }
+
+    func testSenseiCatchphraseAloneIsNotAnAnswer() {
+        let heard = "Bow to your sensei, little buddy... I SAID BOW TO YOUR SENSEI, YOU LITTLE BITCH!"
+        XCTAssertTrue(LarryAnswerGuard.isCannedOnly(heard))
+        XCTAssertTrue(LarryAnswerGuard.isCannedOnly("Bow to your sensei, you little bitch."))
+        let real = "Eat that Blizzard and I'm gonna have to call you a chud. You've got 806 left and 65g of protein to hit."
+        XCTAssertFalse(LarryAnswerGuard.isCannedOnly(real))
+    }
+
+    func testBlizzardCatchphraseIsReplacedWithAVerdict() {
+        let heard = "Bow to your sensei, little buddy... I SAID BOW TO YOUR SENSEI, YOU LITTLE BITCH!"
+        let user = "I just told Larry on voice chat that I wanted to have a Dairy Queen blizzard. What should I do?"
+        let fixed = LarryAnswerGuard.rescuedReply(reply: heard, user: user, caloriesLeft: 806, proteinLeft: 65)
+        XCTAssertTrue(fixed.contains("chud"))
+        XCTAssertTrue(fixed.contains("806"))
+        XCTAssertTrue(fixed.contains("65g"))
+        XCTAssertTrue(fixed.lowercased().contains("blizzard"))
+        XCTAssertFalse(fixed.lowercased().contains("sensei"))
+        XCTAssertFalse(fixed.contains("\u{2014}"))
+    }
+
+    func testRealAnswerIsNotRewritten() {
+        let reply = "Don't eat a Blizzard, you chud. You've got 806 left."
+        let fixed = LarryAnswerGuard.rescuedReply(reply: reply, user: "blizzard", caloriesLeft: 806, proteinLeft: 65)
+        XCTAssertEqual(fixed, reply)
+    }
+}

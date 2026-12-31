@@ -856,6 +856,9 @@ struct CoachChatView: View {
 
     /// Mic and the center Larry button share this. It interrupts a reply and does not wait on the previous lookup.
     private func beginVoiceInput() {
+        LarryReplySpeaker.shared.stop()
+        LarryVoicePlayer.shared.stop()
+
         dinnerPlates = []
         showKeyboard = false
         composerFocused = false
@@ -1133,7 +1136,14 @@ struct CoachChatView: View {
     }
 
     private func presentLarry(_ response: TrainerChatResponse, isMealLog: Bool = false, fromVoice: Bool = false, turn: Int = 0) {
-        let spoken = response.spokenReply
+        let lastUser = messages.last(where: { $0.isUser })?.text ?? ""
+        let left = remainingMacros
+        let spoken = LarryAnswerGuard.rescuedReply(
+            reply: response.spokenReply,
+            user: lastUser,
+            caloriesLeft: left.map { Int($0.calories.rounded()) },
+            proteinLeft: left.map { Int($0.proteinG.rounded()) }
+        )
         guard !spoken.isEmpty else {
             cancelThinkingWatchdog()
             if phase != .listening {
@@ -1144,7 +1154,15 @@ struct CoachChatView: View {
         cancelThinkingWatchdog()
         showRetry = false
         messages.append(ChatBubble(text: spoken, isUser: false))
-        playClip(for: response, isMealLog: isMealLog)
+        if LarryReplyAudioPlan.speaksModelReply(fromVoice: fromVoice) {
+            // Hear the answer. A catchphrase clip may follow, never replace it.
+            LarryVoicePlayer.shared.stop()
+            LarryReplySpeaker.shared.speak(spoken) {
+                playClip(for: response, isMealLog: isMealLog)
+            }
+        } else {
+            playClip(for: response, isMealLog: isMealLog)
+        }
         if fromVoice, !voice.claimSpeaking(for: turn) {
             persistChat()
             return

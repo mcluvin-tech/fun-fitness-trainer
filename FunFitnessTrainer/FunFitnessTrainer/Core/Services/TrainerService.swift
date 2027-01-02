@@ -311,6 +311,7 @@ enum TrainerService {
             "coach_philosophy": GoalCalculator.leanCoachPhilosophy,
             "goal_type": goalType ?? settings?.resolvedGoalType.rawValue ?? "lose",
             "local_hour": Calendar.current.component(.hour, from: Date()),
+            "season": SeasonalLarry.current().context,
             "eating_clean_today": goal.map { hasEatenCleanToday(consumed: consumed, goal: $0) } ?? false,
             "exercise_calories_burned": exerciseCaloriesBurned,
             "weight_kg": settings?.weightKg ?? weightKg,
@@ -1159,7 +1160,7 @@ enum TrainerService {
         if eatingClean {
             return "You've been eating clean today. Don't blow it now. Let's not be a little bitch and destroy our gains!"
         }
-        return "That's fattening junk that'll wreck your cut. Let's not be a little bitch and destroy our gains!"
+        return SeasonalLarry.mix("That's fattening junk that'll wreck your cut. Let's not be a little bitch and destroy our gains!")
     }
 
     /// True when it's late enough in the day and logged macros show disciplined eating.

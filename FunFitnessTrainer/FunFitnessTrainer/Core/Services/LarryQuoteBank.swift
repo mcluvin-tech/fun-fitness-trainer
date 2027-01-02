@@ -146,6 +146,10 @@ enum LarryDrillSergeant {
 
     /// Appended after the calorie sentence. Empty when this reply stays straight.
     static func suffix(for name: String, calories: Double) -> String {
+        return suffix(for: name, calories: calories, seasonalRandomIndex: { Int.random(in: 0..<$0) })
+    }
+
+    static func suffix(for name: String, calories: Double, seasonalRandomIndex: (Int) -> Int) -> String {
         let lower = name.lowercased()
         let junk = ["pizza", "burger", "fries", "donut", "doughnut", "cake", "candy", "cookie", "ice cream", "soda", "chips", "beer", "wine", "twinkie"]
             .contains { lower.contains($0) }
@@ -153,6 +157,10 @@ enum LarryDrillSergeant {
         let seed = seed(for: name)
         guard shouldRoast(junkOrHeavy: junk || heavy, seed: seed) else {
             return " Macros don't lie!"
+        }
+        // Twinkies keep their signature reaction.
+        if (junk || heavy) && !lower.contains("twinkie") {
+            return " " + SeasonalLarry.mix(roast(seed: seed), randomIndex: seasonalRandomIndex)
         }
         return " " + roast(seed: seed)
     }
@@ -164,7 +172,13 @@ enum LarryQuoteMemory {
     private static var proteinSnapshots: [UUID: String] = [:]
 
     static func pick(for category: LarryReactionCategory) -> String {
-        picker.pick(for: category)
+        switch category {
+        case .great, .good:
+            // Keep Larry's reactions to good meals, including grudging protein praise.
+            return picker.pick(for: category)
+        case .neutral, .questionable, .bad, .disaster:
+            return SeasonalLarry.mix(picker.pick(for: category))
+        }
     }
 
     // One rotation shared by every decent protein log.

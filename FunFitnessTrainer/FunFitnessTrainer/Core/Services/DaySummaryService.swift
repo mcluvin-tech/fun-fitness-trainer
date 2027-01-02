@@ -113,6 +113,10 @@ enum DaySummaryService {
 
     /// Random Larry line for dashboard greetings (avoids repeating the same tag-only quip).
     static func pickRandomDashboardQuip(phrases: [TrainerPhrase]) -> String {
+        LarrySpeechStyle.clean(SeasonalLarry.mix(dashboardQuip(phrases: phrases)))
+    }
+
+    private static func dashboardQuip(phrases: [TrainerPhrase]) -> String {
         let fromDB = phrases.map(\.text)
         let pool = fromDB.isEmpty ? LarryMcQuade.dashboardGreetings : fromDB + LarryMcQuade.welcomeMessages
         let line = pool.randomElement() ?? LarryMcQuade.randomDashboardGreeting()
@@ -193,9 +197,13 @@ enum DaySummaryService {
                 ?? "Fine. You’re not embarrassing me today."
             result = (line, .carrots, .crushedIt)
         } else {
-            let line = pickRandomDashboardQuip(phrases: phrases)
+            let line = dashboardQuip(phrases: phrases)
             result = (line, LarryPortrait.forDashboard(proteinRatio: proteinRatio, calorieRatio: calorieRatio, logIsEmpty: false), .general)
         }
-        return (LarrySpeechStyle.clean(result.text), result.portrait, result.tag)
+        // Keep signature Twinkie reactions and Larry's protein goal remarks.
+        if result.text == LarryJunkFood.thighLine || (proteinRatio >= 1 && (focusedKind == .protein || calorieRatio < 1.05)) {
+            return (LarrySpeechStyle.clean(result.text), result.portrait, result.tag)
+        }
+        return (LarrySpeechStyle.clean(SeasonalLarry.mix(result.text)), result.portrait, result.tag)
     }
 }

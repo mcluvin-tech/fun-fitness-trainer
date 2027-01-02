@@ -30,7 +30,7 @@ enum LarryMcQuade {
     }
 
     static func randomDashboardGreeting() -> String {
-        dashboardGreetings.randomElement() ?? tagline
+        SeasonalLarry.mix(dashboardGreetings.randomElement() ?? tagline)
     }
 
     static let defaultVoice = """

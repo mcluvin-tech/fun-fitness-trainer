@@ -53,6 +53,7 @@
 		F00D1T3M4N5A6M7E8B9U0I1L2 /* Core/Services/FoodItemNaming.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00D1T3M4N5A6M7E8B9U0I1L3 /* Core/Services/FoodItemNaming.swift */; };
 		F00D1C0N4M4P7E8R9B0U1L2 /* Core/Services/FoodIconMapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00D1C0N4M4P7E8R9B0U1L3 /* Core/Services/FoodIconMapper.swift */; };
 		L4R5Y6F7R8I9D0A1Y2R3B4 /* Core/Services/LarryFridayReminder.swift in Sources */ = {isa = PBXBuildFile; fileRef = L4R5Y6F7R8I9D0A1Y2R3F4 /* Core/Services/LarryFridayReminder.swift */; };
+		5EA50A11A22027010100B4 /* Core/Services/SeasonalLarry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EA50A11A22027010100F4 /* Core/Services/SeasonalLarry.swift */; };
 		S7A8P9L0E1N2U3T4R5I6T7A8 /* Core/Services/StapleNutritionDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = S7A8P9L0E1N2U3T4R5I6T7B9 /* Core/Services/StapleNutritionDatabase.swift */; };
 		E1X2E3R4C5I6S7E8L9O0G1B2 /* Core/Models/ExerciseLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1X2E3R4C5I6S7E8L9O0G1F3 /* Core/Models/ExerciseLog.swift */; };
 		E1X2E3R4C5I6S7E8S9E0R1B2 /* Core/Services/ExerciseEstimateService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1X2E3R4C5I6S7E8S9E0R1F3 /* Core/Services/ExerciseEstimateService.swift */; };
@@ -101,6 +102,7 @@
 		C5A1E5E70000000000000202 /* CalorieSheetContentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5A1E5E70000000000000201 /* CalorieSheetContentTests.swift */; };
 		E0D17EA10000000000000202 /* MealEditSheetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0D17EA10000000000000201 /* MealEditSheetTests.swift */; };
 		V0DKA50DA1000000000002 /* VodkaSodaLoggingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = V0DKA50DA1000000000001 /* VodkaSodaLoggingTests.swift */; };
+		5EA50A22A2202701010002 /* SeasonalLarryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EA50A22A2202701010001 /* SeasonalLarryTests.swift */; };
 		D5A1E5E70000000000000302 /* PackShowdownTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5A1E5E70000000000000301 /* PackShowdownTests.swift */; };
 		F1C4A11E0000000000000002 /* Core/Models/FriendChallenge.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C4A11E0000000000000001 /* Core/Models/FriendChallenge.swift */; };
 		F1C4A11E0000000000000004 /* Core/Services/ProductAnalytics.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C4A11E0000000000000003 /* Core/Services/ProductAnalytics.swift */; };
@@ -149,6 +151,7 @@
 		F00D1T3M4N5A6M7E8B9U0I1L3 /* Core/Services/FoodItemNaming.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Services/FoodItemNaming.swift; sourceTree = "<group>"; };
 		F00D1C0N4M4P7E8R9B0U1L3 /* Core/Services/FoodIconMapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Services/FoodIconMapper.swift; sourceTree = "<group>"; };
 		L4R5Y6F7R8I9D0A1Y2R3F4 /* Core/Services/LarryFridayReminder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Services/LarryFridayReminder.swift; sourceTree = "<group>"; };
+		5EA50A11A22027010100F4 /* Core/Services/SeasonalLarry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Services/SeasonalLarry.swift; sourceTree = "<group>"; };
 		S7A8P9L0E1N2U3T4R5I6T7B9 /* Core/Services/StapleNutritionDatabase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Services/StapleNutritionDatabase.swift; sourceTree = "<group>"; };
 		E1X2E3R4C5I6S7E8L9O0G1F3 /* Core/Models/ExerciseLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Models/ExerciseLog.swift; sourceTree = "<group>"; };
 		E1X2E3R4C5I6S7E8S9E0R1F3 /* Core/Services/ExerciseEstimateService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Services/ExerciseEstimateService.swift; sourceTree = "<group>"; };
@@ -209,6 +212,7 @@
 		C5A1E5E70000000000000201 /* CalorieSheetContentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalorieSheetContentTests.swift; sourceTree = "<group>"; };
 		E0D17EA10000000000000201 /* MealEditSheetTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MealEditSheetTests.swift; sourceTree = "<group>"; };
 		V0DKA50DA1000000000001 /* VodkaSodaLoggingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VodkaSodaLoggingTests.swift; sourceTree = "<group>"; };
+		5EA50A22A2202701010001 /* SeasonalLarryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeasonalLarryTests.swift; sourceTree = "<group>"; };
 		D5A1E5E70000000000000301 /* PackShowdownTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PackShowdownTests.swift; sourceTree = "<group>"; };
 		F1C4A11E0000000000000001 /* Core/Models/FriendChallenge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Models/FriendChallenge.swift; sourceTree = "<group>"; };
 		F1C4A11E0000000000000003 /* Core/Services/ProductAnalytics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Services/ProductAnalytics.swift; sourceTree = "<group>"; };
@@ -277,6 +281,7 @@
 				F00D1T3M4N5A6M7E8B9U0I1L3 /* Core/Services/FoodItemNaming.swift */,
 				F00D1C0N4M4P7E8R9B0U1L3 /* Core/Services/FoodIconMapper.swift */,
 				L4R5Y6F7R8I9D0A1Y2R3F4 /* Core/Services/LarryFridayReminder.swift */,
+				5EA50A11A22027010100F4 /* Core/Services/SeasonalLarry.swift */,
 				S7A8P9L0E1N2U3T4R5I6T7B9 /* Core/Services/StapleNutritionDatabase.swift */,
 				E1X2E3R4C5I6S7E8S9E0R1F3 /* Core/Services/ExerciseEstimateService.swift */,
 				296F4D2F83524FE899089025 /* Core/Services/TrainerService.swift */,
@@ -363,6 +368,7 @@
 				C5A1E5E70000000000000201 /* CalorieSheetContentTests.swift */,
 				E0D17EA10000000000000201 /* MealEditSheetTests.swift */,
 				V0DKA50DA1000000000001 /* VodkaSodaLoggingTests.swift */,
+				5EA50A22A2202701010001 /* SeasonalLarryTests.swift */,
 				D5A1E5E70000000000000301 /* PackShowdownTests.swift */,
 				L4R5Y6V0I1C3E4G0A1L2T2 /* LarryVoiceGoalTests.swift */,
 				E0A1L0G2E3V4A5L6T7E8S9T2 /* LoggingAccuracyEvalTests.swift */,
@@ -537,6 +543,7 @@
 				L4R5Y6V0I1C3E4P5L6A7A1 /* Core/Services/LarryVoicePlayer.swift in Sources */,
 				G0A1L2W3E4I5G6H7T8V9A1 /* Features/Dashboard/GoalWeightViews.swift in Sources */,
 				L4R5Y6F7R8I9D0A1Y2R3B4 /* Core/Services/LarryFridayReminder.swift in Sources */,
+				5EA50A11A22027010100B4 /* Core/Services/SeasonalLarry.swift in Sources */,
 				S7A8P9L0E1N2U3T4R5I6T7A8 /* Core/Services/StapleNutritionDatabase.swift in Sources */,
 				E1X2E3R4C5I6S7E8L9O0G1B2 /* Core/Models/ExerciseLog.swift in Sources */,
 				E1X2E3R4C5I6S7E8S9E0R1B2 /* Core/Services/ExerciseEstimateService.swift in Sources */,
@@ -608,6 +615,7 @@
 				C5A1E5E70000000000000202 /* CalorieSheetContentTests.swift in Sources */,
 				E0D17EA10000000000000202 /* MealEditSheetTests.swift in Sources */,
 				V0DKA50DA1000000000002 /* VodkaSodaLoggingTests.swift in Sources */,
+				5EA50A22A2202701010002 /* SeasonalLarryTests.swift in Sources */,
 				D5A1E5E70000000000000302 /* PackShowdownTests.swift in Sources */,
 				L4R5Y6V0I1C3E4G0A1L2T1 /* LarryVoiceGoalTests.swift in Sources */,
 				E0A1L0G2E3V4A5L6T7E8S9T1 /* LoggingAccuracyEvalTests.swift in Sources */,

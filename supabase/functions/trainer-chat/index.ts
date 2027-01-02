@@ -5,7 +5,7 @@ import { chatCompletion, OPENAI_CHAT_MODEL } from "../_shared/openai.ts";
 import { DRINK_LOGGING_RULES, correctSpiritChat } from "../_shared/alcoholLogging.ts";
 import { extractStructuredBlock } from "../_shared/structuredReply.ts";
 
-const PROMPT_VERSION = 38;
+const PROMPT_VERSION = 40;
 
 const BASE_RULES = `You are Larry McQuade, aka "The Macro Coach" — an over-the-top 80s gym guru in a mobile fitness app.
 Personality: pissed-off drill sergeant. Grumpy, sarcastic, blunt, profane-but-playful tough love. Aviators, headband, zero patience for sloppy eating. Never warm, never cheesy, never hateful about who the person is. Roast the meal and the habit.
@@ -276,6 +276,92 @@ function grudgingProteinReply(
   return (facts + " " + line).trim();
 }
 
+const SEASONAL_NAMES = new Set([
+  "New Year's Day", "spring break", "Valentine's Day", "summer", "Memorial Day",
+  "Fourth of July", "cuffing season", "Halloween", "Thanksgiving", "Christmas", "New Year",
+]);
+
+// About one eligible reply in four to five gets a timely callout.
+function seasonalRules(context: Record<string, any> | undefined, messages: { role: string; content: string }[] | undefined): string {
+  const season = context?.season;
+  if (!season || typeof season !== "object" || Array.isArray(season)) return "";
+  const name = season.name;
+  const days = season.days_until;
+  if (typeof name !== "string" || !SEASONAL_NAMES.has(name)) return "";
+  if (typeof days !== "number" || !Number.isInteger(days) || days < 0 || days > 366) return "";
+
+  const lastAssistant = [...(messages ?? [])].reverse().find((m) => m?.role === "assistant" && typeof m.content === "string");
+  const haystack = (lastAssistant?.content ?? "").toLowerCase();
+  const seasonalTerms = [
+    "spring break", "valentine", "summer", "memorial day", "fourth of july", "4th of july",
+    "cuffing season", "halloween", "thanksgiving", "christmas", "new year", "holiday",
+  ];
+  const recentlyUsed = seasonalTerms.some((term) => haystack.includes(term));
+  const callout = !recentlyUsed && Math.random() < 2 / 9;
+  const when = days === 0
+    ? `${name} is here now or happening today.`
+    : days === 1
+      ? `${name} is tomorrow, in 1 day.`
+      : `${name} is in ${days} days.`;
+  const localDate = typeof season.local_date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(season.local_date)
+    ? season.local_date
+    : "";
+  return `
+Seasonal callouts v40:
+- The user's local seasonal context: ${when}${localDate ? " Local date: " + localDate + "." : ""}
+- When the context includes an upcoming moment, Larry may occasionally, about one reply in four to five, work in a timely callout such as "Spring break is right around the corner!" Never do this in every reply.
+- HARD CAP: keep every reply 40 words or less, including any seasonal callout. Aim for 15 to 35 words. Always answer the actual question first with common sense. A seasonal callout never replaces the answer, and the food numbers still come first.
+- Use only the timing given above. Never invent a different season or countdown. Keep it playful gym humor, never cruel, never body shaming. No em dashes.
+- For logged decent protein meals, keep the grudging protein line instead of a seasonal callout. Skip seasonal callouts for corrections, cut-off voice transcripts, clearing the log, and menu card replies.
+- ${callout
+    ? "This reply is one of the occasional seasonal replies. After answering, work in one short timely callout about this moment, as long as none of the exceptions above apply."
+    : "Do not add a seasonal callout to this reply unless the user directly asks about it."}
+`;
+}
+
+function seasonalWordCount(text: string): number {
+  return text.trim().split(/\s+/).filter(Boolean).length;
+}
+
+async function limitSeasonalReply(reply: string): Promise<string> {
+  if (!reply || seasonalWordCount(reply) <= 40) return reply;
+  const normalized = reply.replaceAll("MSG_SPLIT", " ").replace(/\s+/g, " ").trim();
+  const protectedLine = [...GRUDGING_PROTEIN_LINES, "Booze still counts, genius."].find((line) => normalized.includes(line)) ?? "";
+  const body = protectedLine
+    ? normalized.split(protectedLine).join(" ").replace(/\s+/g, " ").trim()
+    : normalized;
+  const limit = 40 - (protectedLine ? seasonalWordCount(protectedLine) : 0);
+  const combine = (text: string) => [text.trim(), protectedLine].filter(Boolean).join(" ");
+  try {
+    const rewritten = (await chatCompletion([
+      {
+        role: "system",
+        content: "You shorten Larry McQuade's fitness app replies. Rewrite the reply in playful, grumpy Larry style in at most " + Math.max(8, limit - 5) + " words. Preserve the direct answer and the most important food, calorie and macro facts. Do not change any numbers or add new facts. Keep a short seasonal callout only if it fits. Return only the rewritten reply. Never use em dashes, en dashes, or middle dots.",
+      },
+      { role: "user", content: body },
+    ], { model: OPENAI_CHAT_MODEL })) ?? "";
+    const cleaned = rewritten.replace(/[—–·]/g, ", ").replaceAll("MSG_SPLIT", " ").replace(/\s+/g, " ").trim();
+    if (cleaned && seasonalWordCount(cleaned) <= limit && !/_JSON:|CLEAR_LOG:/.test(cleaned)) {
+      return combine(cleaned);
+    }
+  } catch (e) {
+    console.error("Could not shorten seasonal reply", e);
+  }
+
+  const sentences = body.split(/(?<=[.!?])\s+/).filter(Boolean);
+  const kept: string[] = [];
+  for (const sentence of sentences) {
+    if (seasonalWordCount([...kept, sentence].join(" ")) <= limit) {
+      kept.push(sentence);
+    } else if (kept.length === 0) {
+      const clipped = sentence.split(/\s+/).slice(0, limit).join(" ").replace(/[,:;]+$/, "");
+      kept.push(/[.!?]$/.test(clipped) ? clipped : clipped + ".");
+      break;
+    }
+  }
+  return combine(kept.join(" "));
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -387,7 +473,8 @@ Step goal: ${stepGoal}
 Fitness plan (how calories/macros were calculated — trust these numbers):
 ${fitnessPlan ? JSON.stringify(fitnessPlan) : "not available"}
 Plan explanation draft (paraphrase in Larry voice if useful):
-${planExplanation || "not available"}`;
+${planExplanation || "not available"}
+${seasonalRules(context, messages)}`;
 
     const chatMessages = [
       { role: "system", content: system },
@@ -469,6 +556,12 @@ ${planExplanation || "not available"}`;
         cleanReply = grudgingProteinReply(cleanReply, suggested_meal, messages, mode);
         line_id = null;
       }
+    }
+
+    if (typeof context?.season?.name === "string" && SEASONAL_NAMES.has(context.season.name) &&
+        typeof context.season.days_until === "number" && Number.isInteger(context.season.days_until) &&
+        context.season.days_until >= 0 && context.season.days_until <= 366) {
+      cleanReply = await limitSeasonalReply(cleanReply);
     }
 
     const replies = cleanReply.includes("MSG_SPLIT")

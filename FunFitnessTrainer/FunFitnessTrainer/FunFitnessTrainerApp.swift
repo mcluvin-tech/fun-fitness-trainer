@@ -193,7 +193,12 @@ final class AppState: ObservableObject {
         } else if junk {
             LarryVoicePlayer.shared.play(trigger: "food_junk")
         } else {
-            LarryVoicePlayer.shared.play(trigger: "food_good")
+            if LarryQuoteBank.isDecentProtein(calories: snapshot.delta.calories, protein: snapshot.delta.proteinG) {
+                // The bundled good-food clips are too enthusiastic. The grudging reaction is shown on screen.
+                LarryVoicePlayer.shared.stop()
+            } else {
+                LarryVoicePlayer.shared.play(trigger: "food_good")
+            }
         }
     }
 

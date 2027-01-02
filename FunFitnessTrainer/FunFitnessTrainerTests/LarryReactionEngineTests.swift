@@ -201,7 +201,25 @@ final class LarryReactionEngineTests: XCTestCase {
             previous: MacroTotals(calories: 400, proteinG: 30, carbsG: 40, fatG: 15)
         )
         XCTAssertEqual(presentation.category, .great)
-        XCTAssertEqual(presentation.emotion, .excited)
+        XCTAssertEqual(presentation.emotion, .skeptical)
+        XCTAssertTrue(LarryQuoteBank.grudgingProtein.contains(presentation.quote), presentation.quote)
+    }
+
+    func testProteinDenseSnackGetsGrudgingApproval() {
+        let presentation = present(
+            mealName: "Egg whites",
+            delta: MacroTotals(calories: 100, proteinG: 11, carbsG: 1, fatG: 0),
+            previous: MacroTotals(calories: 400, proteinG: 30, carbsG: 40, fatG: 15)
+        )
+        XCTAssertEqual(presentation.emotion, .skeptical)
+        XCTAssertTrue(LarryQuoteBank.grudgingProtein.contains(presentation.quote), presentation.quote)
+
+        let donut = present(
+            mealName: "Donut",
+            delta: MacroTotals(calories: 250, proteinG: 4, carbsG: 31, fatG: 14),
+            previous: MacroTotals(calories: 400, proteinG: 30, carbsG: 40, fatG: 15)
+        )
+        XCTAssertFalse(LarryQuoteBank.grudgingProtein.contains(donut.quote), donut.quote)
     }
 
     func testThighLineReadsAsPissed() {

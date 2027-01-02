@@ -31,8 +31,19 @@ enum LarryReactionComposer {
         let category: LarryReactionCategory = junk
             ? (macroCategory == .disaster ? .disaster : .bad)
             : macroCategory
-        let emotion = LarryEmotion.forCategory(category)
-        let rawQuote = junk ? LarryJunkFood.thighLine : LarryQuoteMemory.pick(for: category)
+        let decentProtein = !junk && LarryQuoteBank.isDecentProtein(
+            calories: snapshot.delta.calories,
+            protein: snapshot.delta.proteinG
+        )
+        let emotion: LarryEmotion = decentProtein ? .skeptical : LarryEmotion.forCategory(category)
+        let rawQuote: String
+        if junk {
+            rawQuote = LarryJunkFood.thighLine
+        } else if decentProtein {
+            rawQuote = LarryQuoteMemory.proteinQuote(for: snapshot.id)
+        } else {
+            rawQuote = LarryQuoteMemory.pick(for: category)
+        }
         let quote = LarrySpeechStyle.clean(rawQuote)
         let seed = LarryPoseSelector.seed(for: snapshot.mealName + snapshot.id.uuidString)
         let pose = LarryPoseSelector.pose(for: emotion, seed: seed, flavorText: snapshot.mealName)

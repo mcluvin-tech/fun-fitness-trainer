@@ -65,8 +65,61 @@ final class MealEditSheetTests: XCTestCase {
 
     func testLarryPraisesHighProtein() {
         let line = MealLarryReaction.line(name: "Chicken breast", calories: 280, proteinG: 52, carbsG: 0, fatG: 6)
-        XCTAssertTrue(line.contains("52g of protein"), line)
-        XCTAssertTrue(line.lowercased().contains("building"), line)
+        XCTAssertTrue(line.hasPrefix("52g of protein. "), line)
+        XCTAssertTrue(LarryQuoteBank.grudgingProtein.contains { line.hasSuffix($0) }, line)
+        XCTAssertEqual(line, MealLarryReaction.line(name: "Chicken breast", calories: 280, proteinG: 52, carbsG: 0, fatG: 6))
+    }
+
+    func testLarryGrudgingProteinThresholds() {
+        let samples: [(String, Double, Double, Bool)] = [
+            ("Burger", 650, 20, true),
+            ("Salmon", 800, 45, true),
+            ("Greek yogurt", 100, 10, true),
+            ("Cottage cheese", 150, 15, true),
+            ("Rice bowl", 600, 19.9, false),
+            ("Yogurt", 101, 10, false),
+            ("Snack", 50, 9, false),
+            ("Trubar protein bar", 95, 6, false),
+            ("Vodka soda", 291, 0, false),
+            ("Twinkie", 140, 20, false),
+        ]
+        for (name, calories, protein, expected) in samples {
+            let line = MealLarryReaction.line(name: name, calories: calories, proteinG: protein, carbsG: 0, fatG: 0)
+            XCTAssertEqual(LarryQuoteBank.grudgingProtein.contains { line.hasSuffix($0) }, expected, "\(name): \(line)")
+        }
+    }
+
+    func testLarryGrudgingProteinPool() {
+        let pool = LarryQuoteBank.grudgingProtein
+        XCTAssertTrue((10...15).contains(pool.count))
+        XCTAssertEqual(Set(pool).count, pool.count)
+        XCTAssertTrue(pool.contains("Huh. Well, I suppose that beats being a little chud."))
+        XCTAssertTrue(pool.contains("Fine. That's actual protein. Don't let it go to your head."))
+        for category in [LarryReactionCategory.great, .good] {
+            XCTAssertEqual(LarryQuoteBank.lines(for: category), pool)
+        }
+        for line in pool {
+            XCTAssertFalse(line.contains("\u{2014}") || line.contains("\u{2013}"), line)
+            XCTAssertEqual(LarryEmotion.fromReply(line), .skeptical, line)
+            for cheer in ["hell yeah", "proud", "amazing", "building something", "keep the train"] {
+                XCTAssertFalse(line.lowercased().contains(cheer), line)
+            }
+        }
+        XCTAssertTrue(LarryDrillSergeant.roasts.contains("You wanna stop looking like a chud? EAT YOUR PROTEIN!"))
+    }
+
+    func testSavedProteinLogGetsGrudgingConfirmation() throws {
+        let chicken = SavedLogConfirmation.Row(name: "Chicken breast", calories: 280, proteinG: 52, carbsG: 0, fatG: 6)
+        let reply = try XCTUnwrap(SavedLogConfirmation.reply(for: [chicken]))
+        XCTAssertTrue(reply.contains("280 calories"), reply)
+        XCTAssertTrue(reply.contains("52 grams protein"), reply)
+        XCTAssertTrue(LarryQuoteBank.grudgingProtein.contains { reply.hasSuffix($0) }, reply)
+        XCTAssertEqual(reply, SavedLogConfirmation.reply(for: [chicken]))
+        XCTAssertLessThanOrEqual(reply.split(whereSeparator: { $0.isWhitespace }).count, 40)
+
+        let donut = SavedLogConfirmation.Row(name: "Donut", calories: 250, proteinG: 4, carbsG: 31, fatG: 14)
+        let low = try XCTUnwrap(SavedLogConfirmation.reply(for: [donut]))
+        XCTAssertTrue(low.hasSuffix("That's what's on the log."), low)
     }
 
     func testLarryRoastsBigCalories() {

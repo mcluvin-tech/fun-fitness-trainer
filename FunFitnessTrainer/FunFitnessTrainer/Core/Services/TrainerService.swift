@@ -1018,7 +1018,12 @@ enum TrainerService {
         let sourceNote = meal.isLabelBacked ? " (Open Food Facts)" : ""
         if entries.count > 1 {
             let summary = entries.map { "\($0.name), about \(MacroTrackingEngine.displayCalories($0.calories)) calories" }.joined(separator: ". ")
-            return "Logged \(entries.count) items\(sourceNote), baby. \(summary)." + LarryDrillSergeant.suffix(for: meal.name, calories: meal.calories)
+            let calories = entries.reduce(0) { $0 + $1.calories }
+            let protein = entries.reduce(0) { $0 + $1.proteinG }
+            let closer = LarryQuoteBank.isDecentProtein(calories: calories, protein: protein)
+                ? " " + LarryQuoteBank.grudgingProteinLine(for: entries.map { $0.name }.joined(separator: ", "))
+                : LarryDrillSergeant.suffix(for: meal.name, calories: meal.calories)
+            return "Logged \(entries.count) items\(sourceNote), baby. \(summary)." + closer
         }
         return spokenNutritionReply(for: meal, logged: true, sourceNote: sourceNote)
     }
@@ -1037,6 +1042,10 @@ enum TrainerService {
                 facts = "Logged\(sourceNote). \(one.name), about \(cal) calories, \(protein) grams of protein, and \(carbs) grams of carbs."
             } else {
                 facts = "Logged it\(sourceNote), baby. \(one.name), about \(cal) calories and \(protein) grams of protein."
+            }
+            if !LarryJunkFood.goesStraightToTheThighs(one.name),
+               LarryQuoteBank.isDecentProtein(calories: one.calories, protein: one.proteinG) {
+                return facts + " " + LarryQuoteBank.grudgingProteinLine(for: one.name)
             }
             return facts + LarryDrillSergeant.suffix(for: one.name, calories: Double(cal))
         }
@@ -1065,8 +1074,8 @@ enum TrainerService {
         } else if isJunkFood(lower) {
             let roast = junkFoodRoast(eatingClean: eatingClean, utterance: lower)
             message = "About \(cal) calories, \(protein) grams of protein, \(MacroTrackingEngine.displayGrams(entry.carbsG)) grams of carbs, \(fat) grams of fat. \(roast)"
-        } else if protein >= 20 {
-            message = "About \(cal) calories, \(protein) grams of protein, \(fat) grams of fat. Real food. I suppose that's acceptable."
+        } else if LarryQuoteBank.isDecentProtein(calories: entry.calories, protein: entry.proteinG) {
+            message = "About \(cal) calories, \(protein) grams of protein, \(fat) grams of fat. " + LarryQuoteBank.grudgingProteinLine(for: entry.name)
         } else {
             message = "About \(cal) calories, \(protein) grams of protein, \(fat) grams of fat. Not terrible, but make it count."
         }

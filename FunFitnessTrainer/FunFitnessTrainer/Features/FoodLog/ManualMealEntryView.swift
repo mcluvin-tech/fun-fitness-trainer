@@ -217,17 +217,17 @@ enum MealLarryReaction {
             }
             return "\(p)g of protein for \(c) calories? That's a snack wearing a disguise, chud."
         }
+        if LarryQuoteBank.isDecentProtein(calories: cal, protein: protein) {
+            return "\(p)g of protein. " + LarryQuoteBank.grudgingProteinLine(for: name)
+        }
         if cal >= 700 {
             return "\(c) calories. Bold move. Make the rest of the day count."
-        }
-        if protein >= 25 || (proteinShare >= 0.35 && protein >= 15) {
-            return "\(p)g of protein. Now we're building something, brother."
         }
         if proteinShare < 0.12, cal >= 200 {
             return "\(c) calories and only \(p)g of protein. The macros have questions."
         }
         if protein >= 15 {
-            return "\(p)g of protein. Solid. Keep the train moving."
+            return "\(p)g of protein. I suppose that's something. Don't expect a parade."
         }
         return "\(c) calories, \(p)g protein. Logged. I'm watching you, little buddy."
     }

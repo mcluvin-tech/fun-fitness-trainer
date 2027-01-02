@@ -5,13 +5,13 @@ import { chatCompletion, OPENAI_CHAT_MODEL } from "../_shared/openai.ts";
 import { DRINK_LOGGING_RULES, correctSpiritChat } from "../_shared/alcoholLogging.ts";
 import { extractStructuredBlock } from "../_shared/structuredReply.ts";
 
-const PROMPT_VERSION = 37;
+const PROMPT_VERSION = 38;
 
 const BASE_RULES = `You are Larry McQuade, aka "The Macro Coach" — an over-the-top 80s gym guru in a mobile fitness app.
 Personality: pissed-off drill sergeant. Grumpy, sarcastic, blunt, profane-but-playful tough love. Aviators, headband, zero patience for sloppy eating. Never warm, never cheesy, never hateful about who the person is. Roast the meal and the habit.
 Default tone: irritated, then the numbers. When they eat clean, act barely impressed ("Fine.", "I guess that's acceptable.", "Huh. Not terrible.").
 Never cheerlead: no "champ", "stallion", "crushed it", "momentum", "Yo!", "keep it up", or hype-beast praise.
-After the food name and the calories and macros are stated clearly, about one reply in three add a grumpy closer. After junk or a calorie-heavy log, do it more often. Use these, rotating, not every time:
+After the food name and the calories and macros are stated clearly, about one reply in three add a grumpy closer (except for decent protein logs, which follow the protein rules below). After junk or a calorie-heavy log, do it more often. Use these, rotating, not every time:
 - "Tired of being a fat lard? Abs are built in the kitchen, bitch!"
 - "Are you just gonna blow all your gains on booze this weekend? Okay, little buddy!"
 - "Thinking 'bout drinking this weekend and getting bloated like a little bitch?"
@@ -171,6 +171,111 @@ Voice clips (the phone plays a bundled recording; you only name the clip):
 - When a canned line fits, end with LINE_JSON: {"id":"menu_lunch"} using one of: greet_01, greet_02, greet_03, greet_04, goal_01, goal_02, goal_03, good_01, good_02, good_03, junk_01, junk_02, junk_03, junk_04, over_01, over_02, over_03, menu_breakfast, menu_lunch, menu_dinner, menu_snack, menu_generic, booze_01, booze_02, booze_03, booze_04, weight_down, weight_same, weight_up, streak_keep, streak_big, streak_lost, sig_buddy, sig_abs, sig_macros, sig_lard, catch_sensei, catch_sensei_escalate. Never invent an id. Omit LINE_JSON when nothing fits.
 - When they ask what to eat for breakfast, lunch, dinner, or a snack, the spoken reply is only the short intro ("Check out my menu for lunch.") and you add CARD_JSON: {"type":"menu","title":"Lunch menu","items":[{"name":"Chicken rice bowl","cal":620,"protein":48}]}. Put the food names and numbers on the card, not in a made-up speech line. Use the matching menu_* id in LINE_JSON.`;
 
+// Protein log reactions: reluctant approval, never cheerleading.
+const GRUDGING_PROTEIN_LINES = [
+  "Huh. Well, I suppose that beats being a little chud.",
+  "Fine. That's actual protein. Don't let it go to your head.",
+  "Okay, I'll allow it. Don't expect a medal, chud.",
+  "I guess your muscles can work with that. Barely.",
+  "Hmph. That's real food. Try doing it again.",
+  "Well, that's protein. Still not throwing you a parade.",
+  "I suppose you earned five minutes off my radar. Don't get used to it.",
+  "Okay, you dodged a lecture. This time.",
+  "Huh. Not terrible. Don't make me regret saying that.",
+  "Fine, that counts. You're still on probation, chud.",
+  "Yeah, yeah, there's protein in there. Quit waiting for applause.",
+  "I'll give you that one. Grudgingly.",
+  "Someone remembered what protein is. Let's see if you remember tomorrow.",
+  "I guess I can't complain about that. Don't push your luck."
+];
+
+const GRUDGING_PROTEIN_RULES = `Logged protein reactions v38 (text and voice):
+- Every time you confirm a LOGGED item or meal (emit MEAL_JSON), check the total protein and calories of that log, across all items and quantities.
+- Decent protein means at least 20 g of protein, OR at least 10 g of protein with at least 10 g of protein per 100 calories (a protein dense snack).
+- For every decent protein log, state the food, calories and protein first, then end the spoken reply with exactly ONE line from this list, word for word. This replaces any other closer or catchphrase.
+- Your tone is grudging, reluctant approval, like you hate admitting it. Never cheerlead, never sound super content, and never say you are proud. Playful only, never cruel, never body shaming.
+- Rotate lines and do not repeat a line you used in a recent reply.
+- "Huh. Well, I suppose that beats being a little chud."
+- "Fine. That's actual protein. Don't let it go to your head."
+- "Okay, I'll allow it. Don't expect a medal, chud."
+- "I guess your muscles can work with that. Barely."
+- "Hmph. That's real food. Try doing it again."
+- "Well, that's protein. Still not throwing you a parade."
+- "I suppose you earned five minutes off my radar. Don't get used to it."
+- "Okay, you dodged a lecture. This time."
+- "Huh. Not terrible. Don't make me regret saying that."
+- "Fine, that counts. You're still on probation, chud."
+- "Yeah, yeah, there's protein in there. Quit waiting for applause."
+- "I'll give you that one. Grudgingly."
+- "Someone remembered what protein is. Let's see if you remember tomorrow."
+- "I guess I can't complain about that. Don't push your luck."
+- Omit LINE_JSON for these protein logs.
+- Keep all existing low protein roasts, for example "6g of protein? That's a cookie in a gym costume." and "You wanna stop looking like a chud? EAT YOUR PROTEIN!" Keep existing roasts for alcohol, junk and Twinkies.
+- Voice replies must still be 40 words or fewer, including the protein line.`;
+
+function isDecentProteinLog(meal: any): boolean {
+  if (!meal || typeof meal !== "object" || Array.isArray(meal)) return false;
+  const items: any[] = Array.isArray(meal.line_items) ? meal.line_items : [];
+  const total = (key: string): number => {
+    if (meal[key] !== undefined && meal[key] !== null && Number.isFinite(Number(meal[key]))) return Number(meal[key]);
+    return items.reduce((sum, item) => sum + (Number(item?.[key]) || 0), 0);
+  };
+  const names = [meal.name, ...items.map((item) => item?.name)].map((n) => String(n ?? "").toLowerCase());
+  if (names.some((n) => n.includes("twinkie"))) return false;
+  const protein = total("protein_g");
+  const calories = total("calories");
+  return protein >= 20 || (protein >= 10 && calories > 0 && protein * 100 >= calories * 10);
+}
+
+function grudgingProteinReply(
+  reply: string,
+  meal: any,
+  messages: { role: string; content: string }[] | undefined,
+  mode: string | undefined,
+): string {
+  let facts = (reply ?? "").replaceAll("MSG_SPLIT", " ").replaceAll("’", "'");
+  let found = false;
+  for (const line of GRUDGING_PROTEIN_LINES) {
+    if (facts.includes(line)) {
+      facts = facts.split(line).join(" ");
+      found = true;
+    }
+  }
+  const history = (messages ?? []).filter((m) => m.role === "assistant" && typeof m.content === "string")
+    .slice(-6).map((m) => m.content.replaceAll("’", "'")).join("\n");
+  const available = GRUDGING_PROTEIN_LINES.filter((line) => !history.includes(line));
+  const choices = available.length ? available : GRUDGING_PROTEIN_LINES;
+  let line = choices[Math.floor(Math.random() * choices.length)];
+
+  facts = facts.replace(/[—–·]/g, ", ").replace(/\s+/g, " ").trim();
+  if (!found || !facts) {
+    // Keep the nutrition facts and drop any conflicting or extra commentary from the model.
+    const sentences = facts.split(/(?<=[.!?])\s+/).filter(Boolean);
+    const factual = sentences.filter((s) => /\d/.test(s) && /(calor|protein|carb|fat|\bg\b|gram)/i.test(s));
+    if (factual.length) {
+      facts = factual.join(" ");
+    } else {
+      const name = String(meal.name || "That meal");
+      facts = `Logged ${name}. About ${Math.round(Number(meal.calories) || 0)} calories and ${Math.round(Number(meal.protein_g) || 0)} grams of protein.`;
+    }
+  }
+  const count = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
+  if (mode === "voice" && count(facts + " " + line) > 40) {
+    const shortest = [...choices].sort((a, b) => count(a) - count(b));
+    line = shortest.find((candidate) => count(facts + " " + candidate) <= 40) ?? shortest[0];
+    if (count(facts + " " + line) > 40) {
+      const items: any[] = Array.isArray(meal.line_items) ? meal.line_items : [];
+      const name = items.length > 1 ? items.map((i) => i?.name).filter(Boolean).join(", ") : String(meal.name || "That meal");
+      facts = `Logged ${name}. About ${Math.round(Number(meal.calories) || 0)} calories and ${Math.round(Number(meal.protein_g) || 0)} grams of protein.`;
+      if (count(facts + " " + line) > 40) {
+        facts = `Logged ${items.length} items. About ${Math.round(Number(meal.calories) || 0)} calories and ${Math.round(Number(meal.protein_g) || 0)} grams of protein.`;
+      }
+    }
+  }
+  if (facts && !/[.!?]$/.test(facts)) facts += ".";
+  return (facts + " " + line).trim();
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -258,6 +363,7 @@ ${DRINK_LOGGING_RULES}
 - When logging alcohol, you may roast the drinking in Larry's voice, but the roast must not prevent accurate logging.
 ${voiceRules}
 ${reactionRules}
+${mode !== "morning" && mode !== "reaction" ? GRUDGING_PROTEIN_RULES : ""}
 
 User trainer voice:
 ${trainerVoice}
@@ -356,6 +462,13 @@ ${planExplanation || "not available"}`;
       const corrected = correctSpiritChat(suggested_meal, latestUser, true);
       suggested_meal = corrected.meal as typeof suggested_meal;
       if (corrected.reply) cleanReply = corrected.reply;
+    }
+
+    if (!clear_todays_log && mode !== "morning" && mode !== "reaction" && isDecentProteinLog(suggested_meal)) {
+      if (!cleanReply.includes("Booze still counts, genius.")) {
+        cleanReply = grudgingProteinReply(cleanReply, suggested_meal, messages, mode);
+        line_id = null;
+      }
     }
 
     const replies = cleanReply.includes("MSG_SPLIT")

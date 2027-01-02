@@ -3,26 +3,39 @@ import Foundation
 /// Larry's one-liners, grouped by how the meal landed.
 /// A picker walks the pool before it repeats a line.
 enum LarryQuoteBank {
+    static let grudgingProtein = [
+        "Huh. Well, I suppose that beats being a little chud.",
+        "Fine. That's actual protein. Don't let it go to your head.",
+        "Okay, I'll allow it. Don't expect a medal, chud.",
+        "I guess your muscles can work with that. Barely.",
+        "Hmph. That's real food. Try doing it again.",
+        "Well, that's protein. Still not throwing you a parade.",
+        "I suppose you earned five minutes off my radar. Don't get used to it.",
+        "Okay, you dodged a lecture. This time.",
+        "Huh. Not terrible. Don't make me regret saying that.",
+        "Fine, that counts. You're still on probation, chud.",
+        "Yeah, yeah, there's protein in there. Quit waiting for applause.",
+        "I'll give you that one. Grudgingly.",
+        "Someone remembered what protein is. Let's see if you remember tomorrow.",
+        "I guess I can't complain about that. Don't push your luck.",
+    ]
+
+    /// At least 20 g protein, or a snack with 10 g or more and at least 10 g per 100 calories.
+    static func isDecentProtein(calories: Double, protein: Double) -> Bool {
+        guard protein.isFinite else { return false }
+        return protein >= 20 || (protein >= 10 && calories > 0 && protein * 100 >= calories * 10)
+    }
+
+    /// Stable choice for views and confirmations that can be redrawn.
+    static func grudgingProteinLine(for name: String) -> String {
+        let seed = name.lowercased().unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) % 1_000_003 }
+        return grudgingProtein[seed % grudgingProtein.count]
+    }
+
     static func lines(for category: LarryReactionCategory) -> [String] {
         switch category {
-        case .great:
-            return [
-                "HELL YEAH. That's what I'm talking about.",
-                "Protein acquired. Larry approves.",
-                "Now we're building something, brother.",
-                "That's how you feed the machine.",
-                "The macros just nodded. Don't get cocky.",
-                "Locked in. That's the good stuff.",
-            ]
-        case .good:
-            return [
-                "Solid. Keep the train moving.",
-                "Not flashy. Effective.",
-                "I'll take it. Do it again.",
-                "Clean enough. Stay there.",
-                "That one earns a spot on the log.",
-                "Respectable. Larry's still watching.",
-            ]
+        case .great, .good:
+            return grudgingProtein
         case .neutral:
             return [
                 "I've seen worse decisions.",
@@ -147,8 +160,24 @@ enum LarryDrillSergeant {
 
 enum LarryQuoteMemory {
     private static var picker = LarryQuotePicker()
+    private static var proteinPicker = LarryQuotePicker()
+    private static var proteinSnapshots: [UUID: String] = [:]
 
     static func pick(for category: LarryReactionCategory) -> String {
         picker.pick(for: category)
+    }
+
+    // One rotation shared by every decent protein log.
+    static func pickProtein() -> String {
+        proteinPicker.pick(for: .great)
+    }
+
+    /// The confirmation screen and its audio use the same line for one log.
+    static func proteinQuote(for id: UUID) -> String {
+        if let existing = proteinSnapshots[id] { return existing }
+        if proteinSnapshots.count > 100 { proteinSnapshots.removeAll() }
+        let line = pickProtein()
+        proteinSnapshots[id] = line
+        return line
     }
 }

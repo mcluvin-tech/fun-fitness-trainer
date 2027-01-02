@@ -572,6 +572,25 @@ enum SavedLogConfirmation {
         let p = n(rows.reduce(0) { $0 + $1.proteinG })
         let c = n(rows.reduce(0) { $0 + $1.carbsG })
         let f = n(rows.reduce(0) { $0 + $1.fatG })
+        let proteinTotal = rows.reduce(0) { $0 + $1.proteinG }
+        let calorieTotal = rows.reduce(0) { $0 + $1.calories }
+        let junk = rows.contains { LarryJunkFood.goesStraightToTheThighs($0.name) }
+        if !junk, LarryQuoteBank.isDecentProtein(calories: calorieTotal, protein: proteinTotal) {
+            let facts = "Logged \(joined). \(cal) calories, \(p) grams protein, \(c) grams carbs, and \(f) grams fat."
+            let line = LarryQuoteBank.grudgingProteinLine(for: joined)
+            let full = FoodItemNaming.stripDashes(facts + " " + line)
+            if full.split(whereSeparator: { $0.isWhitespace }).count <= 40 { return full }
+            let compact = "Logged \(joined). \(cal) calories and \(p) grams protein."
+            let fitting = LarryQuoteBank.grudgingProtein.filter {
+                (compact + " " + $0).split(whereSeparator: { $0.isWhitespace }).count <= 40
+            }
+            if fitting.contains(line) { return FoodItemNaming.stripDashes(compact + " " + line) }
+            if !fitting.isEmpty {
+                let index = LarryQuoteBank.grudgingProtein.firstIndex(of: line) ?? 0
+                return FoodItemNaming.stripDashes(compact + " " + fitting[index % fitting.count])
+            }
+            return FoodItemNaming.stripDashes(compact + " I'll give you that one. Grudgingly.")
+        }
         let text = "Logged \(joined). \(cal) calories, \(p) grams protein, \(c) grams carbs, and \(f) grams fat. That's what's on the log."
         return FoodItemNaming.stripDashes(text)
     }

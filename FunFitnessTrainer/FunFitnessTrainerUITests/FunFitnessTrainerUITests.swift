@@ -536,3 +536,123 @@ final class LarrySuggestionUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Today"].waitForExistence(timeout: 5))
     }
 }
+
+final class KeyboardLayoutUITests: XCTestCase {
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+    }
+
+    private func attach(_ name: String) {
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        a.name = name
+        a.lifetime = .keepAlways
+        add(a)
+    }
+
+    private func dismissKeyboardIntro(_ app: XCUIApplication) {
+        for target in [app, XCUIApplication(bundleIdentifier: "com.apple.springboard")] {
+            if target.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "Speed up your typing")).firstMatch.exists {
+                let next = target.buttons["Continue"]
+                if next.exists { next.tap() }
+            }
+        }
+    }
+
+    func test14_KeyboardKeepsLatestMessagesAndLoggedCardReadable() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITesting", "-UITestingSeeded"]
+        app.launch()
+        let larryTab = app.buttons["Larry"]
+        XCTAssertTrue(larryTab.waitForExistence(timeout: 8))
+        larryTab.tap()
+
+        for food in ["Greek Yogurt Bowl", "Turkey Sandwich", "Greek Yogurt Bowl"] {
+            let add = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Quick add " + food)).firstMatch
+            XCTAssertTrue(add.waitForExistence(timeout: 5), "Missing quick add for " + food)
+            add.tap()
+            XCTAssertTrue(app.buttons["Undo"].waitForExistence(timeout: 5))
+        }
+
+        let handle = app.descendants(matching: .any).matching(identifier: "larryChatHandle").firstMatch
+        let thread = app.scrollViews["larryThread"]
+        let card = app.descendants(matching: .any).matching(identifier: "larryLoggedCard").firstMatch
+        XCTAssertTrue(handle.waitForExistence(timeout: 5))
+        sleep(1)
+        let fullStageHandleY = handle.frame.minY
+        attach("larry-full-stage")
+
+        app.buttons["Type a message"].tap()
+        let field = app.textFields["larryMessageField"].exists ? app.textFields["larryMessageField"] : app.descendants(matching: .any).matching(identifier: "larryMessageField").firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        sleep(1)
+        dismissKeyboardIntro(app)
+        sleep(1)
+        attach("larry-keyboard")
+
+        let messages = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", "You: ", "Larry: ")).allElementsBoundByIndex
+        XCTAssertGreaterThanOrEqual(messages.count, 3)
+        XCTAssertLessThan(handle.frame.minY, fullStageHandleY - 150, "The stage should collapse while typing")
+        XCTAssertTrue(thread.exists)
+        XCTAssertGreaterThanOrEqual(thread.frame.minY, handle.frame.maxY, "The message list must start below the grab handle")
+
+        func assertReadable(_ element: XCUIElement, topPadding: CGFloat = 0, bottomPadding: CGFloat = 0) {
+            XCTAssertTrue(element.exists)
+            let frame = element.frame
+            XCTAssertGreaterThanOrEqual(frame.minY - topPadding, handle.frame.maxY, "Under the grab handle: " + element.label)
+            XCTAssertGreaterThanOrEqual(frame.minY - topPadding, thread.frame.minY - 1, "Above the message list: " + element.label)
+            XCTAssertLessThanOrEqual(frame.maxY + bottomPadding, thread.frame.maxY + 1, "Below the message list: " + element.label)
+            XCTAssertLessThanOrEqual(frame.maxY + bottomPadding, field.frame.minY, "Behind the composer: " + element.label)
+            XCTAssertTrue(element.isHittable, "Not visible: " + element.label)
+        }
+
+        let latest = Array(messages.suffix(3))
+        for (index, message) in latest.enumerated() {
+            let isLatestLarry = index == latest.count - 1 && message.label.hasPrefix("Larry: ")
+            assertReadable(message, topPadding: isLatestLarry ? 15 : 6, bottomPadding: isLatestLarry ? 12 : 6)
+        }
+        XCTAssertTrue(card.waitForExistence(timeout: 3))
+        assertReadable(card)
+        assertReadable(app.buttons["Undo"])
+        for control in ["Photograph food", "Talk to Larry", "Hide keyboard"] {
+            XCTAssertTrue(app.buttons[control].isHittable, control + " should remain available")
+        }
+
+        // A new reply sent while typing must also scroll into view.
+        field.tap()
+        field.typeText("2 burgers")
+        app.buttons["larrySendButton"].tap()
+        let typed = app.staticTexts["You: 2 burgers"]
+        XCTAssertTrue(typed.waitForExistence(timeout: 6))
+        let deadline = Date().addingTimeInterval(12)
+        while Date() < deadline {
+            let all = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", "You: ", "Larry: ")).allElementsBoundByIndex
+            if let last = all.last, last.label.hasPrefix("Larry: "), last.label != "Larry: Give me a second..." { break }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+        }
+        sleep(1)
+        let afterSending = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", "You: ", "Larry: ")).allElementsBoundByIndex
+        XCTAssertNotNil(afterSending.last)
+        if let last = afterSending.last {
+            XCTAssertTrue(last.label.hasPrefix("Larry: "))
+            assertReadable(last)
+        }
+        assertReadable(app.descendants(matching: .any).matching(identifier: "larryLoggedCard").firstMatch)
+
+        app.buttons["Hide keyboard"].tap()
+        let hidden = NSPredicate { _, _ in !app.keyboards.firstMatch.exists }
+        expectation(for: hidden, evaluatedWith: nil)
+        waitForExpectations(timeout: 5)
+        sleep(1)
+        XCTAssertEqual(handle.frame.minY, fullStageHandleY, accuracy: 2, "The full stage should return when the keyboard closes")
+        attach("larry-restored")
+
+        // Refocusing collapses the stage again.
+        app.buttons["Type a message"].tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        sleep(1)
+        XCTAssertLessThan(handle.frame.minY, fullStageHandleY - 150)
+        app.buttons["Hide keyboard"].tap()
+    }
+}

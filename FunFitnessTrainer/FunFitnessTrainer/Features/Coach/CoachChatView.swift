@@ -24,6 +24,7 @@ private enum LarryTalkPhase: Equatable {
 struct CoachChatView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @EnvironmentObject private var appState: AppState
     @Query(sort: \Meal.loggedAt, order: .reverse) private var allMeals: [Meal]
     @Query(sort: \ExerciseLog.loggedAt, order: .reverse) private var allExercises: [ExerciseLog]
@@ -52,6 +53,7 @@ struct CoachChatView: View {
     @State private var showKeyboard = false
     @State private var keyboardOverlap: CGFloat = 0
     @FocusState private var composerFocused: Bool
+    @State private var keyboardVisible = false
     @State private var voiceError: String?
     @State private var phase: LarryTalkPhase = .idle
     @State private var larryReply = ""
@@ -165,9 +167,13 @@ struct CoachChatView: View {
         }
     }
 
+    private var isTypingCompact: Bool {
+        composerFocused || (keyboardVisible && isActive)
+    }
+
     var body: some View {
         GeometryReader { root in
-            let stageHeight = StageLarry.stageHeight(forSafeHeight: root.size.height)
+            let stageHeight = StageLarry.stageHeight(forSafeHeight: root.size.height, compact: isTypingCompact)
             ZStack(alignment: .top) {
                 StageTheme.screen.ignoresSafeArea()
                 VStack(spacing: 0) {
@@ -177,6 +183,7 @@ struct CoachChatView: View {
                     threadSheet
                 }
                 .padding(.bottom, keyboardOverlap)
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.32), value: isTypingCompact)
             }
         }
         .background {
@@ -184,6 +191,12 @@ struct CoachChatView: View {
                 Color.clear
                     .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
                         updateKeyboardOverlap(note, viewBottom: geo.frame(in: .global).maxY)
+                    }
+                    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+                        keyboardVisible = true
+                    }
+                    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+                        keyboardVisible = false
                     }
             }
         }
@@ -252,7 +265,7 @@ struct CoachChatView: View {
 
     private var stage: some View {
         ZStack(alignment: .top) {
-            StageBackdrop()
+            StageBackdrop(compact: isTypingCompact)
                 .ignoresSafeArea(edges: .top)
             stageLarry
             topBar
@@ -265,28 +278,33 @@ struct CoachChatView: View {
         GeometryReader { geo in
             let w = geo.size.width
             let h = geo.size.height
-            let larryH = h * 0.95
-            let frameTop = h - larryH + 18
+            let compact = isTypingCompact
+            let larryH = compact ? 48 : h * 0.95
+            let frameTop = compact ? 2 : h - larryH + 18
+            // In the compact header, Larry stands between the close button and the calorie count.
+            let compactX = (58 + max(100, w / 2 - 78)) / 2
             ZStack {
                 Image(activePose.assetName)
                     .resizable()
                     .scaledToFit()
                     .frame(height: larryH)
-                    .shadow(color: StageTheme.angryRed.opacity(0.6), radius: 14)
+                    .shadow(color: StageTheme.angryRed.opacity(0.6), radius: compact ? 5 : 14)
                     .shadow(color: .black.opacity(0.55), radius: 12, y: 10)
                     .id(activePose)
                     .transition(.opacity)
-                    .position(x: w / 2, y: frameTop + larryH / 2)
+                    .position(x: compact ? compactX : w / 2, y: frameTop + larryH / 2)
                 AngerMark()
                     .stroke(StageTheme.angryRed, style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
                     .frame(width: 34, height: 34)
                     .rotationEffect(.degrees(12))
                     .shadow(color: .black.opacity(0.6), radius: 3, y: 2)
-                    .position(x: w / 2 + larryH * 0.22, y: frameTop + larryH * 0.13)
+                    .position(x: w / 2 + (h * 0.95) * 0.22, y: (h * 0.05 + 18) + (h * 0.95) * 0.13)
+                    .opacity(compact ? 0 : 1)
                 StageSticker(text: stickerLine)
                     .id(stickerLine)
                     .transition(.scale.combined(with: .opacity))
-                    .position(x: w - 96, y: frameTop + larryH * 0.66)
+                    .position(x: w - 96, y: (h * 0.05 + 18) + (h * 0.95) * 0.66)
+                    .opacity(compact ? 0 : 1)
             }
             .animation(.spring(response: 0.35, dampingFraction: 0.8), value: activePose)
             .animation(.spring(response: 0.4, dampingFraction: 0.6), value: stickerLine)
@@ -302,10 +320,18 @@ struct CoachChatView: View {
             Capsule()
                 .fill(Color.white.opacity(0.22))
                 .frame(width: 44, height: 5)
+                .accessibilityElement()
+                .accessibilityLabel("Chat sheet")
+                .accessibilityIdentifier("larryChatHandle")
                 .padding(.top, 9)
                 .padding(.bottom, 4)
+                .zIndex(2)
             threadScroll
+                .frame(minHeight: 0, maxHeight: .infinity)
+                .clipped()
             stageControls
+                .fixedSize(horizontal: false, vertical: true)
+                .layoutPriority(1)
         }
         .background { StageSheetBackground() }
     }
@@ -331,13 +357,13 @@ struct CoachChatView: View {
     }
 
     private var threadScrollKey: String {
-        "\(messages.count)-\(phase)-\(loggedChip?.calories ?? -1)-\(foodChoices.count)-\(dinnerPlates.count)-\(voice.liveTranscript.count)-\(showKeyboard)-\(keyboardOverlap)"
+        "\(messages.count)-\(phase)-\(loggedChip?.calories ?? -1)-\(foodChoices.count)-\(dinnerPlates.count)-\(voice.liveTranscript.count)-\(showKeyboard)-\(keyboardOverlap)-\(isTypingCompact)"
     }
 
     private var threadScroll: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(spacing: 10) {
+                VStack(spacing: isTypingCompact ? 6 : 10) {
                     Text("TODAY")
                         .font(.system(size: 12.5, weight: .heavy))
                         .kerning(1)
@@ -393,10 +419,24 @@ struct CoachChatView: View {
             }
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
+            .accessibilityIdentifier("larryThread")
+            .background {
+                GeometryReader { viewport in
+                    Color.clear
+                        .onChange(of: viewport.size.height) { _, _ in
+                            guard isTypingCompact else { return }
+                            proxy.scrollTo("threadBottom", anchor: .bottom)
+                            DispatchQueue.main.async {
+                                proxy.scrollTo("threadBottom", anchor: .bottom)
+                            }
+                        }
+                }
+            }
+            .clipped()
             .mask(
                 VStack(spacing: 0) {
                     LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
-                        .frame(height: 14)
+                        .frame(height: isTypingCompact ? 10 : 14)
                     Color.black
                 }
             )
@@ -648,7 +688,7 @@ struct CoachChatView: View {
     private func loggedMealChip(_ chip: StageLoggedChip) -> some View {
         HStack(spacing: 11) {
             FoodSymbolIcon(name: chip.name, size: 21)
-                .frame(width: 44, height: 44)
+                .frame(width: isTypingCompact ? 34 : 44, height: isTypingCompact ? 34 : 44)
                 .background(Color.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
             VStack(alignment: .leading, spacing: 3) {
                 Text(chip.name)
@@ -672,13 +712,15 @@ struct CoachChatView: View {
         }
         .padding(.leading, 9)
         .padding(.trailing, 14)
-        .padding(.vertical, 9)
+        .padding(.vertical, isTypingCompact ? 6 : 9)
         .background(StageTheme.chipFill, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .stroke(StageTheme.chipBorder.opacity(0.55), lineWidth: 1)
         )
         .shadow(color: .black.opacity(0.45), radius: 11, y: 8)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("larryLoggedCard")
     }
 
     private var loggedBadge: some View {
@@ -718,7 +760,7 @@ struct CoachChatView: View {
     }
 
     private var stageControls: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: isTypingCompact ? 4 : 10) {
             if let voiceError {
                 Text(voiceError)
                     .font(.caption.weight(.semibold))
@@ -746,7 +788,7 @@ struct CoachChatView: View {
                 micOrb
             }
         }
-        .padding(.top, 8)
+        .padding(.top, isTypingCompact ? 4 : 8)
         .padding(.bottom, 2)
     }
 
@@ -800,6 +842,8 @@ struct CoachChatView: View {
                     .foregroundStyle(.white)
             }
             .frame(width: 76, height: 68)
+            .scaleEffect(isTypingCompact ? 0.8 : 1)
+            .frame(width: 76, height: isTypingCompact ? 54 : 68)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -1508,6 +1552,13 @@ enum StageLarry {
         min(max(height * stageShare, 250), 330)
     }
 
+    static let compactStageHeight: CGFloat = 54
+
+    static func stageHeight(forSafeHeight height: CGFloat, compact: Bool) -> CGFloat {
+        let full = stageHeight(forSafeHeight: height)
+        return compact ? min(full, compactStageHeight) : full
+    }
+
     static func stickerLine(turn: Int) -> String {
         stickerLines[abs(turn) % stickerLines.count]
     }
@@ -1536,6 +1587,8 @@ enum StageTheme {
 
 /// Dark purple stage: spotlight, red angry glow, neon perspective floor.
 struct StageBackdrop: View {
+    var compact: Bool = false
+
     var body: some View {
         GeometryReader { geo in
             let w = geo.size.width
@@ -1569,6 +1622,7 @@ struct StageBackdrop: View {
                 NeonGridFloor()
                     .frame(width: w, height: h * 0.3)
                     .position(x: w / 2, y: h - h * 0.15)
+                    .opacity(compact ? 0 : 1)
             }
         }
         .accessibilityHidden(true)

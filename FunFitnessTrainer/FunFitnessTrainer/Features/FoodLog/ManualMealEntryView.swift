@@ -217,6 +217,10 @@ enum MealLarryReaction {
             }
             return "\(p)g of protein for \(c) calories? That's a snack wearing a disguise, chud."
         }
+        if LarryJunkFood.goesStraightToTheThighs(name),
+           LarryQuoteBank.isDecentProtein(calories: cal, protein: protein) {
+            return LarryJunkFood.thighLine
+        }
         if LarryQuoteBank.isDecentProtein(calories: cal, protein: protein) {
             return "\(p)g of protein. " + LarryQuoteBank.grudgingProteinLine(for: name)
         }

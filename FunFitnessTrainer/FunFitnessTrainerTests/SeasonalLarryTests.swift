@@ -108,7 +108,7 @@ final class SeasonalLarryTests: XCTestCase {
     }
 
     func testSeasonalLinesAppearOnlySometimes() {
-        let date = at(9, 15)
+        let date = at(2027, 9, 15)
         let pool = SeasonalLarry.lines(for: moment(9, 15))
         var seasonal = 0
         for roll in 0..<SeasonalLarry.rollRange {

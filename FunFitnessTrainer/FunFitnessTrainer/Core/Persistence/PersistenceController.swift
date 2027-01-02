@@ -11,7 +11,9 @@ final class PersistenceController {
     let container: ModelContainer
 
     private init(inMemory: Bool = false) {
-        if !inMemory {
+        let isUITesting = ProcessInfo.processInfo.arguments.contains("-UITesting")
+        let useInMemory = inMemory || isUITesting
+        if !useInMemory {
             Self.applySchemaUpgradeIfNeeded()
         }
 
@@ -22,7 +24,7 @@ final class PersistenceController {
             TrainerPhrase.self,
             UserSettings.self,
         ])
-        let config = ModelConfiguration(isStoredInMemoryOnly: inMemory)
+        let config = ModelConfiguration(isStoredInMemoryOnly: useInMemory)
 
         if let container = try? ModelContainer(for: schema, configurations: [config]) {
             self.container = container

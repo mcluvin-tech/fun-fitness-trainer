@@ -26,5 +26,5 @@ OPENAI_API_KEY=sk-...
 
 | Function | Purpose |
 |----------|---------|
-| `analyze-food` | Vision macro estimate (gpt-4o) |
+| `analyze-food` | Vision macro estimate (gpt-6-luna) |
 | `trainer-chat` | Morning ritual + dashboard reactions |

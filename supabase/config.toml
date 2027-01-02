@@ -28,3 +28,6 @@ verify_jwt = false
 
 [functions.trainer-chat]
 verify_jwt = false
+
+[functions.larry-voice]
+verify_jwt = false

@@ -10,8 +10,16 @@ final class PackService {
     private init() {}
 
     func ensurePackCode() async throws -> String? {
-        guard supabase.isSignedIn, AppConfig.hasBackend else { return nil }
-        return try await callRPCString(function: "ensure_my_pack", body: [:])
+        guard AppConfig.hasBackend else { return nil }
+        let token: String?
+        do {
+            token = try await supabase.renewedUserToken()
+        } catch {
+            throw APIError.serverMessage(SupabaseSessionError.refreshUnavailable.localizedDescription)
+        }
+        guard token != nil else { return nil }
+        let code = try await callRPCString(function: "ensure_my_pack", body: [:])
+        return code.isEmpty ? nil : code
     }
 
     func joinPack(code: String) async throws -> String {
@@ -21,7 +29,9 @@ final class PackService {
     }
 
     func shareMeal(name: String, calories: Double, proteinG: Double, loggedAt: Date) async {
-        guard supabase.isSignedIn, AppConfig.hasBackend, let userId = supabase.userId else { return }
+        guard AppConfig.hasBackend, supabase.userId != nil,
+              let token = (try? await supabase.renewedUserToken()) ?? nil,
+              let userId = supabase.userId else { return }
         guard let base = AppConfig.supabaseURL else { return }
 
         let url = base.appendingPathComponent("rest/v1/pack_meal_posts")
@@ -30,7 +40,7 @@ final class PackService {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("return=minimal", forHTTPHeaderField: "Prefer")
         if let anon = AppConfig.supabaseAnonKey { request.setValue(anon, forHTTPHeaderField: "apikey") }
-        if let token = supabase.accessToken { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
 
         let body: [String: Any] = [
             "user_id": userId,
@@ -40,11 +50,18 @@ final class PackService {
             "logged_at": ISO8601DateFormatter().string(from: loggedAt),
         ]
         request.httpBody = try? JSONSerialization.data(withJSONObject: body)
-        _ = try? await URLSession.shared.data(for: request)
+        _ = try? await supabase.sessionData(for: request)
     }
 
     func fetchPackFeed() async throws -> [PackFeedEntry] {
-        guard supabase.isSignedIn, AppConfig.hasBackend else { return [] }
+        guard AppConfig.hasBackend else { return [] }
+        let token: String?
+        do {
+            token = try await supabase.renewedUserToken()
+        } catch {
+            throw APIError.serverMessage(SupabaseSessionError.refreshUnavailable.localizedDescription)
+        }
+        guard let token else { return [] }
 
         guard let base = AppConfig.supabaseURL else { throw APIError.missingConfiguration }
         let start = PackInterestingPostBuilder.startOfWeek()
@@ -63,9 +80,15 @@ final class PackService {
 
         var request = URLRequest(url: components.url!)
         if let anon = AppConfig.supabaseAnonKey { request.setValue(anon, forHTTPHeaderField: "apikey") }
-        if let token = supabase.accessToken { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
 
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await supabase.sessionData(for: request)
+        } catch SupabaseSessionError.signedOut {
+            return []
+        }
         guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
             return []
         }
@@ -78,26 +101,51 @@ final class PackService {
                 id: row.id,
                 memberName: row.user_id == myId ? "You" : name,
                 mealName: row.meal_name,
-                calories: Int(row.calories),
-                proteinG: Int(row.protein_g),
+                calories: MacroTrackingEngine.displayCalories(row.calories),
+                proteinG: MacroTrackingEngine.displayGrams(row.protein_g),
                 loggedAt: row.loggedAtDate,
                 isYou: row.user_id == myId
             )
         }
     }
 
+    private static let signInMessage = "Sign in under Settings to get your code and see real pack meals."
+
     private func callRPCString(function: String, body: [String: Any]) async throws -> String {
+        let refreshed: String?
+        do {
+            refreshed = try await supabase.renewedUserToken()
+        } catch {
+            throw APIError.serverMessage(SupabaseSessionError.refreshUnavailable.localizedDescription)
+        }
+        guard let token = refreshed else {
+            throw APIError.serverMessage(Self.signInMessage)
+        }
         guard let base = AppConfig.supabaseURL else { throw APIError.missingConfiguration }
         let url = base.appendingPathComponent("rest/v1/rpc/\(function)")
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         if let anon = AppConfig.supabaseAnonKey { request.setValue(anon, forHTTPHeaderField: "apikey") }
-        if let token = supabase.accessToken { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
 
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await supabase.sessionData(for: request)
+        } catch SupabaseSessionError.signedOut {
+            if function == "ensure_my_pack" { return "" }
+            throw APIError.serverMessage(Self.signInMessage)
+        } catch SupabaseSessionError.refreshUnavailable {
+            throw APIError.serverMessage(SupabaseSessionError.refreshUnavailable.localizedDescription)
+        }
         guard let http = response as? HTTPURLResponse else { throw APIError.invalidResponse }
+        if http.statusCode == 401 {
+            if supabase.isSignedIn { throw APIError.httpError(401) }
+            if function == "ensure_my_pack" { return "" }
+            throw APIError.serverMessage(Self.signInMessage)
+        }
         guard (200...299).contains(http.statusCode) else {
             let msg = String(data: data, encoding: .utf8) ?? "Pack request failed"
             throw APIError.serverMessage(msg)

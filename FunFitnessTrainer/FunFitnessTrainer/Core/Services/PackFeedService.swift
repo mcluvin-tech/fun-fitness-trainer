@@ -11,8 +11,8 @@ enum PackFeedService {
                 PackFeedEntry(
                     memberName: "You",
                     mealName: FoodItemNaming.displayTitle(for: meal.name),
-                    calories: Int(meal.calories),
-                    proteinG: Int(meal.proteinG),
+                    calories: MacroTrackingEngine.displayCalories(meal.calories),
+                    proteinG: MacroTrackingEngine.displayGrams(meal.proteinG),
                     loggedAt: meal.loggedAt,
                     isYou: true
                 )
@@ -27,7 +27,9 @@ enum PackFeedService {
 
     /// Signed-in pack feed from Supabase; falls back to demo if empty or error.
     static func loadFeedRemoteFirst(yourMealsThisWeek: [Meal]) async -> [PackFeedEntry] {
-        let signedIn = await MainActor.run { SupabaseService.shared.isSignedIn }
+        let signedIn = await Task { @MainActor in
+            ((try? await SupabaseService.shared.renewedUserToken()) ?? nil) != nil
+        }.value
         guard signedIn, AppConfig.hasBackend else {
             return loadFeed(yourMealsThisWeek: yourMealsThisWeek)
         }

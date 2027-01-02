@@ -11,6 +11,7 @@ struct BarcodeProductResult: Equatable, Sendable {
     let perServing: MacroTotals
     /// Serving amount in milliliters when known (helps scale drinks).
     let servingQuantityMl: Double?
+    var details: BarcodeNutritionDetails? = nil
 }
 
 /// UPC-A and the EAN-13 form AVFoundation returns for the same grocery barcode.
@@ -42,8 +43,8 @@ enum BarcodeNormalization {
 }
 
 enum OpenFoodFactsService {
-    private static let productURL = "https://world.openfoodfacts.org/api/v2/product"
-    private static let searchURL = "https://world.openfoodfacts.org/cgi/search.pl"
+    static let productURL = "https://world.openfoodfacts.org/api/v2/product"
+    static let searchURL = "https://world.openfoodfacts.org/cgi/search.pl"
     /// Voice/text search stays short so chat stays snappy.
     private static let searchTimeout: TimeInterval = 2.5
     /// Direct barcode lookups tolerate slower cellular.
@@ -52,41 +53,12 @@ enum OpenFoodFactsService {
     private static var searchCache: [String: BarcodeProductResult] = [:]
     private static var searchCacheOrder: [String] = []
 
-    static func lookup(barcode: String, timeout: TimeInterval = barcodeLookupTimeout) async throws -> BarcodeProductResult {
+    static func lookup(barcode: String, timeout: TimeInterval = 8) async throws -> BarcodeProductResult {
         let code = barcode.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !code.isEmpty else {
+        guard !code.isEmpty, !BarcodeNormalization.lookupCandidates(for: code).isEmpty else {
             throw APIError.serverMessage("Enter a valid barcode.")
         }
-
-        let candidates = BarcodeNormalization.lookupCandidates(for: code)
-        guard !candidates.isEmpty else {
-            throw APIError.serverMessage("Enter a valid barcode.")
-        }
-
-        var sawNetworkError = false
-        for variant in candidates {
-            do {
-                return try await lookupExact(code: variant, timeout: timeout)
-            } catch is CancellationError {
-                throw CancellationError()
-            } catch is URLError {
-                sawNetworkError = true
-            } catch {
-                continue
-            }
-        }
-        for variant in candidates {
-            if let usda = try? await USDAFoodDataService.lookup(barcode: variant) {
-                return usda
-            }
-        }
-        let recognized = BarcodeNormalization.normalizedBarcode(code)
-        if sawNetworkError {
-            throw APIError.serverMessage("Barcode \(recognized) was read. The food database didn't respond.")
-        }
-        throw APIError.serverMessage(
-            "Barcode \(recognized) was read, but that product isn't in the database. Scan again."
-        )
+        return try await BarcodeNutritionResolver.live(timeout: timeout).resolve(barcode: code)
     }
 
     private static func lookupExact(code: String, timeout: TimeInterval) async throws -> BarcodeProductResult {
@@ -157,7 +129,7 @@ enum OpenFoodFactsService {
         for product in products {
             guard let code = product["code"] as? String, !code.isEmpty,
                   let parsed = parseProduct(product, barcode: code),
-                  parsed.perServing.calories > 0 else { continue }
+                  parsed.perServing.calories > 0, !parsed.nutrition.suspicious else { continue }
 
             let score = matchScore(queryTokens: queryTokens, product: product)
             guard score >= 0.35 else { continue }
@@ -218,7 +190,7 @@ enum OpenFoodFactsService {
             for product in products {
                 guard let code = product["code"] as? String, !code.isEmpty,
                       let parsed = parseProduct(product, barcode: code),
-                      parsed.perServing.calories > 0 else { continue }
+                      parsed.perServing.calories > 0, !parsed.nutrition.suspicious else { continue }
                 results.append(parsed)
             }
             return results
@@ -259,37 +231,7 @@ enum OpenFoodFactsService {
     }
 
     static func parseProduct(_ product: [String: Any], barcode: String) -> BarcodeProductResult? {
-        let nutriments = product["nutriments"] as? [String: Any] ?? [:]
-        let servingQuantity = resolvedServingAmount(product: product, nutriments: nutriments)
-        let perServing = macros(from: nutriments, product: product, servingAmount: servingQuantity)
-
-        guard perServing.calories >= 0 else { return nil }
-
-        let productName = (product["product_name"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let brand = (product["brands"] as? String)?
-            .split(separator: ",")
-            .first
-            .map { String($0).trimmingCharacters(in: .whitespacesAndNewlines) }
-        let name = displayName(productName: productName, brand: brand)
-        let imageURL = Self.productImageURL(from: product)
-        let servingDescription = (product["serving_size"] as? String)?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-
-        let servingMl = inferServingMl(
-            servingDescription: servingDescription,
-            servingQuantity: servingQuantity,
-            nutriments: nutriments
-        )
-
-        return BarcodeProductResult(
-            barcode: barcode,
-            name: name,
-            brand: brand,
-            servingDescription: servingDescription,
-            imageURL: imageURL,
-            perServing: perServing,
-            servingQuantityMl: servingMl
-        )
+        parseNutrition(product, barcode: barcode)
     }
 
     private static func normalizedSearchTerms(_ query: String) -> String {
@@ -339,7 +281,7 @@ enum OpenFoodFactsService {
         return min(score, 1)
     }
 
-    private static func inferServingMl(
+    static func inferServingMl(
         servingDescription: String?,
         servingQuantity: Double,
         nutriments: [String: Any]
@@ -376,7 +318,7 @@ enum OpenFoodFactsService {
         return 100
     }
 
-    private static func servingAmount(from servingSize: String?) -> Double? {
+    static func servingAmount(from servingSize: String?) -> Double? {
         guard let text = servingSize?.lowercased(), !text.isEmpty else { return nil }
         if let grams = numberBeforeUnit(text, unit: #"(?:grams?|g)\b"#) { return grams }
         if let ml = numberBeforeUnit(text, unit: #"(?:ml|milliliters?|millilitres?)\b"#) { return ml }
@@ -423,7 +365,7 @@ enum OpenFoodFactsService {
         throw lastError ?? APIError.invalidResponse
     }
 
-    private static func displayName(productName: String?, brand: String?) -> String {
+    static func displayName(productName: String?, brand: String?) -> String {
         let cleanName = productName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let cleanBrand = brand?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
 
@@ -437,105 +379,6 @@ enum OpenFoodFactsService {
         if !cleanName.isEmpty { return cleanName }
         if !cleanBrand.isEmpty { return cleanBrand }
         return "Packaged food"
-    }
-
-    private static func macros(
-        from nutriments: [String: Any],
-        product: [String: Any],
-        servingAmount: Double
-    ) -> MacroTotals {
-        let basis = (
-            (nutriments["nutrition_data_per"] as? String)
-            ?? (product["nutrition_data_per"] as? String)
-            ?? ""
-        ).lowercased()
-        let perServingBasis = basis.contains("serving")
-
-        if let serving = servingMacros(from: nutriments) {
-            return serving
-        }
-
-        if perServingBasis {
-            let raw = unsuffixedMacros(nutriments)
-            if raw.calories > 0 || raw.proteinG + raw.carbsG + raw.fatG > 0 {
-                return raw
-            }
-        }
-
-        return scaledFrom100g(
-            nutriments: nutriments,
-            servingAmount: servingAmount,
-            includeUnsuffixed: !perServingBasis
-        )
-    }
-
-    private static func servingMacros(from nutriments: [String: Any]) -> MacroTotals? {
-        let protein = nutrient(nutriments, keys: ["proteins_serving"])
-        let carbs = nutrient(nutriments, keys: ["carbohydrates_serving"])
-        let fat = nutrient(nutriments, keys: ["fat_serving"])
-        let kcal = doubleValue(nutriments["energy-kcal_serving"])
-        let kj = doubleValue(nutriments["energy-kj_serving"]) ?? doubleValue(nutriments["energy_serving"])
-        guard kcal != nil || kj != nil else { return nil }
-
-        let calories = MacroTrackingEngine.normalizedEnergy(
-            reportedCalories: kcal ?? 0,
-            kilojoules: kj,
-            proteinG: protein,
-            carbsG: carbs,
-            fatG: fat
-        )
-        // A zero kcal field with real macros is a missing value, not a diet soda.
-        if calories == 0, protein + carbs + fat > 0 { return nil }
-        return MacroTotals(calories: calories, proteinG: protein, carbsG: carbs, fatG: fat)
-    }
-
-    private static func unsuffixedMacros(_ nutriments: [String: Any]) -> MacroTotals {
-        let protein = nutrient(nutriments, keys: ["proteins"])
-        let carbs = nutrient(nutriments, keys: ["carbohydrates"])
-        let fat = nutrient(nutriments, keys: ["fat"])
-        let calories = MacroTrackingEngine.normalizedEnergy(
-            reportedCalories: doubleValue(nutriments["energy-kcal"]) ?? 0,
-            kilojoules: doubleValue(nutriments["energy-kj"]) ?? doubleValue(nutriments["energy"]),
-            proteinG: protein,
-            carbsG: carbs,
-            fatG: fat
-        )
-        return MacroTotals(calories: calories, proteinG: protein, carbsG: carbs, fatG: fat)
-    }
-
-    private static func scaledFrom100g(
-        nutriments: [String: Any],
-        servingAmount: Double,
-        includeUnsuffixed: Bool
-    ) -> MacroTotals {
-        let factor = max(servingAmount, 1) / 100.0
-        var kcalKeys = ["energy-kcal_100g", "energy-kcal_100ml"]
-        var kjKeys = ["energy-kj_100g", "energy-kj_100ml", "energy_100g", "energy_100ml"]
-        var proteinKeys = ["proteins_100g", "proteins_100ml"]
-        var carbKeys = ["carbohydrates_100g", "carbohydrates_100ml"]
-        var fatKeys = ["fat_100g", "fat_100ml"]
-        if includeUnsuffixed {
-            kcalKeys.append("energy-kcal")
-            kjKeys.append("energy-kj")
-            kjKeys.append("energy")
-            proteinKeys.append("proteins")
-            carbKeys.append("carbohydrates")
-            fatKeys.append("fat")
-        }
-
-        let protein = nutrient(nutriments, keys: proteinKeys) * factor
-        let carbs = nutrient(nutriments, keys: carbKeys) * factor
-        let fat = nutrient(nutriments, keys: fatKeys) * factor
-        let kcal = nutrient(nutriments, keys: kcalKeys) * factor
-        let kj = nutrient(nutriments, keys: kjKeys) * factor
-        let calories = MacroTrackingEngine.normalizedEnergy(
-            reportedCalories: kcal,
-            kilojoules: kj > 0 ? kj : nil,
-            proteinG: protein,
-            carbsG: carbs,
-            fatG: fat
-        )
-        return MacroTotals(calories: calories, proteinG: protein, carbsG: carbs, fatG: fat)
     }
 
     private static func nutrient(_ nutriments: [String: Any], keys: [String]) -> Double {
@@ -586,7 +429,7 @@ struct USDAGenericFood: Sendable {
 
 /// USDA FoodData Central lookup. Barcodes use branded foods; unnamed foods use Foundation / SR Legacy.
 enum USDAFoodDataService {
-    private static let searchURL = "https://api.nal.usda.gov/fdc/v1/foods/search"
+    static let searchURL = "https://api.nal.usda.gov/fdc/v1/foods/search"
     /// Public demo key. About 30 requests per hour and 50 per day, per IP.
     /// A real key comes from the `USDA_API_KEY` environment variable, Info.plist
     /// (an xcconfig or build setting fills `$(USDA_API_KEY)`), or Secrets.plist.
@@ -663,7 +506,7 @@ enum USDAFoodDataService {
         for food in foods {
             let gtin = ((food["gtinUpc"] as? String) ?? "").filter(\.isNumber)
             guard OpenFoodFactsBarcode.sameProduct(gtin, digits) else { continue }
-            if let parsed = parse(food, barcode: gtin.isEmpty ? digits : gtin) {
+            if let parsed = parseUSDABarcode(food, barcode: gtin.isEmpty ? digits : gtin) {
                 return parsed
             }
         }
@@ -1164,74 +1007,65 @@ enum USDAFoodDataService {
         return json["foods"] as? [[String: Any]]
     }
 
-    private static func parse(_ food: [String: Any], barcode: String) -> BarcodeProductResult? {
+    /// FoodData Central search nutrients are per 100 g, including barcode searches.
+    static func parseUSDABarcode(_ food: [String: Any], barcode: String) -> BarcodeProductResult? {
         let nutrients = food["foodNutrients"] as? [[String: Any]] ?? []
-        func amount(_ ids: Set<Int>, names: [String], energy: Bool = false) -> Double {
+        func amount(_ ids: Set<Int>, names: [String], energy: Bool = false) -> Double? {
             for nutrient in nutrients {
+                let nested = nutrient["nutrient"] as? [String: Any]
                 let id = (nutrient["nutrientId"] as? Int)
                     ?? (nutrient["nutrientNumber"] as? String).flatMap(Int.init)
-                let name = (nutrient["nutrientName"] as? String ?? "").lowercased()
+                    ?? (nested?["id"] as? Int)
+                let name = (nutrient["nutrientName"] as? String ?? nested?["name"] as? String ?? "").lowercased()
                 let matchesID = id.map { ids.contains($0) } ?? false
                 let matchesName = names.contains { name.contains($0) }
                 guard matchesID || matchesName else { continue }
                 if energy, name.contains("from") { continue }
                 if !matchesID, name.contains("saturated") || name.contains("trans") { continue }
-                guard var value = doubleValue(nutrient["value"]) ?? doubleValue(nutrient["amount"]) else { continue }
-                let unit = (nutrient["unitName"] as? String ?? "").lowercased()
+                guard var value = doubleValue(nutrient["value"]) ?? doubleValue(nutrient["amount"]),
+                      value.isFinite, value >= 0 else { continue }
+                let unit = (nutrient["unitName"] as? String ?? nested?["unitName"] as? String ?? "").lowercased()
                 if energy, unit.contains("kj") { value /= 4.184 }
                 return value
             }
-            return 0
+            return nil
         }
 
-        let calories = MacroTrackingEngine.normalizedEnergy(
-            reportedCalories: amount([1008], names: ["energy"], energy: true),
-            proteinG: amount([1003], names: ["protein"]),
-            carbsG: amount([1005], names: ["carbohydrate"]),
-            fatG: amount([1004], names: ["total lipid", "fat"])
-        )
-        guard calories > 0 else { return nil }
-        let description = (food["description"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let brand = ((food["brandOwner"] as? String) ?? (food["brandName"] as? String))?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        let household = (food["householdServingFullText"] as? String)?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        let serving = household?.isEmpty == false ? household : nil
-        let name: String
-        if let brand, !brand.isEmpty, !description.isEmpty, !description.lowercased().contains(brand.lowercased()) {
-            name = "\(brand), \(description)"
-        } else if !description.isEmpty {
-            name = description
-        } else if let brand, !brand.isEmpty {
-            name = brand
-        } else {
-            name = "Packaged food"
+        var n: [String: Any] = [:]
+        if let v = amount([1008], names: ["energy"], energy: true) ?? amount([2047, 2048], names: []) {
+            n["energy-kcal_100g"] = v
         }
+        if let v = amount([1003], names: ["protein"]) { n["proteins_100g"] = v }
+        if let v = amount([1005], names: ["carbohydrate"]) { n["carbohydrates_100g"] = v }
+        if let v = amount([1004], names: ["total lipid", "fat"]) { n["fat_100g"] = v }
+        if let v = amount([1079], names: ["fiber"]) { n["fiber_100g"] = v }
 
-        return BarcodeProductResult(
-            barcode: barcode,
-            name: name,
-            brand: brand,
-            servingDescription: serving,
-            imageURL: nil,
-            perServing: MacroTotals(
-                calories: calories,
-                proteinG: amount([1003], names: ["protein"]),
-                carbsG: amount([1005], names: ["carbohydrate"]),
-                fatG: amount([1004], names: ["total lipid", "fat"])
-            ),
-            servingQuantityMl: nil
-        )
+        var product: [String: Any] = [
+            "product_name": food["description"] as? String ?? "",
+            "brands": (food["brandName"] as? String) ?? (food["brandOwner"] as? String) ?? "",
+            "nutrition_data_per": "100g",
+            "nutriments": n
+        ]
+        let serving = doubleValue(food["servingSize"]) ?? 0
+        let unit = (food["servingSizeUnit"] as? String ?? "").lowercased()
+        if serving > 0 && ["g", "grm", "gram", "grams", "ml", "mlt", "milliliter", "milliliters"].contains(unit) {
+            let liquid = ["ml", "mlt", "milliliter", "milliliters"].contains(unit)
+            let measure = "\(BarcodeNutritionParser.format(serving)) \(liquid ? "ml" : "g")"
+            let household = (food["householdServingFullText"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            product["serving_quantity"] = serving
+            product["serving_size"] = household.isEmpty ? measure : "\(household) (\(measure))"
+            if liquid { product["nutrition_data_per"] = "100ml" }
+        }
+        guard var result = OpenFoodFactsService.parseProduct(product, barcode: barcode) else { return nil }
+        result.details?.source = .usda
+        return result
     }
+
 }
 
 enum OpenFoodFactsBarcode {
     static func variants(_ digits: String) -> [String] {
-        var values = [digits]
-        if digits.count == 12 { values.append("0" + digits) }
-        if digits.count == 13, digits.hasPrefix("0") { values.append(String(digits.dropFirst())) }
-        if digits.count == 14, digits.hasPrefix("0") { values.append(String(digits.dropFirst())) }
-        return values
+        BarcodeNormalization.allVariants(for: digits)
     }
 
     static func sameProduct(_ lhs: String, _ rhs: String) -> Bool {

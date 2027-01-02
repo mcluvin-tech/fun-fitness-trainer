@@ -10,6 +10,7 @@
 		B4R5C6O7D8E9S0C1A2N3V4I5 /* Features/FoodLog/BarcodeScannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4R5C6O7D8E9S0C1A2N3V4I6 /* Features/FoodLog/BarcodeScannerView.swift */; };
 		B4R5C6O7D8E9M0E1A2L3C4O5N6 /* Features/FoodLog/BarcodeMealConfirmView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4R5C6O7D8E9M0E1A2L3C4O7 /* Features/FoodLog/BarcodeMealConfirmView.swift */; };
 		O0P3E0N1F2O3O4D5F6A7C8T9 /* Core/Services/OpenFoodFactsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = O0P3E0N1F2O3O4D5F6A7C8T0 /* Core/Services/OpenFoodFactsService.swift */; };
+		BC36NUTRITION00000000002 /* Core/Services/BarcodeNutrition.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC36NUTRITION00000000001 /* Core/Services/BarcodeNutrition.swift */; };
 		093FB61691C242668F094569 /* Features/Settings/PaywallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66D0412B1DDC4F7E9D92A3A2 /* Features/Settings/PaywallView.swift */; };
 		18D8E69024E140BFB98EEEBC /* Core/Services/SupabaseService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD691FBCB6AA4A6EAD3FCC43 /* Core/Services/SupabaseService.swift */; };
 		1BA79230AF794752B1869B3C /* Core/Services/DaySummaryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7F049083AA34C4394294E67 /* Core/Services/DaySummaryService.swift */; };
@@ -102,6 +103,7 @@
 		C5A1E5E70000000000000202 /* CalorieSheetContentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5A1E5E70000000000000201 /* CalorieSheetContentTests.swift */; };
 		E0D17EA10000000000000202 /* MealEditSheetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0D17EA10000000000000201 /* MealEditSheetTests.swift */; };
 		V0DKA50DA1000000000002 /* VodkaSodaLoggingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = V0DKA50DA1000000000001 /* VodkaSodaLoggingTests.swift */; };
+		BC36NUTRITION00000000004 /* BarcodeNutritionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC36NUTRITION00000000003 /* BarcodeNutritionTests.swift */; };
 		5EA50A22A2202701010002 /* SeasonalLarryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EA50A22A2202701010001 /* SeasonalLarryTests.swift */; };
 		D5A1E5E70000000000000302 /* PackShowdownTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5A1E5E70000000000000301 /* PackShowdownTests.swift */; };
 		F1C4A11E0000000000000002 /* Core/Models/FriendChallenge.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C4A11E0000000000000001 /* Core/Models/FriendChallenge.swift */; };
@@ -116,6 +118,7 @@
 		B4R5C6O7D8E9S0C1A2N3V4I6 /* Features/FoodLog/BarcodeScannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/FoodLog/BarcodeScannerView.swift; sourceTree = "<group>"; };
 		B4R5C6O7D8E9M0E1A2L3C4O7 /* Features/FoodLog/BarcodeMealConfirmView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/FoodLog/BarcodeMealConfirmView.swift; sourceTree = "<group>"; };
 		O0P3E0N1F2O3O4D5F6A7C8T0 /* Core/Services/OpenFoodFactsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Services/OpenFoodFactsService.swift; sourceTree = "<group>"; };
+		BC36NUTRITION00000000001 /* Core/Services/BarcodeNutrition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Services/BarcodeNutrition.swift; sourceTree = "<group>"; };
 		F0O1D2P3H4O5T6O7L8O9C0B1 /* Core/Services/FoodPhotoLocalAnalysis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Services/FoodPhotoLocalAnalysis.swift; sourceTree = "<group>"; };
 		M3A4L5E6S7T8I9M0A1T2E4 /* Core/Services/MealEstimator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Services/MealEstimator.swift; sourceTree = "<group>"; };
 		1CC16FA422BE43939242ABDA /* Secrets.example.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = Secrets.example.plist; path = ../Config/Secrets.example.plist; sourceTree = "<group>"; };
@@ -212,6 +215,7 @@
 		C5A1E5E70000000000000201 /* CalorieSheetContentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalorieSheetContentTests.swift; sourceTree = "<group>"; };
 		E0D17EA10000000000000201 /* MealEditSheetTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MealEditSheetTests.swift; sourceTree = "<group>"; };
 		V0DKA50DA1000000000001 /* VodkaSodaLoggingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VodkaSodaLoggingTests.swift; sourceTree = "<group>"; };
+		BC36NUTRITION00000000003 /* BarcodeNutritionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarcodeNutritionTests.swift; sourceTree = "<group>"; };
 		5EA50A22A2202701010001 /* SeasonalLarryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeasonalLarryTests.swift; sourceTree = "<group>"; };
 		D5A1E5E70000000000000301 /* PackShowdownTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PackShowdownTests.swift; sourceTree = "<group>"; };
 		F1C4A11E0000000000000001 /* Core/Models/FriendChallenge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Models/FriendChallenge.swift; sourceTree = "<group>"; };
@@ -278,6 +282,7 @@
 				F0O1D2P3H4O5T6O7L8O9C0B1 /* Core/Services/FoodPhotoLocalAnalysis.swift */,
 				M3A4L5E6S7T8I9M0A1T2E4 /* Core/Services/MealEstimator.swift */,
 				O0P3E0N1F2O3O4D5F6A7C8T0 /* Core/Services/OpenFoodFactsService.swift */,
+				BC36NUTRITION00000000001 /* Core/Services/BarcodeNutrition.swift */,
 				F00D1T3M4N5A6M7E8B9U0I1L3 /* Core/Services/FoodItemNaming.swift */,
 				F00D1C0N4M4P7E8R9B0U1L3 /* Core/Services/FoodIconMapper.swift */,
 				L4R5Y6F7R8I9D0A1Y2R3F4 /* Core/Services/LarryFridayReminder.swift */,
@@ -368,6 +373,7 @@
 				C5A1E5E70000000000000201 /* CalorieSheetContentTests.swift */,
 				E0D17EA10000000000000201 /* MealEditSheetTests.swift */,
 				V0DKA50DA1000000000001 /* VodkaSodaLoggingTests.swift */,
+				BC36NUTRITION00000000003 /* BarcodeNutritionTests.swift */,
 				5EA50A22A2202701010001 /* SeasonalLarryTests.swift */,
 				D5A1E5E70000000000000301 /* PackShowdownTests.swift */,
 				L4R5Y6V0I1C3E4G0A1L2T2 /* LarryVoiceGoalTests.swift */,
@@ -536,6 +542,7 @@
 				F0O1D2P3H4O5T6O7L8O9C0A1 /* Core/Services/FoodPhotoLocalAnalysis.swift in Sources */,
 				M3A4L5E6S7T8I9M0A1T2E3 /* Core/Services/MealEstimator.swift in Sources */,
 				O0P3E0N1F2O3O4D5F6A7C8T9 /* Core/Services/OpenFoodFactsService.swift in Sources */,
+				BC36NUTRITION00000000002 /* Core/Services/BarcodeNutrition.swift in Sources */,
 				F00D1T3M4N5A6M7E8B9U0I1L2 /* Core/Services/FoodItemNaming.swift in Sources */,
 				F00D1C0N4M4P7E8R9B0U1L2 /* Core/Services/FoodIconMapper.swift in Sources */,
 				G0A1L2W3E4I5G6H7T8P9A1 /* Core/Services/GoalWeightPlan.swift in Sources */,
@@ -615,6 +622,7 @@
 				C5A1E5E70000000000000202 /* CalorieSheetContentTests.swift in Sources */,
 				E0D17EA10000000000000202 /* MealEditSheetTests.swift in Sources */,
 				V0DKA50DA1000000000002 /* VodkaSodaLoggingTests.swift in Sources */,
+				BC36NUTRITION00000000004 /* BarcodeNutritionTests.swift in Sources */,
 				5EA50A22A2202701010002 /* SeasonalLarryTests.swift in Sources */,
 				D5A1E5E70000000000000302 /* PackShowdownTests.swift in Sources */,
 				L4R5Y6V0I1C3E4G0A1L2T1 /* LarryVoiceGoalTests.swift in Sources */,

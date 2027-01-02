@@ -67,7 +67,7 @@ enum MealEstimator {
         return "\(who) is \(Int(hit.perServing.calories.rounded())) kcal, \(Int(hit.perServing.proteinG.rounded())) g protein, \(Int(hit.perServing.carbsG.rounded())) g carbs, \(Int(hit.perServing.fatG.rounded())) g fat per \(servingText). Use this only for that product and scale it to the amount eaten."
     }
 
-    private static func meal(from data: Data) -> MealPayload? {
+    static func meal(from data: Data) -> MealPayload? {
         guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
         if json["error"] != nil { return nil }
         let items = (json["items"] as? [[String: Any]] ?? []).compactMap { row -> MealLineItem? in

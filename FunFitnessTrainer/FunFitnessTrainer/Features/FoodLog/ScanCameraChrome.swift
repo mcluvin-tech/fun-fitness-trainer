@@ -35,6 +35,8 @@ final class LiveBarcodeVision: NSObject, AVCaptureVideoDataOutputSampleBufferDel
     private let queue = DispatchQueue(label: "funfitness.barcode.vision", qos: .userInitiated)
     private let textQueue = DispatchQueue(label: "funfitness.barcode.text", qos: .userInitiated)
     private let onCode: (String) -> Void
+    var onPrintedCode: ((String?) -> Void)?
+    var onNoCode: (() -> Void)?
     private var busy = false
     private var textBusy = false
     private var lastScan = CFAbsoluteTimeGetCurrent() - 10
@@ -85,7 +87,9 @@ final class LiveBarcodeVision: NSObject, AVCaptureVideoDataOutputSampleBufferDel
             busy = false
             if let code {
                 onCode(code)
-                return
+                if code.count >= 12 { return }
+            } else {
+                onNoCode?()
             }
         }
 
@@ -101,7 +105,9 @@ final class LiveBarcodeVision: NSObject, AVCaptureVideoDataOutputSampleBufferDel
         textQueue.async { [weak self] in
             let code = FoodPhotoLocalAnalysis.readPrintedBarcode(in: upright)
             self?.queue.async {
-                if let code {
+                if let printed = self?.onPrintedCode {
+                    printed(code)
+                } else if let code {
                     self?.onCode(code)
                 }
                 self?.textBusy = false

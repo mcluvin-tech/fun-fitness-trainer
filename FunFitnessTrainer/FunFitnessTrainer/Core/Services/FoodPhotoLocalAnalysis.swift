@@ -190,14 +190,9 @@ enum FoodPhotoLocalAnalysis {
     }
 
     static func normalizedBarcode(_ raw: String) -> String? {
-        let digits = raw.filter(\.isNumber)
-        if [8, 12, 13, 14].contains(digits.count) { return digits }
-        // UPC-E is sometimes 6 digits. GS1 strings are longer than the GTIN.
-        if digits.count == 6 || digits.count == 7 { return digits }
-        if digits.count > 14 {
-            let tail14 = String(digits.suffix(14))
-            if tail14.count == 14 { return tail14 }
-        }
+        guard let digits = BarcodeNormalization.extractedPayload(raw) else { return nil }
+        // Don't turn arbitrary QR links or other identifiers into a grocery barcode.
+        if [6, 7, 8, 12, 13, 14].contains(digits.count) { return digits }
         return nil
     }
 
@@ -289,16 +284,25 @@ enum FoodPhotoLocalAnalysis {
     struct ScannedCodeCandidate {
         let raw: String
         let isUPCE: Bool
+        var confidence: Float = 1
     }
 
     /// Prefer a checksum-valid retail code over a short UPC-E or a false partial read.
     static func preferredScan(_ candidates: [ScannedCodeCandidate]) -> String? {
-        let accepted = candidates.compactMap { candidate -> String? in
+        let accepted = candidates.compactMap { candidate -> (String, Float)? in
+            if candidate.isUPCE {
+                guard let expanded = BarcodeNormalization.expandUPCE(candidate.raw) else { return nil }
+                return (expanded, candidate.confidence)
+            }
             guard let code = normalizedBarcode(candidate.raw),
-                  acceptedBarcode(code, allowsShortUPCE: candidate.isUPCE) else { return nil }
-            return code
+                  acceptedBarcode(code, allowsShortUPCE: false) else { return nil }
+            return (BarcodeNormalization.normalizedBarcode(code), candidate.confidence)
         }
-        return accepted.max { scanRank($0) < scanRank($1) }
+        return accepted.max { lhs, rhs in
+            let l = scanRank(lhs.0), r = scanRank(rhs.0)
+            if l != r { return l < r }
+            return lhs.1 < rhs.1
+        }?.0
     }
 
     private static func scanRank(_ code: String) -> Int {
@@ -358,12 +362,14 @@ enum FoodPhotoLocalAnalysis {
     ) -> String? {
         let orientations: [CGImagePropertyOrientation] = [orientation, .up, .right, .left, .down]
         var tried = Set<CGImagePropertyOrientation>()
+        var short: String?
         for candidate in orientations where tried.insert(candidate).inserted {
             if let code = readBarcode(in: cgImage, orientation: candidate) {
-                return code
+                if code.count >= 12 { return code }
+                if short == nil { short = code }
             }
         }
-        return nil
+        return short
     }
 
     private static func readBarcode(
@@ -373,14 +379,16 @@ enum FoodPhotoLocalAnalysis {
         var found: String?
         let request = VNDetectBarcodesRequest { request, _ in
             let codes = (request.results as? [VNBarcodeObservation]) ?? []
-            found = preferredScan(codes.map { observation in
+            found = preferredScan(codes.filter { $0.confidence >= 0.3 }.map { observation in
                 ScannedCodeCandidate(
                     raw: observation.payloadStringValue ?? "",
-                    isUPCE: observation.symbology == .upce
+                    isUPCE: observation.symbology == .upce,
+                    confidence: observation.confidence
                 )
             })
         }
-        request.symbologies = VNDetectBarcodesRequest.supportedSymbologies
+        let retail: Set<VNBarcodeSymbology> = [.ean13, .ean8, .upce, .code128, .pdf417, .dataMatrix, .qr, .itf14]
+        request.symbologies = VNDetectBarcodesRequest.supportedSymbologies.filter { retail.contains($0) }
         let handler = VNImageRequestHandler(cgImage: cgImage, orientation: orientation, options: [:])
         try? handler.perform([request])
         return found

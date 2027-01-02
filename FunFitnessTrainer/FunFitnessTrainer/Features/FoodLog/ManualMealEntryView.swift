@@ -12,6 +12,7 @@ struct ManualMealEntryView: View {
     @State private var protein = ""
     @State private var carbs = ""
     @State private var fat = ""
+    @State private var confirmZeroSave = false
 
     var body: some View {
         NavigationStack {
@@ -23,6 +24,12 @@ struct ManualMealEntryView: View {
                 TextField("Fat (g)", text: $fat).keyboardType(.decimalPad)
             }
             .navigationTitle("Manual log")
+            .alert("Save with 0 calories?", isPresented: $confirmZeroSave) {
+                Button("Cancel", role: .cancel) {}
+                Button("Save anyway") { save(confirmedZero: true) }
+            } message: {
+                Text("Larry thinks this food has calories. Check the Nutrition Facts label first.")
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
@@ -56,13 +63,19 @@ struct ManualMealEntryView: View {
             && parsedOptionalMacro(fat) != nil
     }
 
-    private func save() {
+    private func save(confirmedZero: Bool = false) {
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedName.isEmpty,
               let c = parsedCalories,
               let p = parsedOptionalMacro(protein),
               let cb = parsedOptionalMacro(carbs),
               let f = parsedOptionalMacro(fat) else { return }
+        if !confirmedZero, BarcodeNutritionChecks.needsZeroConfirmation(
+            name: trimmedName, calories: c, protein: p, carbs: cb, fat: f
+        ) {
+            confirmZeroSave = true
+            return
+        }
         let payload = MealPayload(
             name: FoodItemNaming.stripDashes(trimmedName),
             calories: c,
@@ -416,6 +429,13 @@ struct MealEditView: View {
     @State private var manualBarcode = ""
     @State private var isLookingUp = false
     @State private var fixMessage: String?
+    @State private var reviewBarcode: ReviewBarcode?
+    @State private var confirmZeroSave = false
+
+    private struct ReviewBarcode: Identifiable {
+        let id = UUID()
+        let product: BarcodeProductResult
+    }
 
     @State private var showPhotoChoice = false
     @State private var showPhotoCamera = false
@@ -574,6 +594,22 @@ struct MealEditView: View {
                 dismiss()
             }
             Button("Keep it", role: .cancel) {}
+        }
+        .sheet(item: $reviewBarcode) { review in
+            BarcodeMealConfirmView(
+                barcode: review.product.barcode,
+                initialProduct: review.product,
+                onReplace: { payload in
+                    draft?.replace(with: payload, photo: nil)
+                    fixMessage = payload.assumptions.filter { $0.hasPrefix("Data from") || $0.hasPrefix("Estimated by") }.first
+                }
+            ) {}
+        }
+        .alert("Save with 0 calories?", isPresented: $confirmZeroSave) {
+            Button("Cancel", role: .cancel) {}
+            Button("Save anyway") { save(confirmedZero: true) }
+        } message: {
+            Text("Larry thinks this food has calories. Check the Nutrition Facts label first.")
         }
         .confirmationDialog("Discard your changes?", isPresented: $confirmDiscard, titleVisibility: .visible) {
             Button("Discard changes", role: .destructive) { dismiss() }
@@ -1033,23 +1069,21 @@ struct MealEditView: View {
             defer { isLookingUp = false }
             do {
                 let product = try await OpenFoodFactsService.lookup(barcode: trimmed)
-                let payload = MealPayload(
-                    name: product.name,
-                    calories: product.perServing.calories,
-                    proteinG: product.perServing.proteinG,
-                    carbsG: product.perServing.carbsG,
-                    fatG: product.perServing.fatG,
-                    barcode: product.barcode,
-                    imageURL: product.imageURL?.absoluteString,
-                    isLabelBacked: true,
-                    assumptions: product.servingDescription.map { ["Serving: \($0)"] } ?? [],
-                    quantity: 1,
-                    unit: "serving",
-                    brand: product.brand,
-                    source: .manufacturer,
-                    confidence: .high
-                )
-                draft?.replace(with: payload, photo: nil)
+                let d = product.nutrition
+                if d.source == .unknown {
+                    fixMessage = "Couldn't find nutrition for that barcode. Your meal is unchanged. Use Fix with photo to read the label."
+                    return
+                }
+                if !d.isComplete || d.unknownServing || d.suspicious || d.isEstimate {
+                    reviewBarcode = ReviewBarcode(product: product)
+                    return
+                }
+                draft?.replace(with: product.payload(), photo: nil)
+                if d.source != .openFoodFacts || !d.warnings.isEmpty {
+                    fixMessage = ([product.sourceNote] + d.warnings).joined(separator: " ")
+                }
+            } catch is CancellationError {
+                return
             } catch {
                 fixMessage = "Couldn't find that barcode. Your meal is unchanged."
             }
@@ -1124,8 +1158,31 @@ struct MealEditView: View {
         }
     }
 
-    private func save() {
+    private func save(confirmedZero: Bool = false) {
         guard let draft else { dismiss(); return }
+        var pending = draft
+        // Include a value that is still being typed in a nutrition tile.
+        if let field = editingField {
+            let text = fieldText.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
+            if let v = Double(text), v.isFinite, v >= 0, v <= field.limit {
+                switch field {
+                case .calories: pending.calories = v
+                case .protein: pending.proteinG = v
+                case .carbs: pending.carbsG = v
+                case .fat: pending.fatG = v
+                }
+            }
+        }
+        let changedNutrition = original?.calories != pending.calories || original?.name != pending.name
+            || original?.barcode != pending.barcode
+        if !confirmedZero, changedNutrition,
+           BarcodeNutritionChecks.needsZeroConfirmation(
+               name: pending.name, calories: pending.calories,
+               protein: pending.proteinG, carbs: pending.carbsG, fat: pending.fatG
+           ) {
+            confirmZeroSave = true
+            return
+        }
         draft.apply(to: meal)
         try? context.save()
         HomeHaptics.success()

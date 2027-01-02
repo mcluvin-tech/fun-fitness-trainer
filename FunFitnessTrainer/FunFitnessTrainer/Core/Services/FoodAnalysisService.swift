@@ -20,6 +20,7 @@ struct FoodAnalysisResult: Codable {
     var lineItems: [MealLineItem]
     /// Local only. Set when one photo shows more than one flavor panel and the user has not picked one.
     var flavorChoices: [NutritionFlavorChoice] = []
+    var barcodeNutrition: BarcodeNutritionDetails? = nil
 
     enum CodingKeys: String, CodingKey {
         case calories
@@ -132,13 +133,7 @@ enum FoodAnalysisService {
         }
 
         if let barcode = await FoodPhotoLocalAnalysis.detectBarcode(in: image) {
-            do {
-                return result(from: try await OpenFoodFactsService.lookup(barcode: barcode))
-            } catch is CancellationError {
-                throw CancellationError()
-            } catch {
-                throw FoodAnalysisError.barcodeNeedsLookup(barcode)
-            }
+            return try await analyzeBarcode(barcode, image: image)
         }
 
         let ocrLines = await FoodPhotoLocalAnalysis.recognizedLines(from: image)
@@ -146,13 +141,7 @@ enum FoodAnalysisService {
             return label
         }
         if let digits = FoodPhotoLocalAnalysis.barcodeDigits(in: ocrLines) {
-            do {
-                return result(from: try await OpenFoodFactsService.lookup(barcode: digits))
-            } catch is CancellationError {
-                throw CancellationError()
-            } catch {
-                throw FoodAnalysisError.barcodeNeedsLookup(digits)
-            }
+            return try await analyzeBarcode(digits, image: image)
         }
 
         guard AppConfig.hasBackend else {
@@ -242,23 +231,57 @@ enum FoodAnalysisService {
         return false
     }
 
+    private static func analyzeBarcode(_ barcode: String, image: UIImage) async throws -> FoodAnalysisResult {
+        do {
+            let product = try await OpenFoodFactsService.lookup(barcode: barcode)
+            if product.nutrition.isEstimate || !product.nutrition.isComplete || product.nutrition.suspicious {
+                let lines = await FoodPhotoLocalAnalysis.recognizedLines(from: image)
+                if let label = FoodPhotoLocalAnalysis.parseNutritionFacts(from: lines),
+                   BarcodeLabelReader.missingFields(lines: lines, label: label).isEmpty {
+                    var corrected = label
+                    corrected.barcode = BarcodeNormalization.normalizedBarcode(barcode)
+                    if product.name != "Packaged food" { corrected.items = [product.name] }
+                    corrected.assumptions += product.nutrition.warnings
+                    return corrected
+                }
+            }
+            if product.nutrition.source == .unknown {
+                throw FoodAnalysisError.barcodeNeedsLookup(barcode)
+            }
+            return result(from: product)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            if let label = await FoodPhotoLocalAnalysis.readNutritionLabel(from: image) {
+                return label
+            }
+            throw FoodAnalysisError.barcodeNeedsLookup(barcode)
+        }
+    }
+
     private static func result(from product: BarcodeProductResult) -> FoodAnalysisResult {
-        var assumptions = ["Barcode \(product.barcode) · Open Food Facts"]
+        var assumptions = ["Barcode \(product.barcode) · \(product.nutrition.source.rawValue)"]
         if let serving = product.servingDescription, !serving.isEmpty {
             assumptions.append("Serving: \(serving)")
         }
-        return FoodAnalysisResult(
+        if product.nutrition.unknownServing {
+            assumptions.append("Serving size unknown. Values are per 100 \(product.nutrition.amountUnit).")
+        }
+        assumptions += product.nutrition.warnings
+        var analysis = FoodAnalysisResult(
             calories: product.perServing.calories,
             proteinG: product.perServing.proteinG,
             carbsG: product.perServing.carbsG,
             fatG: product.perServing.fatG,
             items: [product.name],
-            confidence: 0.95,
+            confidence: product.nutrition.isEstimate ? 0.4 : 0.95,
             assumptions: assumptions,
-            labelDetected: true,
+            labelDetected: !product.nutrition.isEstimate,
             barcode: product.barcode,
-            source: .barcode
+            source: product.nutrition.isEstimate ? .cloudAI : .barcode
         )
+        analysis.barcodeNutrition = product.nutrition
+        return analysis
     }
 
     /// Voice/text logging. Each food in the phrase is resolved on its own:
@@ -739,7 +762,7 @@ enum FoodAnalysisService {
         let displayName = hasKnownNutrition(for: userLabel)
             ? userLabel
             : FoodItemNaming.canonicalName(for: product.name)
-        var assumption = "Open Food Facts: \(product.name)"
+        var assumption = "\(product.nutrition.source.rawValue): \(product.name)"
         if let serving = product.servingDescription, !serving.isEmpty {
             assumption += " (\(serving))"
         }
@@ -747,7 +770,7 @@ enum FoodAnalysisService {
             assumption += String(format: ". Scaled ×%.2f for your portion", multiplier)
         }
 
-        return MealPayload(
+        var payload = MealPayload(
             name: displayName,
             calories: scaled.calories,
             proteinG: scaled.proteinG,
@@ -763,6 +786,16 @@ enum FoodAnalysisService {
             source: .manufacturer,
             confidence: .high
         )
+        if product.nutrition.isEstimate || product.nutrition.source == .usda {
+            payload.isLabelBacked = !product.nutrition.isEstimate
+            payload.source = product.nutritionSource
+            payload.confidence = product.nutrition.isEstimate ? .low : .medium
+        }
+        payload.assumptions += product.nutrition.warnings
+        if product.nutrition.unknownServing {
+            payload.assumptions.append("Serving size unknown. Calculated using nutrition per 100 \(product.nutrition.amountUnit).")
+        }
+        return payload
     }
 
     /// Scales OFF per-serving macros by the user's stated portion (oz, slices, counts).
@@ -1656,6 +1689,25 @@ enum FoodAnalysisService {
 
     /// Plate photo. A printed label is copied. Otherwise the vision model's items and totals are kept.
     static func resolvedMeal(fromPhotoAnalysis result: FoodAnalysisResult) -> MealPayload {
+        if let details = result.barcodeNutrition, details.isEstimate {
+            var d = details
+            d.labelImageURL = nil
+            var product = BarcodeProductResult(
+                barcode: result.barcode ?? "",
+                name: result.items.first ?? "Packaged food",
+                brand: nil,
+                servingDescription: nil,
+                imageURL: nil,
+                perServing: MacroTotals(calories: result.calories, proteinG: result.proteinG,
+                                        carbsG: result.carbsG, fatG: result.fatG),
+                servingQuantityMl: nil
+            )
+            product.details = d
+            product.details?.warnings = []
+            var payload = product.payload()
+            payload.assumptions = result.assumptions
+            return payload
+        }
         if isExactPhotoSource(result) {
             return labelBackedPhotoPayload(from: result)
         }

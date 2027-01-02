@@ -151,9 +151,17 @@ final class BarcodeCaptureController: NSObject, ObservableObject {
     private let sessionQueue = DispatchQueue(label: "funfitness.barcode.camera")
     private let metadataOutput = AVCaptureMetadataOutput()
     private let photoOutput = AVCapturePhotoOutput()
-    private lazy var liveVision = LiveBarcodeVision { [weak self] code in
-        self?.lockScannedBarcode(code)
-    }
+    private let scanGate = BarcodeScanGate()
+    private lazy var liveVision: LiveBarcodeVision = {
+        let vision = LiveBarcodeVision { [weak self] code in
+            self?.scanGate.submit(code, channel: "vision") { [weak self] confirmed in self?.lockScannedBarcode(confirmed) }
+        }
+        vision.onNoCode = { [weak self] in _ = self?.scanGate.observe(nil, channel: "vision") }
+        vision.onPrintedCode = { [weak self] code in
+            self?.scanGate.submit(code, channel: "ocr", ocr: true) { [weak self] confirmed in self?.lockScannedBarcode(confirmed) }
+        }
+        return vision
+    }()
     private var device: AVCaptureDevice?
     private var didConfigure = false
     private var isStopping = false
@@ -164,6 +172,7 @@ final class BarcodeCaptureController: NSObject, ObservableObject {
 
     func start() async {
         isStopping = false
+        scanGate.reset()
         snapAttempts = 0
         liveVision.restart()
         switch AVCaptureDevice.authorizationStatus(for: .video) {
@@ -215,6 +224,7 @@ final class BarcodeCaptureController: NSObject, ObservableObject {
 
     func stop() {
         isStopping = true
+        scanGate.reset()
         liveVision.stop()
         let torchDevice = device
         sessionQueue.async { [weak self] in
@@ -462,7 +472,9 @@ extension BarcodeCaptureController: AVCaptureMetadataOutputObjectsDelegate {
         )
 
         guard let value, value.filter(\.isNumber).count >= 8 else { return }
-        lockScannedBarcode(value)
+        self.scanGate.submit(value, channel: "metadata") { [weak self] confirmed in
+            self?.lockScannedBarcode(confirmed)
+        }
     }
 }
 
@@ -494,7 +506,13 @@ extension BarcodeCaptureController: AVCapturePhotoCaptureDelegate {
                 guard let self else { return }
                 self.isReadingStill = false
                 if let code {
-                    self.lockScannedBarcode(code)
+                    self.scanGate.submit(code, channel: "photo") { [weak self] confirmed in
+                        self?.lockScannedBarcode(confirmed)
+                    }
+                    if code.count <= 8 {
+                        self.readHint = "Hold still while I confirm the barcode."
+                        self.scheduleFocusedSnap(after: 1.0)
+                    }
                 } else {
                     self.readHint = "Hold the bars in the box and keep still."
                     self.scheduleFocusedSnap(after: 1.2)

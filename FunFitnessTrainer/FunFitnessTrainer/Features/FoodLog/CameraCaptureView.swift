@@ -97,7 +97,10 @@ struct CameraCaptureView: View {
             if purpose == .meal {
                 Task { @MainActor in
                     let code = await FoodPhotoLocalAnalysis.detectBarcode(in: image)
-                    if let code, !code.isEmpty {
+                    let hasLabel = code != nil && (code?.count ?? 0) <= 8
+                        ? await FoodPhotoLocalAnalysis.readNutritionLabel(from: image) != nil
+                        : false
+                    if let code, !code.isEmpty, !hasLabel {
                         onBarcode?(code)
                     } else {
                         onCapture(image)
@@ -346,9 +349,17 @@ final class PhotoCaptureController: NSObject, ObservableObject {
     private let metadataQueue = DispatchQueue(label: "funfitness.photo.metadata")
     private let photoOutput = AVCapturePhotoOutput()
     private let metadataOutput = AVCaptureMetadataOutput()
-    private lazy var liveVision = LiveBarcodeVision { [weak self] code in
-        self?.lockScannedBarcode(code)
-    }
+    private let scanGate = BarcodeScanGate()
+    private lazy var liveVision: LiveBarcodeVision = {
+        let vision = LiveBarcodeVision { [weak self] code in
+            self?.scanGate.submit(code, channel: "vision") { [weak self] confirmed in self?.lockScannedBarcode(confirmed) }
+        }
+        vision.onNoCode = { [weak self] in _ = self?.scanGate.observe(nil, channel: "vision") }
+        vision.onPrintedCode = { [weak self] code in
+            self?.scanGate.submit(code, channel: "ocr", ocr: true) { [weak self] confirmed in self?.lockScannedBarcode(confirmed) }
+        }
+        return vision
+    }()
     private var device: AVCaptureDevice?
     private var didConfigure = false
     private var isStopping = false
@@ -362,6 +373,7 @@ final class PhotoCaptureController: NSObject, ObservableObject {
 
     func start() async {
         isStopping = false
+        scanGate.reset()
         liveVision.restart()
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized:
@@ -414,6 +426,7 @@ final class PhotoCaptureController: NSObject, ObservableObject {
 
     func stop() {
         isStopping = true
+        scanGate.reset()
         liveVision.stop()
         let torchDevice = device
         sessionQueue.async { [weak self] in
@@ -719,8 +732,13 @@ extension PhotoCaptureController: AVCaptureMetadataOutputObjectsDelegate {
             }
         )
 
-        guard let value else { return }
-        lockScannedBarcode(value)
+        if let value {
+            scanGate.submit(value, channel: "metadata") { [weak self] confirmed in
+                self?.lockScannedBarcode(confirmed)
+            }
+        } else {
+            _ = scanGate.observe(nil, channel: "metadata")
+        }
     }
 
     private func lockScannedBarcode(_ value: String) {

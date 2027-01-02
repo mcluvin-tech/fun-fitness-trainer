@@ -33,6 +33,7 @@ struct MealConfirmView: View {
     @State private var resolvedPayload: MealPayload?
     @State private var displayedFromAnalysis: (calories: String, protein: String, carbs: String, fat: String)?
     @State private var flavorChoices: [NutritionFlavorChoice] = []
+    @State private var confirmZeroSave = false
 
     var body: some View {
         NavigationStack {
@@ -114,7 +115,14 @@ struct MealConfirmView: View {
                 } footer: {
                     VStack(alignment: .leading, spacing: 10) {
                         if analysisSource == .barcode || detectedBarcode != nil {
-                            Label("Matched via barcode · Open Food Facts", systemImage: "barcode.viewfinder")
+                            Label(
+                                labelDetected && analysisSource == .nutritionLabelOCR
+                                    ? "Read from nutrition label"
+                                    : (labelDetected || analysisSource == .barcode
+                                        ? "Matched via barcode · \(assumptions.first(where: { $0.hasPrefix("Barcode ") })?.components(separatedBy: " · ").dropFirst().joined(separator: " · ") ?? "Open Food Facts")"
+                                        : "Matched via barcode · estimated nutrition"),
+                                systemImage: "barcode.viewfinder"
+                            )
                                 .font(.caption)
                                 .foregroundStyle(.green)
                         } else if labelDetected {
@@ -167,6 +175,12 @@ struct MealConfirmView: View {
                     Button("Save") { save() }
                         .disabled(!canSave)
                 }
+            }
+            .alert("Save with 0 calories?", isPresented: $confirmZeroSave) {
+                Button("Cancel", role: .cancel) {}
+                Button("Save anyway") { save(confirmedZero: true) }
+            } message: {
+                Text("Larry thinks this food has calories. Check the Nutrition Facts label first.")
             }
             .task {
                 analysisTask = Task { await analyze() }
@@ -383,10 +397,16 @@ struct MealConfirmView: View {
             || displayedFromAnalysis.fat != fat
     }
 
-    private func save() {
+    private func save(confirmedZero: Bool = false) {
         guard let c = Double(calories), let p = Double(protein) else { return }
         let cb = Double(carbs) ?? 0
         let f = Double(fat) ?? 0
+        if !confirmedZero, BarcodeNutritionChecks.needsZeroConfirmation(
+            name: name, calories: c, protein: p, carbs: cb, fat: f
+        ) {
+            confirmZeroSave = true
+            return
+        }
 
         let photo = image.jpegDataForFoodAnalysis() ?? image.jpegData(compressionQuality: 0.7)
         let payload: MealPayload

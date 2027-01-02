@@ -975,6 +975,63 @@ enum StapleNutritionDatabase {
         notes: "USDA 80-proof distilled spirit, 1.5 fl oz shot"
     )
 
+    static let spiritSoda = Entry(
+        key: "spirit_soda",
+        aliases: ["vodka soda", "tequila soda", "gin soda", "whiskey soda", "rum soda"],
+        displayName: "Spirit soda",
+        brand: nil,
+        displayUnit: "drink",
+        referenceQuantity: 1,
+        referenceUnit: .count,
+        preparation: .unknown,
+        calories: 97,
+        proteinG: 0,
+        carbsG: 0,
+        fatG: 0,
+        source: .usda,
+        confidence: .medium,
+        barcode: nil,
+        notes: "1.5 fl oz 80-proof spirit with club soda. Calories are from alcohol (7 kcal/g)."
+    )
+
+    static let doubleSpiritSoda = Entry(
+        key: "spirit_soda",
+        aliases: ["double vodka soda"],
+        displayName: "Double spirit soda",
+        brand: nil,
+        displayUnit: "drink",
+        referenceQuantity: 1,
+        referenceUnit: .count,
+        preparation: .unknown,
+        calories: 194,
+        proteinG: 0,
+        carbsG: 0,
+        fatG: 0,
+        source: .usda,
+        confidence: .medium,
+        barcode: nil,
+        notes: "3 fl oz 80-proof spirit with club soda. Calories are from alcohol (7 kcal/g)."
+    )
+
+    static let tripleSpiritSoda = Entry(
+        key: "spirit_soda",
+        aliases: ["triple vodka soda"],
+        displayName: "Triple spirit soda",
+        brand: nil,
+        displayUnit: "drink",
+        referenceQuantity: 1,
+        referenceUnit: .count,
+        preparation: .unknown,
+        calories: 291,
+        proteinG: 0,
+        carbsG: 0,
+        fatG: 0,
+        source: .usda,
+        confidence: .medium,
+        barcode: nil,
+        notes: "4.5 fl oz 80-proof spirit with club soda. Calories are from alcohol (7 kcal/g)."
+    )
+
     static let water = Entry(
         key: "water",
         aliases: ["tap water", "sparkling water", "seltzer"],
@@ -1394,7 +1451,11 @@ enum StapleNutritionDatabase {
             }
         }
 
-        let factor = foodSpecificFactor(entry: entry, portion: usedPortion)
+        var factor = foodSpecificFactor(entry: entry, portion: usedPortion)
+        if entry.key == "spirit_soda" && portion.unit.isCountable {
+            usedPortion = FoodPortion(amount: portion.amount, unit: .count, preparation: portion.preparation)
+            factor = portion.amount
+        }
         let totals = entry.perReference.scaled(by: factor)
         let explicitMass = usedPortion.unit.isMass && !usedDefaultPortion
         let (score, reason) = confidenceScore(entry: entry, usedDefaultPortion: usedDefaultPortion, explicitMass: explicitMass)
@@ -1614,6 +1675,9 @@ enum StapleNutritionDatabase {
         if looksLikePlainIce(haystack) {
             return ice
         }
+        if let mixed = spiritSodaEntry(for: haystack) {
+            return mixed
+        }
         if looksLikePlainWater(haystack) {
             return water
         }
@@ -1694,6 +1758,23 @@ enum StapleNutritionDatabase {
             }
         }
         return nil
+    }
+
+    /// A spirit with club soda is an alcoholic drink, not regular soda or plain water.
+    static func spiritSodaEntry(for text: String) -> Entry? {
+        let normalized = text.lowercased().replacingOccurrences(of: "-", with: " ")
+        let pattern = #"\b(vodkas?|tequilas?|gins?|rums?|whiskeys?|whiskies|whiskys?|bourbons?)\s+(?:(?:and|with|n|&)\s+)?(?:club\s+sodas?|soda\s+water|sodas?|seltzers?(?:\s+water)?|sparkling\s+water|diet\s+sodas?|water)\b"#
+        guard let regex = try? NSRegularExpression(pattern: pattern),
+              regex.firstMatch(in: normalized, range: NSRange(normalized.startIndex..<normalized.endIndex, in: normalized)) != nil else {
+            return nil
+        }
+        if normalized.contains("non alcoholic") || normalized.contains("nonalcoholic")
+            || normalized.contains("zero alcohol") || normalized.contains("mocktail") {
+            return nil
+        }
+        if matchesToken(normalized, "triple") { return tripleSpiritSoda }
+        if matchesToken(normalized, "double") { return doubleSpiritSoda }
+        return spiritSoda
     }
 
     /// Alcohol and soda. Root beer and ginger ale are soda, not beer. Coffee stays out of this list.

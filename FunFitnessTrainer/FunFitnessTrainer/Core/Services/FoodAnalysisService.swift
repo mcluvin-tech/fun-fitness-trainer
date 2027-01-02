@@ -301,7 +301,7 @@ enum FoodAnalysisService {
             return MealPayload(name: "", calories: 0, proteinG: 0, carbsG: 0, fatG: 0, lineItems: [])
         }
         if let estimated = await MealEstimator.estimate(utterance: query) {
-            return lockStatedMacros(estimated, utterance: query)
+            return lockStatedMacros(preservingSpiritSodas(estimated, utterance: query), utterance: query)
         }
         var offline = estimateOffline(from: query)
         if !offline.assumptions.contains(where: { $0.localizedCaseInsensitiveContains("offline estimate") }) {
@@ -309,6 +309,102 @@ enum FoodAnalysisService {
         }
         offline.confidence = .low
         return lockStatedMacros(offline, utterance: query)
+    }
+
+    /// Keep spirit-and-soda drinks tied to the quantity in the original message.
+    /// Alcohol calories are independent of protein, carbohydrates, and fat.
+    static func preservingSpiritSodas(_ meal: MealPayload, utterance: String) -> MealPayload {
+        let segments = foodSegments(from: utterance)
+        let allowed: Set<String> = [
+            "i", "i'm", "i’m", "im", "am", "i've", "i’ve", "ive", "had", "drank", "just", "also",
+            "drinking", "having", "larry", "hey", "please", "log", "today", "tonight", "earlier",
+            "a", "an", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+            "couple", "few", "half", "of", "x", "another", "single", "double", "triple",
+            "vodka", "vodkas", "tequila", "tequilas", "gin", "gins", "rum", "rums",
+            "whiskey", "whiskeys", "whisky", "whiskies", "whiskys", "bourbon", "bourbons",
+            "soda", "sodas", "club", "water", "seltzer", "seltzers", "sparkling",
+            "and", "with", "n", "lime", "lemon", "ice", "wedge", "slice",
+            "glass", "glasses", "drink", "drinks", "diet", "coke", "about", "around",
+        ]
+        let spirits = ["vodka", "tequila", "gin", "rum", "whiskey", "whisky", "bourbon"]
+        var drinkSegments: [(spirit: String, scaled: StapleNutritionDatabase.ScaledResult, segment: String)] = []
+        for segment in segments {
+            guard StapleNutritionDatabase.spiritSodaEntry(for: segment) != nil else { continue }
+            let lower = segment.lowercased()
+            let tokens = lower.split { !$0.isLetter && !$0.isNumber && $0 != "." && $0 != "/" && $0 != "'" && $0 != "’" }.map(String.init)
+            let valid = tokens.allSatisfy { token in
+                if allowed.contains(token) || Double(token) != nil { return true }
+                if token.contains("/") {
+                    let parts = token.split(separator: "/")
+                    return parts.count == 2 && Double(parts[0]) != nil && Double(parts[1]) != nil
+                }
+                if token.hasSuffix("x"), Double(token.dropLast()) != nil { return true }
+                if token.hasPrefix("x"), Double(token.dropFirst()) != nil { return true }
+                return token == "&"
+            }
+            guard valid,
+                  let spirit = spirits.first(where: { lower.contains($0) }),
+                  let scaled = StapleNutritionDatabase.scale(for: segment) else { continue }
+            drinkSegments.append((spirit, scaled, segment))
+        }
+        guard !drinkSegments.isEmpty, !meal.lineItems.isEmpty else { return meal }
+
+        var copy = meal
+        var changed = false
+        for drink in drinkSegments {
+            guard drinkSegments.filter({ $0.spirit == drink.spirit }).count == 1 else { continue }
+            // Another item made with the same spirit is ambiguous. Keep the model's result.
+            let userMatches = segments.filter { $0.lowercased().contains(drink.spirit) }
+            guard userMatches.count == 1 else { continue }
+            let replacement = MealLineItem(
+                name: FoodItemNaming.logLabel(from: drink.segment, quantity: drink.scaled.portion.amount),
+                calories: drink.scaled.totals.calories,
+                proteinG: 0,
+                carbsG: 0,
+                fatG: 0,
+                quantity: drink.scaled.portion.amount,
+                unit: drink.scaled.portion.amount == 1 ? "drink" : "drinks",
+                source: MacroTrackingEngine.NutritionSource.genericEstimate.rawValue,
+                confidence: MacroTrackingEngine.NutritionConfidence.high.rawValue
+            )
+            let indices = copy.lineItems.indices.filter { copy.lineItems[$0].name.lowercased().contains(drink.spirit) }
+            if let first = indices.first {
+                copy.lineItems[first] = replacement
+                for index in indices.dropFirst().reversed() {
+                    copy.lineItems.remove(at: index)
+                }
+            } else {
+                // The model may have named the drink after the mixer ("Soda" or "Water").
+                // Replace that line instead of logging the drink twice.
+                let mixerWords = ["soda", "water", "seltzer", "sparkling", "club"]
+                func isMixer(_ item: MealLineItem) -> Bool {
+                    let name = item.name.lowercased()
+                    return mixerWords.contains { name.contains($0) } && !spirits.contains { name.contains($0) }
+                }
+                let mixers = copy.lineItems.indices.filter { isMixer(copy.lineItems[$0]) }
+                if mixers.count == 1, let only = mixers.first {
+                    copy.lineItems[only] = replacement
+                } else if drinkSegments.count == 1, segments.count == 1,
+                          copy.lineItems.allSatisfy({ isMixer($0) || $0.name.lowercased().contains("drink") || $0.name.lowercased().contains("cocktail") }) {
+                    copy.lineItems = [replacement]
+                } else {
+                    copy.lineItems.append(replacement)
+                }
+            }
+            changed = true
+        }
+        guard changed else { return meal }
+        copy.items = copy.lineItems.map(\.name)
+        copy.calories = copy.lineItems.reduce(0) { $0 + $1.calories }
+        copy.proteinG = copy.lineItems.reduce(0) { $0 + $1.proteinG }
+        copy.carbsG = copy.lineItems.reduce(0) { $0 + $1.carbsG }
+        copy.fatG = copy.lineItems.reduce(0) { $0 + $1.fatG }
+        if copy.lineItems.count == 1 {
+            copy.name = copy.lineItems[0].name
+            copy.quantity = copy.lineItems[0].quantity ?? 1
+            copy.unit = copy.lineItems[0].unit ?? "drink"
+        }
+        return copy
     }
 
     /// User-stated calories and grams replace the model, even when the number is not in the same split as the food name.
@@ -1190,6 +1286,14 @@ enum FoodAnalysisService {
         let text = FoodItemNaming.foodListForEstimation(from: description)
 
         var normalized = text
+        let cocktailPattern = #"\b(vodkas?|tequilas?|gins?|rums?|whiskeys?|whiskies|whiskys?|bourbons?)\s+(?:and|&)\s+(?=(?:club\s+sodas?|sodas?|seltzers?|sparkling\s+water|diet\s+sodas?|waters?)\b)"#
+        if let regex = try? NSRegularExpression(pattern: cocktailPattern, options: .caseInsensitive) {
+            normalized = regex.stringByReplacingMatches(
+                in: normalized,
+                range: NSRange(normalized.startIndex..<normalized.endIndex, in: normalized),
+                withTemplate: "$1 "
+            )
+        }
         let replacements: [(String, String)] = [
             (#"\s*&\s*"#, ", "),
             (#"\s*\+\s*"#, ", "),
@@ -1293,7 +1397,7 @@ enum FoodAnalysisService {
         }
         if let scaled = StapleNutritionDatabase.scale(for: segment) {
             let drinkKeys: Set<String> = [
-                "regular_beer", "light_beer", "na_beer", "wine", "soda", "diet_soda", "spirits",
+                "regular_beer", "light_beer", "na_beer", "wine", "soda", "diet_soda", "spirits", "spirit_soda",
             ]
             if drinkKeys.contains(scaled.entry.key) {
                 // #region agent log
@@ -1767,7 +1871,8 @@ enum FoodEstimateGate {
             let ounces = FoodQuantity.pintFluidOunces(in: lower)
                 ?? (portion.unit == .fluidOunce ? portion.amount : 12)
             if ounces >= 10, calories < 50 || proteinG > 6 { return false }
-            if calories > 550 { return false }
+            let count = portion.unit.isCountable ? max(portion.amount, 1) : 1
+            if calories > 550 * count { return false }
         }
         if lower.contains("olive oil") || (lower.contains("butter") && !lower.contains("peanut") && !lower.contains("almond")) {
             let tablespoons = portion.unit == .tablespoon ? max(portion.amount, 1) : 1

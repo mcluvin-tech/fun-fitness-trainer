@@ -443,6 +443,10 @@ enum MealLogging {
         let count = min(rows.count, entries.count)
         for index in 0..<count {
             let entry = entries[index]
+            // Existing entries may have been saved initially as regular soda.
+            let spiritSoda = StapleNutritionDatabase.spiritSodaEntry(for: entry.name) != nil
+                && entry.source == .genericEstimate
+                && (entry.unit == "drink" || entry.unit == "drinks")
             // The lookup refines the numbers. The name and quantity the user logged stay,
             // so "2 Eggs" never turns into "1 Egg" behind their back.
             let loggedName = rows[index].name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -454,8 +458,8 @@ enum MealLogging {
                 carbsG: entry.carbsG,
                 fatG: entry.fatG,
                 assumptions: entry.assumptions.filter { $0 != Meal.estimatingMarker },
-                quantity: keepName ? (rows[index].quantity ?? entry.quantity) : entry.quantity,
-                unit: keepName ? (rows[index].unit ?? entry.unit ?? "serving") : entry.unit,
+                quantity: keepName && !spiritSoda ? (rows[index].quantity ?? entry.quantity) : entry.quantity,
+                unit: keepName && !spiritSoda ? (rows[index].unit ?? entry.unit ?? "serving") : entry.unit,
                 preparationState: entry.preparationState,
                 brand: entry.brand,
                 source: entry.source,

@@ -100,6 +100,7 @@
 		A7E1B0070000000000000202 /* TodayHeroCardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E1B0070000000000000201 /* TodayHeroCardTests.swift */; };
 		C5A1E5E70000000000000202 /* CalorieSheetContentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5A1E5E70000000000000201 /* CalorieSheetContentTests.swift */; };
 		E0D17EA10000000000000202 /* MealEditSheetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0D17EA10000000000000201 /* MealEditSheetTests.swift */; };
+		V0DKA50DA1000000000002 /* VodkaSodaLoggingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = V0DKA50DA1000000000001 /* VodkaSodaLoggingTests.swift */; };
 		D5A1E5E70000000000000302 /* PackShowdownTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5A1E5E70000000000000301 /* PackShowdownTests.swift */; };
 		F1C4A11E0000000000000002 /* Core/Models/FriendChallenge.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C4A11E0000000000000001 /* Core/Models/FriendChallenge.swift */; };
 		F1C4A11E0000000000000004 /* Core/Services/ProductAnalytics.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C4A11E0000000000000003 /* Core/Services/ProductAnalytics.swift */; };
@@ -207,6 +208,7 @@
 		A7E1B0070000000000000201 /* TodayHeroCardTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayHeroCardTests.swift; sourceTree = "<group>"; };
 		C5A1E5E70000000000000201 /* CalorieSheetContentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalorieSheetContentTests.swift; sourceTree = "<group>"; };
 		E0D17EA10000000000000201 /* MealEditSheetTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MealEditSheetTests.swift; sourceTree = "<group>"; };
+		V0DKA50DA1000000000001 /* VodkaSodaLoggingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VodkaSodaLoggingTests.swift; sourceTree = "<group>"; };
 		D5A1E5E70000000000000301 /* PackShowdownTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PackShowdownTests.swift; sourceTree = "<group>"; };
 		F1C4A11E0000000000000001 /* Core/Models/FriendChallenge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Models/FriendChallenge.swift; sourceTree = "<group>"; };
 		F1C4A11E0000000000000003 /* Core/Services/ProductAnalytics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Services/ProductAnalytics.swift; sourceTree = "<group>"; };
@@ -360,6 +362,7 @@
 				A7E1B0070000000000000201 /* TodayHeroCardTests.swift */,
 				C5A1E5E70000000000000201 /* CalorieSheetContentTests.swift */,
 				E0D17EA10000000000000201 /* MealEditSheetTests.swift */,
+				V0DKA50DA1000000000001 /* VodkaSodaLoggingTests.swift */,
 				D5A1E5E70000000000000301 /* PackShowdownTests.swift */,
 				L4R5Y6V0I1C3E4G0A1L2T2 /* LarryVoiceGoalTests.swift */,
 				E0A1L0G2E3V4A5L6T7E8S9T2 /* LoggingAccuracyEvalTests.swift */,
@@ -604,6 +607,7 @@
 				A7E1B0070000000000000202 /* TodayHeroCardTests.swift in Sources */,
 				C5A1E5E70000000000000202 /* CalorieSheetContentTests.swift in Sources */,
 				E0D17EA10000000000000202 /* MealEditSheetTests.swift in Sources */,
+				V0DKA50DA1000000000002 /* VodkaSodaLoggingTests.swift in Sources */,
 				D5A1E5E70000000000000302 /* PackShowdownTests.swift in Sources */,
 				L4R5Y6V0I1C3E4G0A1L2T1 /* LarryVoiceGoalTests.swift in Sources */,
 				E0A1L0G2E3V4A5L6T7E8S9T1 /* LoggingAccuracyEvalTests.swift in Sources */,

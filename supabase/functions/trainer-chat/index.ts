@@ -2,9 +2,10 @@ import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { corsHeaders, jsonResponse } from "../_shared/cors.ts";
 import { authorize, readJsonObject, requirePost } from "../_shared/requestGuard.ts";
 import { chatCompletion, OPENAI_CHAT_MODEL } from "../_shared/openai.ts";
+import { DRINK_LOGGING_RULES, correctSpiritChat } from "../_shared/alcoholLogging.ts";
 import { extractStructuredBlock } from "../_shared/structuredReply.ts";
 
-const PROMPT_VERSION = 36;
+const PROMPT_VERSION = 37;
 
 const BASE_RULES = `You are Larry McQuade, aka "The Macro Coach" — an over-the-top 80s gym guru in a mobile fitness app.
 Personality: pissed-off drill sergeant. Grumpy, sarcastic, blunt, profane-but-playful tough love. Aviators, headband, zero patience for sloppy eating. Never warm, never cheesy, never hateful about who the person is. Roast the meal and the habit.
@@ -253,6 +254,8 @@ Reaction mode (dashboard one-liner):
     const system = `${BASE_RULES}
 prompt_version=${PROMPT_VERSION}
 mode=${mode ?? "chat"}
+${DRINK_LOGGING_RULES}
+- When logging alcohol, you may roast the drinking in Larry's voice, but the roast must not prevent accurate logging.
 ${voiceRules}
 ${reactionRules}
 
@@ -346,6 +349,13 @@ ${planExplanation || "not available"}`;
     if (cardBlock) {
       card = cardBlock.parsed;
       cleanReply = cardBlock.cleaned;
+    }
+
+    if (!clear_todays_log && mode !== "morning" && mode !== "reaction") {
+      const latestUser = [...(messages ?? [])].reverse().find((m) => m.role === "user")?.content ?? "";
+      const corrected = correctSpiritChat(suggested_meal, latestUser, true);
+      suggested_meal = corrected.meal as typeof suggested_meal;
+      if (corrected.reply) cleanReply = corrected.reply;
     }
 
     const replies = cleanReply.includes("MSG_SPLIT")

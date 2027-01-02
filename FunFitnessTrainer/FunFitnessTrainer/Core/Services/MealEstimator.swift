@@ -24,7 +24,14 @@ enum MealEstimator {
             return await estimateForTests(utterance)
         }
         guard allowNetworkEstimate else { return nil }
-        let hint = await brandHint(for: utterance)
+        let genericSpiritSoda = StapleNutritionDatabase.spiritSodaEntry(for: utterance) != nil
+            && !BrandedFoodResolver.namesABrand(utterance)
+        let hint: String?
+        if genericSpiritSoda {
+            hint = nil
+        } else {
+            hint = await brandHint(for: utterance)
+        }
         var body: [String: Any] = [
             "utterance": utterance,
             "model": MealEstimateConfig.modelID,
